@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    Projects that use winforms-nt set <ReferencesWinFormsNT>true</ReferencesWinFormsNT>.
+    The winforms-nt assembly is named System.Windows.Forms; never set UseWindowsForms or reference
+    Microsoft.WindowsDesktop.App (enforced by tests/WinFormsNT.Designer.Architecture.Tests).
+    System.Drawing.Common's compile assets are hidden: System.Drawing.Managed references it only for conversion
+    operators, and otherwise the System.Drawing types are ambiguous (same rule as winforms-nt).
+  -->
+  <ItemGroup Condition="'$(ReferencesWinFormsNT)' == 'true'">
+    <PackageReference Include="WinFormsNT" />
+    <PackageReference Include="$(SdmPackageId)" />
+    <PackageReference Include="System.Drawing.Common" ExcludeAssets="compile" />
+  </ItemGroup>
+</Project>

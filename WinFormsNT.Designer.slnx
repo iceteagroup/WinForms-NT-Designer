@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WinFormsNT.Designer.Protocol/WinFormsNT.Designer.Protocol.csproj" />
+    <Project Path="src/WinFormsNT.Designer.Core/WinFormsNT.Designer.Core.csproj" />
+    <Project Path="src/WinFormsNT.Designer.Serialization/WinFormsNT.Designer.Serialization.csproj" />
+    <Project Path="src/WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
+    <Project Path="src/WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
+    <Project Path="src/WinFormsNT.Designer.Api.Analyzers/WinFormsNT.Designer.Api.Analyzers.csproj" />
+    <Project Path="src/WinFormsNT.Designer.Designers/WinFormsNT.Designer.Designers.csproj" />
+    <Project Path="src/WinFormsNT.Designer.Server/WinFormsNT.Designer.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinFormsNT.Designer.Protocol.Tests/WinFormsNT.Designer.Protocol.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.Core.Tests/WinFormsNT.Designer.Core.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.ProjectSystem.Tests/WinFormsNT.Designer.ProjectSystem.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.Serialization.Tests/WinFormsNT.Designer.Serialization.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.Server.Tests/WinFormsNT.Designer.Server.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.Architecture.Tests/WinFormsNT.Designer.Architecture.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.Api.Analyzers.Tests/WinFormsNT.Designer.Api.Analyzers.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ProtocolGen/ProtocolGen.csproj" />
+  </Folder>
+</Solution>

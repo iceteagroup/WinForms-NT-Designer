@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    winforms-nt and System.Drawing.Managed as packages in packages/, set by tools/update-winforms-nt.sh.
+    Imported by Directory.Build.props and by the sample projects (samples/), which build like user projects.
+  -->
+  <PropertyGroup>
+    <WinFormsNTVersion>0.1.0-nt.20261126.6ee4a4c</WinFormsNTVersion>
+    <SdmPackageId>SystemDrawing-NT</SdmPackageId>
+    <SdmVersion>4.2.0-preview.3</SdmVersion>
+  </PropertyGroup>
+</Project>

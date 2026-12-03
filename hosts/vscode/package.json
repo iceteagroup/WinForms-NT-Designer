@@ -1,0 +1,449 @@
+{
+  "name": "winforms-nt-designer",
+  "displayName": "WinForms NT Designer",
+  "description": "A visual designer for WinForms NT forms (.cs with .Designer.cs, .vb with .Designer.vb).",
+  "version": "0.1.0",
+  "publisher": "icetea",
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onCustomEditor:winformsNT.designer",
+    "onCommand:winformsNT.openDesigner",
+    "onView:winformsNT.toolbox",
+    "onView:winformsNT.properties",
+    "onView:winformsNT.outline",
+    "workspaceContains:**/*.Designer.cs",
+    "workspaceContains:**/*.Designer.vb"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "winformsNT.designer",
+        "displayName": "WinForms NT Designer",
+        "selector": [
+          {
+            "filenamePattern": "*.cs"
+          },
+          {
+            "filenamePattern": "*.vb"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "winformsNT.openDesigner",
+        "title": "Open in WinForms NT Designer",
+        "category": "WinForms NT",
+        "icon": {
+          "light": "media/open-designer-light.svg",
+          "dark": "media/open-designer-dark.svg"
+        }
+      },
+      {
+        "command": "winformsNT.undo",
+        "title": "Designer: Undo",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.redo",
+        "title": "Designer: Redo",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.delete",
+        "title": "Designer: Delete",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.selectAll",
+        "title": "Designer: Select All",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.cancelBuild",
+        "title": "Designer: Cancel Build",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignLefts",
+        "title": "Format: Align Lefts",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignCenters",
+        "title": "Format: Align Centers",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignRights",
+        "title": "Format: Align Rights",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignTops",
+        "title": "Format: Align Tops",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignMiddles",
+        "title": "Format: Align Middles",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignBottoms",
+        "title": "Format: Align Bottoms",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.alignToGrid",
+        "title": "Format: Align to Grid",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.makeSameWidth",
+        "title": "Format: Make Same Width",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.makeSameHeight",
+        "title": "Format: Make Same Height",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.makeSameSize",
+        "title": "Format: Make Same Size",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.sizeToGrid",
+        "title": "Format: Size to Grid",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.horizontalSpacingEqual",
+        "title": "Format: Make Horizontal Spacing Equal",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.horizontalSpacingIncrease",
+        "title": "Format: Increase Horizontal Spacing",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.horizontalSpacingDecrease",
+        "title": "Format: Decrease Horizontal Spacing",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.horizontalSpacingRemove",
+        "title": "Format: Remove Horizontal Spacing",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.verticalSpacingEqual",
+        "title": "Format: Make Vertical Spacing Equal",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.verticalSpacingIncrease",
+        "title": "Format: Increase Vertical Spacing",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.verticalSpacingDecrease",
+        "title": "Format: Decrease Vertical Spacing",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.verticalSpacingRemove",
+        "title": "Format: Remove Vertical Spacing",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.centerHorizontally",
+        "title": "Format: Center Horizontally",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.centerVertically",
+        "title": "Format: Center Vertically",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.bringToFront",
+        "title": "Format: Bring to Front",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.format.sendToBack",
+        "title": "Format: Send to Back",
+        "category": "WinForms NT"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "winformsNT.cancelBuild",
+          "when": "winformsNT.buildCancellable"
+        },
+        {
+          "command": "winformsNT.format.alignLefts",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.alignCenters",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.alignRights",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.alignTops",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.alignMiddles",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.alignBottoms",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.alignToGrid",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.makeSameWidth",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.makeSameHeight",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.makeSameSize",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.sizeToGrid",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.horizontalSpacingEqual",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.horizontalSpacingIncrease",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.horizontalSpacingDecrease",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.horizontalSpacingRemove",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.verticalSpacingEqual",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.verticalSpacingIncrease",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.verticalSpacingDecrease",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.verticalSpacingRemove",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.centerHorizontally",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.centerVertically",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.bringToFront",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.format.sendToBack",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "winformsNT.openDesigner",
+          "when": "winformsNT.isForm && activeCustomEditorId != winformsNT.designer",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "WinForms NT Designer",
+      "properties": {
+        "winformsNT.designer.serverPath": {
+          "type": "string",
+          "scope": "machine-overridable",
+          "default": "",
+          "description": "The designer server's winforms-nt-designer.dll (empty: the one in the extension's server folder). A change restarts the designer servers at once."
+        },
+        "winformsNT.designer.toolWindows": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the toolbox, properties and outline as tool windows (the WinForms NT Designer views) instead of panels in the designer."
+        },
+        "winformsNT.designer.mcp": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Let GitHub Copilot (agent mode) see and edit the open forms through the designer's MCP tools (`winforms_get_outline`, `winforms_add_component`, `winforms_set_properties`, ...). On by default; turn it off to keep Copilot away from the designer. A change restarts the designer servers at once; the session token stays private to VS Code."
+        },
+        "winformsNT.designer.configuration": {
+          "type": "string",
+          "default": "Debug",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "markdownDescription": "The build configuration the designer builds your project in and loads its controls from (`Debug`, `Release`, ...). A change restarts the designer servers at once; the forms' unsaved changes are kept."
+        },
+        "winformsNT.designer.logLevel": {
+          "type": "string",
+          "enum": [
+            "trace",
+            "debug",
+            "information",
+            "warning",
+            "error",
+            "none"
+          ],
+          "default": "information",
+          "markdownDescription": "How much the designer servers log (the **WinForms NT Designer** output channel, and the log file). A change restarts the designer servers at once; the forms' unsaved changes are kept."
+        },
+        "winformsNT.designer.logFile": {
+          "type": "string",
+          "scope": "machine-overridable",
+          "default": "",
+          "markdownDescription": "A file the designer servers also write their log to: an absolute path whose folder exists, on the machine the extension runs on (the remote one over Remote SSH and WSL). Every project's server appends to it. Empty: no file. A change restarts the designer servers at once."
+        },
+        "winformsNT.designer.gridSize": {
+          "type": "integer",
+          "default": 8,
+          "minimum": 2,
+          "maximum": 200,
+          "description": "The designer's grid, in pixels: the step of a move, a resize and a nudge while Snap to Grid is on. Applies to the open designers at once."
+        },
+        "winformsNT.designer.snapToGrid": {
+          "type": "boolean",
+          "default": false,
+          "description": "Snap to Grid: moves and resizes follow the grid. Applies to the open designers at once; the designer's own Snap to Grid toggle changes it for the running designers only."
+        },
+        "winformsNT.designer.startTimeout": {
+          "type": "number",
+          "default": 60,
+          "minimum": 5,
+          "maximum": 3600,
+          "description": "How long, in seconds, a designer server may take to start listening (it builds the project afterwards); a server that does not answer in time is stopped and the designer offers to restart it."
+        },
+        "winformsNT.designer.formBadge": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mark the .cs files of forms and user controls (the ones that open in the designer) with a badge in the Explorer and on their tabs."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "winformsNT",
+          "title": "WinForms NT Designer",
+          "icon": "media/activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "winformsNT": [
+        {
+          "type": "webview",
+          "id": "winformsNT.toolbox",
+          "name": "WinForms NT Toolbox",
+          "icon": "media/view-toolbox.svg"
+        },
+        {
+          "type": "webview",
+          "id": "winformsNT.properties",
+          "name": "WinForms NT Properties",
+          "icon": "media/view-properties.svg"
+        },
+        {
+          "type": "webview",
+          "id": "winformsNT.outline",
+          "name": "WinForms NT Outline",
+          "icon": "media/view-outline.svg"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "winformsNT.designerMcp",
+        "label": "WinForms NT Designer"
+      }
+    ],
+    "colors": [
+      {
+        "id": "winformsNT.formBadge",
+        "description": "The color of the badge on forms' .cs files in the Explorer.",
+        "defaults": {
+          "dark": "#6FA8FF",
+          "light": "#1F5FBF",
+          "highContrast": "#6FA8FF",
+          "highContrastLight": "#1F5FBF"
+        }
+      }
+    ],
+    "configurationDefaults": {
+      "explorer.fileNesting.enabled": true,
+      "explorer.fileNesting.patterns": {
+        "*.cs": "${capture}.Designer.cs, ${capture}.resx",
+        "*.vb": "${capture}.Designer.vb, ${capture}.resx"
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "npm run compile && node ./out/test/runTests.js",
+    "test:unit": "npm run compile && mocha --exit --timeout 60000 \"out/test/unit/**/*.test.js\"",
+    "package": "vsce package --no-dependencies --skip-license -o winforms-nt-designer.vsix"
+  },
+  "devDependencies": {
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.10.2",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-electron": "2.4.1",
+    "mocha": "10.8.2",
+    "typescript": "5.7.2",
+    "@vscode/vsce": "3.2.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucapivato/winforms-nt-designer"
+  },
+  "extensionKind": [
+    "workspace"
+  ]
+}

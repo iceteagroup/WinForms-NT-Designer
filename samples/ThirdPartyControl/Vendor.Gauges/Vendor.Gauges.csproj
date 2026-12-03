@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A vendor's runtime assembly: the controls only. Their designers are named by attribute and live in
+       Vendor.Gauges.Design, so applications ship no designer code (docs/EXTENDING.md). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Packed (samples/ThirdPartyControl/PackageApp): the controls in lib/, the design assembly in design/2/net10.0/
+         for designers that read level folders, and in design/net10.0/ for the designers before them, which read only
+         that folder (docs/EXTENDING.md, "Packing"). A vendor with two builds packs the older one there. -->
+    <PackageId>Vendor.Gauges</PackageId>
+    <Authors>Vendor</Authors>
+    <Description>Gauges for winforms-nt, with their designers.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Build Vendor.Gauges.Design first (it references this project), then pack with no-build. -->
+    <None Include="../Vendor.Gauges.Design/bin/$(Configuration)/net10.0/Vendor.Gauges.Design.dll" Pack="true" PackagePath="design/2/net10.0/;design/net10.0/" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
+    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
+  </ItemGroup>
+</Project>

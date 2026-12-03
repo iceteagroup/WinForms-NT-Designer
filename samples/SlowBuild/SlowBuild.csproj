@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A project whose build waits: the tests of the server's request queue build it to
+    see the designer answer during a build, the build's progress, and a cancel ending the build's processes.
+    SlowBuildSeconds is how long each build waits before it compiles (0: no wait). SlowBuildPidFile, when set, gets
+    the id of the waiting process, so a test can see that a cancelled build left none behind. A copy made by a test
+    sets both in SlowBuild.local.props, which is read at every build.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+  </PropertyGroup>
+  <Import Project="SlowBuild.local.props" Condition="Exists('SlowBuild.local.props')" />
+  <PropertyGroup>
+    <SlowBuildSeconds Condition="'$(SlowBuildSeconds)' == ''">8</SlowBuildSeconds>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
+    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
+  </ItemGroup>
+  <!-- A child process of the build that waits: what a long compile or a code generator is to the designer. -->
+  <Target Name="SlowBuildWait" BeforeTargets="CoreCompile" Condition="'$(SlowBuildSeconds)' != '0'">
+    <PropertyGroup>
+      <_SlowBuildPid Condition="'$(SlowBuildPidFile)' != '' And '$(OS)' == 'Windows_NT'">Set-Content -LiteralPath '$(SlowBuildPidFile)' -Value $PID; </_SlowBuildPid>
+      <_SlowBuildPid Condition="'$(SlowBuildPidFile)' != '' And '$(OS)' != 'Windows_NT'">echo $$ &gt; '$(SlowBuildPidFile)'; </_SlowBuildPid>
+    </PropertyGroup>
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -NoProfile -NonInteractive -Command &quot;$(_SlowBuildPid)Start-Sleep -Seconds $(SlowBuildSeconds)&quot;" />
+    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="$(_SlowBuildPid)exec sleep $(SlowBuildSeconds)" />
+  </Target>
+</Project>

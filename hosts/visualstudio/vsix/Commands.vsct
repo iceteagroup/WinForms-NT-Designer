@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The extension's menu commands (Phase 12). VSCT runs only on Windows: a Windows build compiles this file into
+  Commands.cto next to it (committed, so a build on Linux embeds the same table); see the csproj's CompileCommandTable.
+  The GUIDs and ids are those of src/Guids.cs and src/Commands.cs.
+-->
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+  <Include href="KnownImageIds.vsct" />
+
+  <Commands package="guidPackage">
+    <Buttons>
+      <!-- Solution Explorer: a winforms-nt form's .cs or .Designer.cs, beside Open and Open With. Shown only for forms. -->
+      <Button guid="guidCommandSet" id="cmdidOpenInDesigner" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_CTXT_ITEM_OPEN" />
+        <Icon guid="ImageCatalogGuid" id="WindowsForm" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Open in WinForms NT Designer</ButtonText>
+          <CanonicalName>.Project.OpenInWinFormsNTDesigner</CanonicalName>
+        </Strings>
+      </Button>
+
+      <!-- View > Other Windows: the designer's tool windows, to show them again after they were closed. A command's parent
+           is a group and a group's is a menu: these go straight into Visual Studio's group of that menu. -->
+      <Button guid="guidCommandSet" id="cmdidShowToolbox" priority="0x0100" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="ToolBox" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>WinForms NT Toolbox</ButtonText>
+          <CanonicalName>.View.WinFormsNTToolbox</CanonicalName>
+        </Strings>
+      </Button>
+
+      <Button guid="guidCommandSet" id="cmdidShowProperties" priority="0x0101" type="Button">
+        <Parent guid="guidSHLMainMenu" id="IDG_VS_WNDO_OTRWNDWS1" />
+        <Icon guid="ImageCatalogGuid" id="Property" />
+        <CommandFlag>IconIsMoniker</CommandFlag>
+        <Strings>
+          <ButtonText>WinForms NT Properties</ButtonText>
+          <CanonicalName>.View.WinFormsNTProperties</CanonicalName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <Symbols>
+    <GuidSymbol name="guidPackage" value="{13ec476a-d555-45ec-a4f9-170f5976c188}" />
+    <GuidSymbol name="guidCommandSet" value="{a78d2431-738c-4e08-bd7e-753eaabe8f2d}">
+      <IDSymbol name="cmdidOpenInDesigner" value="0x0100" />
+      <IDSymbol name="cmdidShowToolbox" value="0x0101" />
+      <IDSymbol name="cmdidShowProperties" value="0x0102" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

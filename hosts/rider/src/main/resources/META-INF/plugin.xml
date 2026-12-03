@@ -1,0 +1,59 @@
+<idea-plugin>
+  <id>com.winformsnt.designer</id>
+  <name>WinForms NT Designer</name>
+  <vendor>Ice Tea Group</vendor>
+  <description><![CDATA[
+    A visual designer for WinForms NT forms: a form's .cs file (with its .Designer.cs part) opens in a "Designer" tab
+    beside the code editor. The IDE keeps the text, so its undo, modified state and save include every designer change.
+  ]]></description>
+  <depends>com.intellij.modules.platform</depends>
+  <!-- since 2026.2 the embedded browser (JCEF) is the bundled Web Browser (JCEF) plugin, whose classes a plugin
+       sees only with this dependency (without it: NoClassDefFoundError JBCefApp in Rider 2026.3). Optional, so the
+       plugin still loads in earlier IDEs, where JCEF is part of the platform. -->
+  <depends optional="true" config-file="winforms-nt-jcef.xml">com.intellij.modules.jcef</depends>
+  <!-- Rider's active configuration is read in Rider only. Optional: the plugin loads in the other IDEs. -->
+  <depends optional="true" config-file="winforms-nt-rider.xml">com.intellij.modules.rider</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <fileEditorProvider implementation="com.winformsnt.designer.DesignerFileEditorProvider"/>
+    <fileEditorProvider implementation="com.winformsnt.designer.DesignerTabEditorProvider"/>
+    <!-- this designer replaces the IDE's own WinForms designer on forms (a setting). -->
+    <fileEditorProviderSuppressor implementation="com.winformsnt.designer.IdeDesignerSuppressor"/>
+    <postStartupActivity implementation="com.winformsnt.designer.IdeDesignerActions"/>
+    <!-- the designer servers start with the project, so the first form opens fast. -->
+    <postStartupActivity implementation="com.winformsnt.designer.DesignerPrewarm"/>
+    <notificationGroup id="WinForms NT Designer" displayType="BALLOON"/>
+    <projectService serviceImplementation="com.winformsnt.designer.DesignerServers"/>
+    <applicationConfigurable parentId="tools" instance="com.winformsnt.designer.DesignerSettingsConfigurable"
+                             id="com.winformsnt.designer.settings" displayName="WinForms NT Designer"/>
+    <applicationService serviceImplementation="com.winformsnt.designer.DesignerSettings"/>
+    <!-- The tool windows carry the product's name and a glyph with the WinForms NT badge (13 px; the new UI's 20 px
+         icons through the icon mapping), so they stay apart from WPF NT's and the IDE's own (tools/icons/gen-icons.mjs). -->
+    <toolWindow id="WinForms NT Toolbox" icon="/icons/toolWindowToolbox.svg" anchor="left" secondary="true" factoryClass="com.winformsnt.designer.ToolboxToolWindowFactory"/>
+    <toolWindow id="WinForms NT Properties" icon="/icons/toolWindowProperties.svg" anchor="right" factoryClass="com.winformsnt.designer.PropertiesToolWindowFactory"/>
+    <toolWindow id="WinForms NT Outline" icon="/icons/toolWindowOutline.svg" anchor="left" factoryClass="com.winformsnt.designer.OutlineToolWindowFactory"/>
+    <iconMapper mappingFile="WinFormsNTIconMappings.json"/>
+    <!-- The WinForms NT mark on the designer's own tab (a plain-text virtual file otherwise shows the text icon). -->
+    <fileIconProvider implementation="com.winformsnt.designer.DesignerIcons"/>
+  </extensions>
+
+  <actions>
+    <group id="WinFormsNT.Designer" text="WinForms NT Designer" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="WinFormsNT.OpenDesigner" class="com.winformsnt.designer.OpenDesignerAction" text="Open in WinForms NT Designer"
+              icon="/icons/openDesigner.svg"
+              description="Opens the form in the WinForms NT designer (not Rider's own Open Designer)">
+        <!-- Also on the right-click menus of the project view and the editor's tab; Rider's solution explorer gets it from
+             IdeDesignerActions, after startup (its group does not exist in other IDEs). -->
+        <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
+        <add-to-group group-id="EditorTabPopupMenu" anchor="first"/>
+      </action>
+      <action id="WinFormsNT.Undo" class="com.winformsnt.designer.DesignerCommandAction$Undo" text="Designer: Undo"/>
+      <action id="WinFormsNT.Redo" class="com.winformsnt.designer.DesignerCommandAction$Redo" text="Designer: Redo"/>
+      <action id="WinFormsNT.Delete" class="com.winformsnt.designer.DesignerCommandAction$Delete" text="Designer: Delete"/>
+      <action id="WinFormsNT.SelectAll" class="com.winformsnt.designer.DesignerCommandAction$SelectAll" text="Designer: Select All"/>
+      <action id="WinFormsNT.CopyMcpConfiguration" class="com.winformsnt.designer.CopyMcpConfigurationAction" text="Copy WinForms NT Designer MCP Configuration"
+              description="Copies the MCP configuration (URL and token) of the designer server, for Copilot"/>
+    </group>
+  </actions>
+</idea-plugin>

@@ -1,0 +1,319 @@
+#nullable enable
+WinFormsNT.Design.Adorner
+WinFormsNT.Design.Adorner.Adorner() -> void
+WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerCursor.Default = 0 -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerCursor.Move = 4 -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerCursor.Pointer = 1 -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerCursor.SizeHorizontal = 2 -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerCursor.SizeVertical = 3 -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerCursor.Text = 5 -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.AdornerIcon.Add = 1 -> WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.AdornerIcon.Collapse = 3 -> WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.AdornerIcon.DropDown = 4 -> WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.AdornerIcon.Expand = 2 -> WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.AdornerIcon.None = 0 -> WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.AdornerLook.Box = 2 -> WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.AdornerLook.Button = 3 -> WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.AdornerLook.Line = 1 -> WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.AdornerLook.None = 0 -> WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.AdornerLook.Placeholder = 4 -> WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.AdornerMenuItem
+WinFormsNT.Design.AdornerMenuItem.<Clone>$() -> WinFormsNT.Design.AdornerMenuItem!
+WinFormsNT.Design.AdornerMenuItem.AdornerMenuItem(string! DisplayName, System.Action? Invoked) -> void
+WinFormsNT.Design.AdornerMenuItem.Checked.get -> bool
+WinFormsNT.Design.AdornerMenuItem.Checked.init -> void
+WinFormsNT.Design.AdornerMenuItem.Deconstruct(out string! DisplayName, out System.Action? Invoked) -> void
+WinFormsNT.Design.AdornerMenuItem.DisplayName.get -> string!
+WinFormsNT.Design.AdornerMenuItem.DisplayName.init -> void
+WinFormsNT.Design.AdornerMenuItem.Enabled.get -> bool
+WinFormsNT.Design.AdornerMenuItem.Enabled.init -> void
+WinFormsNT.Design.AdornerMenuItem.Equals(WinFormsNT.Design.AdornerMenuItem? other) -> bool
+WinFormsNT.Design.AdornerMenuItem.Invoked.get -> System.Action?
+WinFormsNT.Design.AdornerMenuItem.Invoked.init -> void
+WinFormsNT.Design.AdornerMenuItem.IsSeparator.get -> bool
+WinFormsNT.Design.AdornerMenuItem.Items.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.AdornerMenuItem!>!
+WinFormsNT.Design.AdornerMenuItem.Items.init -> void
+WinFormsNT.Design.AdornerScope
+WinFormsNT.Design.AdornerScope.Always = 2 -> WinFormsNT.Design.AdornerScope
+WinFormsNT.Design.AdornerScope.Selected = 0 -> WinFormsNT.Design.AdornerScope
+WinFormsNT.Design.AdornerScope.SelectedWithin = 1 -> WinFormsNT.Design.AdornerScope
+WinFormsNT.Design.ClickAdorner
+WinFormsNT.Design.ClickAdorner.ClickAdorner(string! id, System.Drawing.Rectangle bounds, System.Action! clicked) -> void
+WinFormsNT.Design.ClickAdorner.Clicked.get -> System.Action!
+WinFormsNT.Design.ClickAdorner.Icon.get -> WinFormsNT.Design.AdornerIcon
+WinFormsNT.Design.ClickAdorner.Icon.init -> void
+WinFormsNT.Design.ClickAdorner.Text.get -> string?
+WinFormsNT.Design.ClickAdorner.Text.init -> void
+WinFormsNT.Design.ComponentDesigner
+WinFormsNT.Design.ComponentDesigner.Component.get -> System.ComponentModel.IComponent!
+WinFormsNT.Design.ComponentDesigner.ComponentDesigner() -> void
+WinFormsNT.Design.ComponentDesigner.Dispose() -> void
+WinFormsNT.Design.ComponentDesigner.GetProperty(string! name) -> object?
+WinFormsNT.Design.ComponentDesigner.GetService(System.Type! serviceType) -> object?
+WinFormsNT.Design.ComponentDesigner.SetProperty(string! name, object? value) -> void
+WinFormsNT.Design.ControlDesigner
+WinFormsNT.Design.ControlDesigner.Control.get -> System.Windows.Forms.Control!
+WinFormsNT.Design.ControlDesigner.ControlDesigner() -> void
+WinFormsNT.Design.DesignerActionHeaderItem
+WinFormsNT.Design.DesignerActionHeaderItem.Deconstruct(out string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionHeaderItem.DesignerActionHeaderItem(string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionHeaderItem.Equals(WinFormsNT.Design.DesignerActionHeaderItem? other) -> bool
+WinFormsNT.Design.DesignerActionItem
+WinFormsNT.Design.DesignerActionItem.Category.get -> string?
+WinFormsNT.Design.DesignerActionItem.Category.init -> void
+WinFormsNT.Design.DesignerActionItem.Deconstruct(out string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionItem.Description.get -> string?
+WinFormsNT.Design.DesignerActionItem.Description.init -> void
+WinFormsNT.Design.DesignerActionItem.DesignerActionItem(WinFormsNT.Design.DesignerActionItem! original) -> void
+WinFormsNT.Design.DesignerActionItem.DesignerActionItem(string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionItem.DisplayName.get -> string!
+WinFormsNT.Design.DesignerActionItem.DisplayName.init -> void
+WinFormsNT.Design.DesignerActionList
+WinFormsNT.Design.DesignerActionList.Component.get -> System.ComponentModel.IComponent!
+WinFormsNT.Design.DesignerActionList.DesignerActionList(System.ComponentModel.IComponent! component) -> void
+WinFormsNT.Design.DesignerActionList.GetProperty(string! name) -> object?
+WinFormsNT.Design.DesignerActionList.GetService(System.Type! serviceType) -> object?
+WinFormsNT.Design.DesignerActionList.SetProperty(string! name, object? value) -> void
+WinFormsNT.Design.DesignerActionMethodItem
+WinFormsNT.Design.DesignerActionMethodItem.Deconstruct(out string! MemberName, out string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionMethodItem.DesignerActionMethodItem(string! MemberName, string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionMethodItem.Equals(WinFormsNT.Design.DesignerActionMethodItem? other) -> bool
+WinFormsNT.Design.DesignerActionMethodItem.MemberName.get -> string!
+WinFormsNT.Design.DesignerActionMethodItem.MemberName.init -> void
+WinFormsNT.Design.DesignerActionPropertyItem
+WinFormsNT.Design.DesignerActionPropertyItem.Deconstruct(out string! MemberName, out string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionPropertyItem.DesignerActionPropertyItem(string! MemberName, string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionPropertyItem.Equals(WinFormsNT.Design.DesignerActionPropertyItem? other) -> bool
+WinFormsNT.Design.DesignerActionPropertyItem.MemberName.get -> string!
+WinFormsNT.Design.DesignerActionPropertyItem.MemberName.init -> void
+WinFormsNT.Design.DesignerActionTextItem
+WinFormsNT.Design.DesignerActionTextItem.Deconstruct(out string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionTextItem.DesignerActionTextItem(string! DisplayName) -> void
+WinFormsNT.Design.DesignerActionTextItem.Equals(WinFormsNT.Design.DesignerActionTextItem? other) -> bool
+WinFormsNT.Design.DesignerApi
+WinFormsNT.Design.DocumentDesigner
+WinFormsNT.Design.DocumentDesigner.DocumentDesigner() -> void
+WinFormsNT.Design.DragAdorner
+WinFormsNT.Design.DragAdorner.Axis.get -> WinFormsNT.Design.DragAxis
+WinFormsNT.Design.DragAdorner.DragAdorner(string! id, System.Drawing.Rectangle bounds, WinFormsNT.Design.DragAxis axis, System.Action<System.Drawing.Point>! dropped) -> void
+WinFormsNT.Design.DragAdorner.Dropped.get -> System.Action<System.Drawing.Point>!
+WinFormsNT.Design.DragAdorner.Maximum.get -> int?
+WinFormsNT.Design.DragAdorner.Maximum.init -> void
+WinFormsNT.Design.DragAdorner.Minimum.get -> int?
+WinFormsNT.Design.DragAdorner.Minimum.init -> void
+WinFormsNT.Design.DragAxis
+WinFormsNT.Design.DragAxis.Both = 2 -> WinFormsNT.Design.DragAxis
+WinFormsNT.Design.DragAxis.Horizontal = 0 -> WinFormsNT.Design.DragAxis
+WinFormsNT.Design.DragAxis.Vertical = 1 -> WinFormsNT.Design.DragAxis
+WinFormsNT.Design.DropSlot
+WinFormsNT.Design.DropSlot.<Clone>$() -> WinFormsNT.Design.DropSlot!
+WinFormsNT.Design.DropSlot.Area.get -> System.Drawing.Rectangle
+WinFormsNT.Design.DropSlot.Area.init -> void
+WinFormsNT.Design.DropSlot.Deconstruct(out System.Drawing.Rectangle Area, out System.Drawing.Rectangle Mark, out object? Tag) -> void
+WinFormsNT.Design.DropSlot.DropSlot(System.Drawing.Rectangle Area, System.Drawing.Rectangle Mark, object? Tag = null) -> void
+WinFormsNT.Design.DropSlot.Equals(WinFormsNT.Design.DropSlot? other) -> bool
+WinFormsNT.Design.DropSlot.Mark.get -> System.Drawing.Rectangle
+WinFormsNT.Design.DropSlot.Mark.init -> void
+WinFormsNT.Design.DropSlot.Tag.get -> object?
+WinFormsNT.Design.DropSlot.Tag.init -> void
+WinFormsNT.Design.InputAdorner
+WinFormsNT.Design.InputAdorner.Bounds.get -> System.Drawing.Rectangle
+WinFormsNT.Design.InputAdorner.Component.get -> System.ComponentModel.IComponent?
+WinFormsNT.Design.InputAdorner.Component.init -> void
+WinFormsNT.Design.InputAdorner.Cursor.get -> WinFormsNT.Design.AdornerCursor
+WinFormsNT.Design.InputAdorner.Cursor.init -> void
+WinFormsNT.Design.InputAdorner.Id.get -> string!
+WinFormsNT.Design.InputAdorner.Look.get -> WinFormsNT.Design.AdornerLook
+WinFormsNT.Design.InputAdorner.Look.init -> void
+WinFormsNT.Design.InputAdorner.Menu.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.AdornerMenuItem!>!
+WinFormsNT.Design.InputAdorner.Menu.init -> void
+WinFormsNT.Design.InputAdorner.Scope.get -> WinFormsNT.Design.AdornerScope
+WinFormsNT.Design.InputAdorner.Scope.init -> void
+WinFormsNT.Design.InputAdorner.ToolTip.get -> string?
+WinFormsNT.Design.InputAdorner.ToolTip.init -> void
+WinFormsNT.Design.NewComponentChild
+WinFormsNT.Design.NewComponentChild.<Clone>$() -> WinFormsNT.Design.NewComponentChild!
+WinFormsNT.Design.NewComponentChild.Collection.get -> string?
+WinFormsNT.Design.NewComponentChild.Collection.init -> void
+WinFormsNT.Design.NewComponentChild.Deconstruct(out System.Type! Type, out WinFormsNT.Design.NewComponentValues! Values, out string? Collection) -> void
+WinFormsNT.Design.NewComponentChild.Equals(WinFormsNT.Design.NewComponentChild? other) -> bool
+WinFormsNT.Design.NewComponentChild.NewComponentChild(System.Type! Type, WinFormsNT.Design.NewComponentValues! Values, string? Collection) -> void
+WinFormsNT.Design.NewComponentChild.Type.get -> System.Type!
+WinFormsNT.Design.NewComponentChild.Type.init -> void
+WinFormsNT.Design.NewComponentChild.Values.get -> WinFormsNT.Design.NewComponentValues!
+WinFormsNT.Design.NewComponentChild.Values.init -> void
+WinFormsNT.Design.NewComponentValues
+WinFormsNT.Design.NewComponentValues.AddChild(System.Type! type, string? collection = null) -> WinFormsNT.Design.NewComponentValues!
+WinFormsNT.Design.NewComponentValues.AddItem(string! collection, object! item) -> void
+WinFormsNT.Design.NewComponentValues.Children.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.NewComponentChild!>!
+WinFormsNT.Design.NewComponentValues.Items.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, object!>>!
+WinFormsNT.Design.NewComponentValues.Name.get -> string!
+WinFormsNT.Design.NewComponentValues.NewComponentValues(string! name) -> void
+WinFormsNT.Design.NewComponentValues.NewComponentValues(string! name, System.Func<System.Type!, string!>! nameChild) -> void
+WinFormsNT.Design.NewComponentValues.Set(string! property, object? value) -> void
+WinFormsNT.Design.NewComponentValues.Values.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, object?>>!
+WinFormsNT.Design.ParentControlDesigner
+WinFormsNT.Design.ParentControlDesigner.ParentControlDesigner() -> void
+WinFormsNT.Design.PropertyEditor
+WinFormsNT.Design.PropertyEditor.PropertyEditor() -> void
+WinFormsNT.Design.PropertyEditorContext
+WinFormsNT.Design.PropertyEditorContext.Cancel() -> void
+WinFormsNT.Design.PropertyEditorContext.Commit(object? value) -> void
+WinFormsNT.Design.PropertyEditorContext.Component.get -> System.ComponentModel.IComponent!
+WinFormsNT.Design.PropertyEditorContext.Property.get -> System.ComponentModel.PropertyDescriptor!
+WinFormsNT.Design.PropertyEditorContext.PropertyEditorContext(System.ComponentModel.IComponent! component, System.ComponentModel.PropertyDescriptor! property, System.Action<object?>! commit, System.Action! cancel) -> void
+WinFormsNT.Design.PropertyEditorContext.Value.get -> object?
+WinFormsNT.Design.PropertyEditorStyle
+WinFormsNT.Design.PropertyEditorStyle.DropDown = 0 -> WinFormsNT.Design.PropertyEditorStyle
+WinFormsNT.Design.PropertyEditorStyle.Modal = 1 -> WinFormsNT.Design.PropertyEditorStyle
+WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.AllSizeable = WinFormsNT.Design.SelectionRules.TopSizeable | WinFormsNT.Design.SelectionRules.BottomSizeable | WinFormsNT.Design.SelectionRules.LeftSizeable | WinFormsNT.Design.SelectionRules.RightSizeable -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.BottomSizeable = 2 -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.LeftSizeable = 4 -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.Moveable = 16 -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.None = 0 -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.RightSizeable = 8 -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SelectionRules.TopSizeable = 1 -> WinFormsNT.Design.SelectionRules
+WinFormsNT.Design.SnapLine
+WinFormsNT.Design.SnapLine.<Clone>$() -> WinFormsNT.Design.SnapLine!
+WinFormsNT.Design.SnapLine.Deconstruct(out WinFormsNT.Design.SnapLineType Type, out int Offset) -> void
+WinFormsNT.Design.SnapLine.Equals(WinFormsNT.Design.SnapLine? other) -> bool
+WinFormsNT.Design.SnapLine.IsHorizontal.get -> bool
+WinFormsNT.Design.SnapLine.Offset.get -> int
+WinFormsNT.Design.SnapLine.Offset.init -> void
+WinFormsNT.Design.SnapLine.Priority.get -> WinFormsNT.Design.SnapLinePriority
+WinFormsNT.Design.SnapLine.Priority.init -> void
+WinFormsNT.Design.SnapLine.SnapLine(WinFormsNT.Design.SnapLineType Type, int Offset) -> void
+WinFormsNT.Design.SnapLine.Type.get -> WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.SnapLine.Type.init -> void
+WinFormsNT.Design.SnapLinePriority
+WinFormsNT.Design.SnapLinePriority.High = 2 -> WinFormsNT.Design.SnapLinePriority
+WinFormsNT.Design.SnapLinePriority.Low = 0 -> WinFormsNT.Design.SnapLinePriority
+WinFormsNT.Design.SnapLinePriority.Medium = 1 -> WinFormsNT.Design.SnapLinePriority
+WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.SnapLineType.Baseline = 4 -> WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.SnapLineType.Bottom = 1 -> WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.SnapLineType.Left = 2 -> WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.SnapLineType.Right = 3 -> WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.SnapLineType.Top = 0 -> WinFormsNT.Design.SnapLineType
+WinFormsNT.Design.TextActivation
+WinFormsNT.Design.TextActivation.Click = 1 -> WinFormsNT.Design.TextActivation
+WinFormsNT.Design.TextActivation.ClickWhenSelected = 2 -> WinFormsNT.Design.TextActivation
+WinFormsNT.Design.TextActivation.None = 0 -> WinFormsNT.Design.TextActivation
+WinFormsNT.Design.TextActivation.Typing = 4 -> WinFormsNT.Design.TextActivation
+WinFormsNT.Design.TextAdorner
+WinFormsNT.Design.TextAdorner.Activation.get -> WinFormsNT.Design.TextActivation
+WinFormsNT.Design.TextAdorner.Activation.init -> void
+WinFormsNT.Design.TextAdorner.Entered.get -> System.Action<WinFormsNT.Design.TextEntry!>!
+WinFormsNT.Design.TextAdorner.Placeholder.get -> string?
+WinFormsNT.Design.TextAdorner.Placeholder.init -> void
+WinFormsNT.Design.TextAdorner.Text.get -> string!
+WinFormsNT.Design.TextAdorner.Text.init -> void
+WinFormsNT.Design.TextAdorner.TextAdorner(string! id, System.Drawing.Rectangle bounds, System.Action<WinFormsNT.Design.TextEntry!>! entered) -> void
+WinFormsNT.Design.TextEntry
+WinFormsNT.Design.TextEntry.EditNext.get -> string?
+WinFormsNT.Design.TextEntry.EditNext.set -> void
+WinFormsNT.Design.TextEntry.EditNextComponent.get -> System.ComponentModel.IComponent?
+WinFormsNT.Design.TextEntry.EditNextComponent.set -> void
+WinFormsNT.Design.TextEntry.Key.get -> WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntry.Text.get -> string!
+WinFormsNT.Design.TextEntry.TextEntry(string! text, WinFormsNT.Design.TextEntryKey key) -> void
+WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntryKey.BackTab = 3 -> WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntryKey.Down = 5 -> WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntryKey.Enter = 1 -> WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntryKey.None = 0 -> WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntryKey.Tab = 2 -> WinFormsNT.Design.TextEntryKey
+WinFormsNT.Design.TextEntryKey.Up = 4 -> WinFormsNT.Design.TextEntryKey
+abstract WinFormsNT.Design.Adorner.Bounds.get -> System.Drawing.Rectangle
+abstract WinFormsNT.Design.Adorner.Paint(System.Drawing.Graphics! graphics) -> void
+abstract WinFormsNT.Design.DesignerActionItem.<Clone>$() -> WinFormsNT.Design.DesignerActionItem!
+abstract WinFormsNT.Design.DesignerActionList.GetItems() -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.DesignerActionItem!>!
+abstract WinFormsNT.Design.PropertyEditor.CreateEditor(WinFormsNT.Design.PropertyEditorContext! context) -> System.Windows.Forms.Control!
+const WinFormsNT.Design.DocumentDesigner.DefaultPadding = 9 -> int
+const WinFormsNT.Design.PropertyEditor.BaseTypeName = "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api" -> string!
+override WinFormsNT.Design.AdornerMenuItem.Equals(object? obj) -> bool
+override WinFormsNT.Design.AdornerMenuItem.GetHashCode() -> int
+override WinFormsNT.Design.AdornerMenuItem.ToString() -> string!
+override WinFormsNT.Design.DesignerActionHeaderItem.<Clone>$() -> WinFormsNT.Design.DesignerActionHeaderItem!
+override WinFormsNT.Design.DesignerActionHeaderItem.Equals(object? obj) -> bool
+override WinFormsNT.Design.DesignerActionHeaderItem.GetHashCode() -> int
+override WinFormsNT.Design.DesignerActionHeaderItem.ToString() -> string!
+override WinFormsNT.Design.DesignerActionItem.Equals(object? obj) -> bool
+override WinFormsNT.Design.DesignerActionItem.GetHashCode() -> int
+override WinFormsNT.Design.DesignerActionItem.ToString() -> string!
+override WinFormsNT.Design.DesignerActionMethodItem.<Clone>$() -> WinFormsNT.Design.DesignerActionMethodItem!
+override WinFormsNT.Design.DesignerActionMethodItem.Equals(object? obj) -> bool
+override WinFormsNT.Design.DesignerActionMethodItem.GetHashCode() -> int
+override WinFormsNT.Design.DesignerActionMethodItem.ToString() -> string!
+override WinFormsNT.Design.DesignerActionPropertyItem.<Clone>$() -> WinFormsNT.Design.DesignerActionPropertyItem!
+override WinFormsNT.Design.DesignerActionPropertyItem.Equals(object? obj) -> bool
+override WinFormsNT.Design.DesignerActionPropertyItem.GetHashCode() -> int
+override WinFormsNT.Design.DesignerActionPropertyItem.ToString() -> string!
+override WinFormsNT.Design.DesignerActionTextItem.<Clone>$() -> WinFormsNT.Design.DesignerActionTextItem!
+override WinFormsNT.Design.DesignerActionTextItem.Equals(object? obj) -> bool
+override WinFormsNT.Design.DesignerActionTextItem.GetHashCode() -> int
+override WinFormsNT.Design.DesignerActionTextItem.ToString() -> string!
+override WinFormsNT.Design.DocumentDesigner.DesignPadding.get -> System.Windows.Forms.Padding
+override WinFormsNT.Design.DocumentDesigner.SelectionRules.get -> WinFormsNT.Design.SelectionRules
+override WinFormsNT.Design.DropSlot.Equals(object? obj) -> bool
+override WinFormsNT.Design.DropSlot.GetHashCode() -> int
+override WinFormsNT.Design.DropSlot.ToString() -> string!
+override WinFormsNT.Design.NewComponentChild.Equals(object? obj) -> bool
+override WinFormsNT.Design.NewComponentChild.GetHashCode() -> int
+override WinFormsNT.Design.NewComponentChild.ToString() -> string!
+override WinFormsNT.Design.ParentControlDesigner.GetHitTest(System.Drawing.Point point) -> bool
+override WinFormsNT.Design.SnapLine.Equals(object? obj) -> bool
+override WinFormsNT.Design.SnapLine.GetHashCode() -> int
+override WinFormsNT.Design.SnapLine.ToString() -> string!
+override sealed WinFormsNT.Design.DesignerActionHeaderItem.Equals(WinFormsNT.Design.DesignerActionItem? other) -> bool
+override sealed WinFormsNT.Design.DesignerActionMethodItem.Equals(WinFormsNT.Design.DesignerActionItem? other) -> bool
+override sealed WinFormsNT.Design.DesignerActionPropertyItem.Equals(WinFormsNT.Design.DesignerActionItem? other) -> bool
+override sealed WinFormsNT.Design.DesignerActionTextItem.Equals(WinFormsNT.Design.DesignerActionItem? other) -> bool
+static WinFormsNT.Design.AdornerMenuItem.Separator.get -> WinFormsNT.Design.AdornerMenuItem!
+static WinFormsNT.Design.AdornerMenuItem.operator !=(WinFormsNT.Design.AdornerMenuItem? left, WinFormsNT.Design.AdornerMenuItem? right) -> bool
+static WinFormsNT.Design.AdornerMenuItem.operator ==(WinFormsNT.Design.AdornerMenuItem? left, WinFormsNT.Design.AdornerMenuItem? right) -> bool
+static WinFormsNT.Design.ComponentDesigner.SetProperty(System.ComponentModel.IComponent! component, string! name, object? value) -> void
+static WinFormsNT.Design.ControlDesigner.GrowsOnly(System.Windows.Forms.Control! control) -> bool
+static WinFormsNT.Design.DesignerActionHeaderItem.operator !=(WinFormsNT.Design.DesignerActionHeaderItem? left, WinFormsNT.Design.DesignerActionHeaderItem? right) -> bool
+static WinFormsNT.Design.DesignerActionHeaderItem.operator ==(WinFormsNT.Design.DesignerActionHeaderItem? left, WinFormsNT.Design.DesignerActionHeaderItem? right) -> bool
+static WinFormsNT.Design.DesignerActionItem.operator !=(WinFormsNT.Design.DesignerActionItem? left, WinFormsNT.Design.DesignerActionItem? right) -> bool
+static WinFormsNT.Design.DesignerActionItem.operator ==(WinFormsNT.Design.DesignerActionItem? left, WinFormsNT.Design.DesignerActionItem? right) -> bool
+static WinFormsNT.Design.DesignerActionMethodItem.operator !=(WinFormsNT.Design.DesignerActionMethodItem? left, WinFormsNT.Design.DesignerActionMethodItem? right) -> bool
+static WinFormsNT.Design.DesignerActionMethodItem.operator ==(WinFormsNT.Design.DesignerActionMethodItem? left, WinFormsNT.Design.DesignerActionMethodItem? right) -> bool
+static WinFormsNT.Design.DesignerActionPropertyItem.operator !=(WinFormsNT.Design.DesignerActionPropertyItem? left, WinFormsNT.Design.DesignerActionPropertyItem? right) -> bool
+static WinFormsNT.Design.DesignerActionPropertyItem.operator ==(WinFormsNT.Design.DesignerActionPropertyItem? left, WinFormsNT.Design.DesignerActionPropertyItem? right) -> bool
+static WinFormsNT.Design.DesignerActionTextItem.operator !=(WinFormsNT.Design.DesignerActionTextItem? left, WinFormsNT.Design.DesignerActionTextItem? right) -> bool
+static WinFormsNT.Design.DesignerActionTextItem.operator ==(WinFormsNT.Design.DesignerActionTextItem? left, WinFormsNT.Design.DesignerActionTextItem? right) -> bool
+static WinFormsNT.Design.DesignerApi.Level.get -> int
+static WinFormsNT.Design.DropSlot.operator !=(WinFormsNT.Design.DropSlot? left, WinFormsNT.Design.DropSlot? right) -> bool
+static WinFormsNT.Design.DropSlot.operator ==(WinFormsNT.Design.DropSlot? left, WinFormsNT.Design.DropSlot? right) -> bool
+static WinFormsNT.Design.NewComponentChild.operator !=(WinFormsNT.Design.NewComponentChild? left, WinFormsNT.Design.NewComponentChild? right) -> bool
+static WinFormsNT.Design.NewComponentChild.operator ==(WinFormsNT.Design.NewComponentChild? left, WinFormsNT.Design.NewComponentChild? right) -> bool
+static WinFormsNT.Design.ParentControlDesigner.OnScrollBar(System.Windows.Forms.ScrollableControl! scrollable, System.Drawing.Point point) -> bool
+static WinFormsNT.Design.SnapLine.operator !=(WinFormsNT.Design.SnapLine? left, WinFormsNT.Design.SnapLine? right) -> bool
+static WinFormsNT.Design.SnapLine.operator ==(WinFormsNT.Design.SnapLine? left, WinFormsNT.Design.SnapLine? right) -> bool
+virtual WinFormsNT.Design.ComponentDesigner.ActionLists.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.DesignerActionList!>!
+virtual WinFormsNT.Design.ComponentDesigner.Dispose(bool disposing) -> void
+virtual WinFormsNT.Design.ComponentDesigner.DoDefaultAction() -> void
+virtual WinFormsNT.Design.ComponentDesigner.Initialize(System.ComponentModel.IComponent! component) -> void
+virtual WinFormsNT.Design.ComponentDesigner.InitializeNewComponent(WinFormsNT.Design.NewComponentValues! values) -> void
+virtual WinFormsNT.Design.ComponentDesigner.Verbs.get -> System.ComponentModel.Design.DesignerVerbCollection!
+virtual WinFormsNT.Design.ControlDesigner.Adorners.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.Adorner!>!
+virtual WinFormsNT.Design.ControlDesigner.CanBeParentedTo(WinFormsNT.Design.ComponentDesigner! parent) -> bool
+virtual WinFormsNT.Design.ControlDesigner.GetDropSlots(System.ComponentModel.IComponent! dragged) -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.DropSlot!>!
+virtual WinFormsNT.Design.ControlDesigner.GetHitTest(System.Drawing.Point point) -> bool
+virtual WinFormsNT.Design.ControlDesigner.InputAdorners.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.InputAdorner!>!
+virtual WinFormsNT.Design.ControlDesigner.OnDrop(System.ComponentModel.IComponent! dragged, WinFormsNT.Design.DropSlot! slot) -> void
+virtual WinFormsNT.Design.ControlDesigner.SelectionRules.get -> WinFormsNT.Design.SelectionRules
+virtual WinFormsNT.Design.ControlDesigner.SnapLines.get -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.SnapLine!>!
+virtual WinFormsNT.Design.DesignerActionItem.EqualityContract.get -> System.Type!
+virtual WinFormsNT.Design.DesignerActionItem.Equals(WinFormsNT.Design.DesignerActionItem? other) -> bool
+virtual WinFormsNT.Design.DesignerActionItem.PrintMembers(System.Text.StringBuilder! builder) -> bool
+virtual WinFormsNT.Design.DesignerActionList.AutoShow.get -> bool
+virtual WinFormsNT.Design.ParentControlDesigner.CanParent(System.Windows.Forms.Control! control) -> bool
+virtual WinFormsNT.Design.ParentControlDesigner.DesignPadding.get -> System.Windows.Forms.Padding
+virtual WinFormsNT.Design.PropertyEditor.GetStyle(WinFormsNT.Design.PropertyEditorContext! context) -> WinFormsNT.Design.PropertyEditorStyle

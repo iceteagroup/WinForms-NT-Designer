@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The vendor analyzer: rules WFDA001 to WFDA005 for design assemblies, shipped in
+    the analyzers/ folder of the WinFormsNT.Designer.Api package (that project packs this one's output). It runs in the
+    vendor's compiler, so it targets netstandard2.0 and an older Roslyn than the designer's own, and references nothing
+    of the designer: it knows the API by its names only (an architecture test checks).
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>WinFormsNT.Design.Analyzers</RootNamespace>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The compiler of the .NET 9.0.300 SDK and Visual Studio 17.14: every newer one loads the analyzer. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+    <InternalsVisibleTo Include="WinFormsNT.Designer.Api.Analyzers.Tests" />
+  </ItemGroup>
+</Project>

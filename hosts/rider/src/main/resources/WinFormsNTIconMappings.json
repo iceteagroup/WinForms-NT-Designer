@@ -1,0 +1,9 @@
+{
+  "icons": {
+    "expui": {
+      "toolWindowToolbox.svg": "icons/toolWindowToolbox.svg",
+      "toolWindowProperties.svg": "icons/toolWindowProperties.svg",
+      "toolWindowOutline.svg": "icons/toolWindowOutline.svg"
+    }
+  }
+}

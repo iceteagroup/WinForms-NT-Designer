@@ -1,0 +1,1 @@
+{"documentId":3,"rootBounds":{"x":0,"y":0,"width":800,"height":450},"diagnostics":[{"severity":"warning","code":"WFD1001","message":"Unknown statement kept verbatim.","path":"/repo/App/Form1.Designer.cs","line":42,"column":9,"componentId":"panel1"}],"rootComponentId":"Form1","language":"it"}

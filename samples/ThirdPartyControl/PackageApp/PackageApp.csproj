@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A user's application with the vendor's controls from a package: Vendor.Gauges, with its design assembly in the
+    package's design/2/net10.0/ and design/net10.0/ folders (not copied to the output; the designer finds it there, docs/EXTENDING.md).
+    Tests pack Vendor.Gauges into a local feed with a version of their own (VendorGaugesVersion).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <VendorGaugesVersion Condition="'$(VendorGaugesVersion)' == ''">1.0.0</VendorGaugesVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
+    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
+    <PackageReference Include="Vendor.Gauges" Version="$(VendorGaugesVersion)" />
+  </ItemGroup>
+</Project>

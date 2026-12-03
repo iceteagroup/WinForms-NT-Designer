@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Tests.props" />
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+    <RootNamespace>WinFormsNT.Designer.Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Core/WinFormsNT.Designer.Core.csproj" />
+  </ItemGroup>
+</Project>

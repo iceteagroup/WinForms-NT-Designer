@@ -1,0 +1,165 @@
+name: CI
+
+# CI runs only when started by hand (Actions > CI > Run workflow, or the API), never on a push: GitHub bills
+# minutes weighted by runner (Linux 1x, Windows 2x, macOS 10x). A run tests Linux and Windows; macOS when asked.
+on:
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: "Also test on macOS (10x the billed minutes)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ inputs.macos && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      # winforms-nt and System.Drawing.Managed come from packages/ (packages/README.md): no submodule, no token.
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: shared/ matches SHA256SUMS
+        shell: bash
+        run: tools/shared-hash.sh --check
+
+      # Web client and protocol types (shared/): type check, unit and cross-language fixture tests, then the bundle
+      # the server serves (copied into its wwwroot by the .NET build).
+      - name: Web client (npm ci, test, build)
+        working-directory: shared
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+
+      - name: Build
+        run: dotnet build WinFormsNT.Designer.slnx -c Release
+
+      # Includes FixtureTests.GeneratedFiles_AreUpToDate: shared/protocol-ts matches tools/ProtocolGen's output.
+      - name: Test
+        timeout-minutes: 30
+        run: dotnet test WinFormsNT.Designer.slnx -c Release --no-build --logger "trx" --blame-hang-timeout 3m --blame-hang-dump-type none
+
+      # Performance regression check (plan: fail on a 20% regression): on a branch other than main, build main
+      # next to this one; the e2e test measures both servers on this runner, alternating, and compares the medians.
+      - name: Build the base branch for the A/B performance check
+        if: ${{ github.ref != 'refs/heads/main' && runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add ../base FETCH_HEAD
+          (cd ../base/shared && npm ci --no-audit --no-fund && npm run build)
+          dotnet build ../base/src/WinFormsNT.Designer.Server -c Release
+          echo "DESIGNER_BASE_SERVER_DLL=$(realpath ../base/src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.dll)" >> "$GITHUB_ENV"
+
+      - name: End-to-end (Playwright)
+        working-directory: tests/e2e
+        timeout-minutes: 10
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      # The VS Code extension's unit suite: plain Node, no VS Code; the server manager
+      # against a stand-in script, and the path helpers. On every runner.
+      - name: VS Code extension (unit tests)
+        working-directory: hosts/vscode
+        timeout-minutes: 10
+        run: |
+          npm ci --no-audit --no-fund
+          npm run test:unit
+
+      # Phase 10: the VS Code extension's tests in VS Code itself (@vscode/test-electron), headless under xvfb, and the
+      # VSIX (the extension with the published server) as an artifact.
+      - name: VS Code extension (test, package)
+        if: ${{ runner.os == 'Linux' }}
+        working-directory: hosts/vscode
+        timeout-minutes: 15
+        run: |
+          npm run compile
+          xvfb-run -a node ./out/test/runTests.js
+          dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
+          # Each build gets its own version (0.1.<run>): VS Code keeps an installed extension of the same version.
+          npm version "0.1.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          npm run package
+
+      - name: Upload the VSIX
+        if: ${{ runner.os == 'Linux' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: winforms-nt-designer-vsix
+          path: hosts/vscode/winforms-nt-designer.vsix
+          if-no-files-found: error
+
+      # Phase 11: the Rider plugin (a frontend plugin): built and unit-tested with Gradle; the zip as an artifact.
+      - uses: actions/setup-java@v4
+        if: ${{ runner.os == 'Linux' }}
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Rider plugin (build, test)
+        if: ${{ runner.os == 'Linux' }}
+        working-directory: hosts/rider
+        timeout-minutes: 20
+        # The plugin bundles the designer server (its server folder), as the VSIX does.
+        run: |
+          dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
+          ./gradlew buildPlugin test --no-daemon
+
+      - name: Upload the Rider plugin
+        if: ${{ runner.os == 'Linux' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: winforms-nt-designer-rider
+          path: hosts/rider/build/distributions/*.zip
+          if-no-files-found: error
+
+      # Phase 12: the Visual Studio extension, built and packed on Linux; the VSIX as an artifact.
+      - name: Visual Studio extension (build, pack)
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          dotnet build hosts/visualstudio -c Release --nologo
+          dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server --nologo
+          python3 hosts/visualstudio/pack-vsix.py --version "0.1.${{ github.run_number }}"
+          python3 hosts/visualstudio/test_pack_vsix.py
+
+      # The Visual Studio host's tests: net472, so Windows only. They compile the host's
+      # sources that need no Visual Studio and drive a stand-in server.
+      - name: Visual Studio extension (tests)
+        if: ${{ runner.os == 'Windows' }}
+        timeout-minutes: 10
+        run: dotnet test hosts/visualstudio/tests -c Release --nologo --logger "trx" --blame-hang-timeout 3m --blame-hang-dump-type none
+
+      - name: Upload the Visual Studio extension
+        if: ${{ runner.os == 'Linux' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: winforms-nt-designer-vs
+          path: hosts/visualstudio/winforms-nt-designer.vsix
+          if-no-files-found: error
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: |
+            tests/**/TestResults/*.trx
+            hosts/visualstudio/tests/TestResults/*.trx
+            tests/e2e/test-results/
+          if-no-files-found: ignore

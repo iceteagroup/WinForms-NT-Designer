@@ -1,0 +1,14 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+.vs/
+.idea/
+node_modules/
+shared/web-client/dist/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+hosts/rider/.kotlin/
+hosts/visualstudio/server/
+hosts/visualstudio/*.vsix

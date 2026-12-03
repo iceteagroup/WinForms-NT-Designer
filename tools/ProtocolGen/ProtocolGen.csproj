@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Generates shared/protocol-ts from WinFormsNT.Designer.Protocol. Usage: tools/ProtocolGen/README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="K4os.Compression.LZ4" />
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Protocol/WinFormsNT.Designer.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WinFormsNT.Designer.Protocol.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.nupkg binary
+*.bin binary
+*.png binary
+# The Visual Studio extension's compiled command table (D-133).
+*.cto binary
+# CRLF on purpose: a corpus form and its edit golden file (saving must keep a file's line endings).
+samples/Corpus/EditorForm.Designer.cs -text
+samples/Corpus/EditorForm.cs -text
+tests/WinFormsNT.Designer.Serialization.Tests/Golden/Crlf.Designer.cs -text
+# Every golden file of an edit of EditorForm, which is CRLF (strips, D-065 and D-370 to D-374).
+tests/WinFormsNT.Designer.Server.Tests/Golden/Strip_*.Designer.cs -text
+*.jar binary
+*.bat text eol=crlf
+# Edits of VB forms keep the CRLF Visual Studio writes (D-600).
+tests/WinFormsNT.Designer.Serialization.Tests/Golden/VB/* -text

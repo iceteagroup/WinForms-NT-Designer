@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Tests.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Protocol/WinFormsNT.Designer.Protocol.csproj" />
+    <!-- The generator: its samples and outputs are what the fixtures must match. -->
+    <ProjectReference Include="../../tools/ProtocolGen/ProtocolGen.csproj" />
+  </ItemGroup>
+</Project>

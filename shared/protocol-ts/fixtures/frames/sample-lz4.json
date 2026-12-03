@@ -1,0 +1,21 @@
+{
+  "flags": 0,
+  "documentId": 7,
+  "frameSeq": 2,
+  "scale": 2,
+  "viewportX": 0,
+  "viewportY": 0,
+  "viewportWidth": 16,
+  "viewportHeight": 4,
+  "compression": 1,
+  "rects": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 16,
+      "height": 4,
+      "payloadHex": "4ff0f0f0ff040019ff00bc449cffe19fa9ff06fab6ff2b55c33c001a006800ff000cf46cff314f79ff56aa86ff7b059340001eff005ca43cff81ff49ffa65a56ffcbb56340001ef001ac540cffd1af19fff60a26ff1b6533ff"
+    }
+  ],
+  "pixelsHex": "f0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0ffbc449cffe19fa9ff06fab6ff2b55c3fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0ff0cf46cff314f79ff56aa86ff7b0593fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0ff5ca43cff81ff49ffa65a56ffcbb563fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0fff0f0f0ffac540cffd1af19fff60a26ff1b6533ff"
+}

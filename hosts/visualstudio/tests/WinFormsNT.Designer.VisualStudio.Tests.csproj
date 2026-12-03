@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Visual Studio host's tests. The host's sources that need no Visual Studio
+       are linked, so they are compiled here without the Visual Studio SDK: a "using Microsoft.VisualStudio" added to
+       one of them breaks this build, which is the check that they stay testable. net472: these tests run on Windows.
+       Not part of WinFormsNT.Designer.slnx (as the host): dotnet test hosts/visualstudio/tests -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WinFormsNT.Designer.VisualStudio.Tests</RootNamespace>
+    <AssemblyName>WinFormsNT.Designer.VisualStudio.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The stand-in server is its own program. -->
+    <Compile Remove="FakeServer/**" />
+    <None Remove="FakeServer/**" />
+    <Compile Include="../src/ServerManager.cs" Link="Host/ServerManager.cs" />
+    <Compile Include="../src/Messages.cs" Link="Host/Messages.cs" />
+    <Compile Include="../src/LogQueue.cs" Link="Host/LogQueue.cs" />
+    <Compile Include="../src/RestartPlan.cs" Link="Host/RestartPlan.cs" />
+    <Compile Include="../src/EditGate.cs" Link="Host/EditGate.cs" />
+    <Compile Include="../src/Problems.cs" Link="Host/Problems.cs" />
+    <Compile Include="../src/ThemeColors.cs" Link="Host/ThemeColors.cs" />
+    <Compile Include="../src/BuildStatus.cs" Link="Host/BuildStatus.cs" />
+    <Compile Include="../src/NativeWindows.cs" Link="Host/NativeWindows.cs" />
+    <Compile Include="../src/ToolWindowFollow.cs" Link="Host/ToolWindowFollow.cs" />
+    <Compile Include="../src/EditorChoice.cs" Link="Host/EditorChoice.cs" />
+    <Compile Include="../src/HostWindows.cs" Link="Host/HostWindows.cs" />
+    <Compile Include="../src/HostedWebView2.cs" Link="Host/HostedWebView2.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A real owner window for NativeWindowsTests (the IDE's); the .NET Framework's own, not the designer's. -->
+    <Reference Include="System.Windows.Forms" />
+    <!-- A real parent window for HostedWebView2Tests: the .NET Framework's own WPF, and WebView2's control at the
+         version the host is built with. -->
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2592.51" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <!-- The version the Visual Studio SDK gives the host. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Visual Studio's own color keys, for ThemeColorsTests: the two assemblies of the SDK the host is built with,
+         downloaded and copied beside the tests (vssdk/), which read them by reflection. They are not referenced: the
+         host's sources linked above still compile without the Visual Studio SDK. -->
+    <PackageDownload Include="Microsoft.VisualStudio.Shell.15.0" Version="[17.10.40170]" />
+    <PackageDownload Include="Microsoft.VisualStudio.Shell.Framework" Version="[17.10.40170]" />
+    <None Include="$(NuGetPackageRoot)microsoft.visualstudio.shell.15.0/17.10.40170/lib/net472/Microsoft.VisualStudio.Shell.15.0.dll" Link="vssdk/Microsoft.VisualStudio.Shell.15.0.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(NuGetPackageRoot)microsoft.visualstudio.shell.framework/17.10.40170/lib/net472/Microsoft.VisualStudio.Shell.Framework.dll" Link="vssdk/Microsoft.VisualStudio.Shell.Framework.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built and copied beside the tests, which start FakeServer.exe. -->
+    <ProjectReference Include="FakeServer/FakeServer.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Tests.props" />
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Core/WinFormsNT.Designer.Core.csproj" />
+    <Compile Include="../Shared/SampleProject.cs" Link="Shared/SampleProject.cs" />
+  </ItemGroup>
+</Project>

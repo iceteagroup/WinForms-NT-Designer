@@ -1,0 +1,21 @@
+{
+  "name": "winforms-nt-designer-shared",
+  "private": true,
+  "description": "Web client and protocol types of winforms-nt-designer (wpf-nt-designer has its own).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node web-client/build.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "tsc --noEmit -p . && vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}

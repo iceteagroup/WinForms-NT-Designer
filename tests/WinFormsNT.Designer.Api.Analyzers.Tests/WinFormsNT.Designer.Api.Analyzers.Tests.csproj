@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The vendor analyzer's tests: each rule on small design assemblies compiled in memory
+    against the real API and winforms-nt (the Roslyn testing packages), the sample built with the analyzer, and the
+    API package's content.
+  -->
+  <Import Project="../Tests.props" />
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Api.Analyzers/WinFormsNT.Designer.Api.Analyzers.csproj" />
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <Compile Include="../Shared/SampleProject.cs" Link="Shared/SampleProject.cs" />
+  </ItemGroup>
+</Project>

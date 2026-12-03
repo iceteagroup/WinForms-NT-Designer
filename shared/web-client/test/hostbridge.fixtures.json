@@ -1,0 +1,239 @@
+{
+  "about": "The bridge between the web client and its IDE host: every message, valid and invalid. Read by the client's tests (hostbridge.test.ts) and by each host's (Visual Studio, VS Code, Rider): a message one side changes fails the others. toHost: what the client sends; a host takes the valid ones it handles and ignores the rest. fromHost: what a host sends; the client takes the valid ones and ignores the rest. A whole number is never written with a fraction and fits 32 bits (signed). themeKeys: the names of the colors the client reads from a theme message, per host (the host sends those it has).",
+  "themeKeys": {
+    "vs": ["Environment.ComboBoxBackground", "Environment.ComboBoxBorder", "Environment.ComboBoxGlyph", "Environment.ComboBoxText", "Environment.CommandBarGradientBegin", "Environment.CommandBarMenuBackgroundGradientBegin", "Environment.CommandBarMenuBorder", "Environment.CommandBarMenuItemMouseOver", "Environment.CommandBarMenuItemMouseOverText", "Environment.CommandBarMouseOverBackgroundBegin", "Environment.CommandBarSelected", "Environment.CommandBarSelectedBorder", "Environment.CommandBarTextActive", "Environment.CommandBarTextInactive", "Environment.CommandBarToolBarSeparator", "Environment.GrayText", "Environment.PanelHyperlink", "Environment.ScrollBarBackground", "Environment.ScrollBarThumbBackground", "Environment.ScrollBarThumbMouseOverBackground", "Environment.ScrollBarThumbPressedBackground", "Environment.ToolTip", "Environment.ToolTipBorder", "Environment.ToolTipText", "Environment.ToolWindowBackground", "Environment.ToolWindowBorder", "Environment.ToolWindowContentGrid", "Environment.ToolWindowText", "Environment.ToolboxContentMouseOver", "Environment.ToolboxContentMouseOverText", "SearchControl.FocusedBackground", "SearchControl.FocusedBorder", "SearchControl.Unfocused", "SearchControl.UnfocusedBorder", "SearchControl.UnfocusedText", "SearchControl.UnfocusedWatermarkText", "Shell.AccentFillDefault", "Shell.AccentTextFillPrimary", "Shell.ControlFillDefault", "Shell.ControlStrokeDefault", "Shell.ControlStrongFillDefault", "Shell.ControlStrongStrokeDefault", "Shell.DividerStrokeDefault", "Shell.SolidBackgroundFillQuaternary", "Shell.SolidBackgroundFillSecondary", "Shell.SolidBackgroundFillTertiary", "Shell.SubtleFillSecondary", "Shell.SubtleFillTertiary", "Shell.SurfaceStrokeDefault", "Shell.TextFillDisabled", "Shell.TextFillPrimary", "Shell.TextFillSecondary", "TreeView.DragDropInsertionArrow", "TreeView.FocusVisualBorder", "TreeView.Glyph", "TreeView.GlyphMouseOver", "TreeView.SelectedItemActive", "TreeView.SelectedItemActiveText", "TreeView.SelectedItemInactive", "TreeView.SelectedItemInactiveText"],
+    "vscode": ["contrastActiveBorder", "contrastBorder", "descriptionForeground", "disabledForeground", "dropdown.background", "dropdown.border", "dropdown.foreground", "editor.background", "editorHoverWidget.background", "editorHoverWidget.border", "editorHoverWidget.foreground", "editorWidget.background", "editorWidget.border", "editorWidget.foreground", "focusBorder", "foreground", "icon.foreground", "input.background", "input.border", "input.foreground", "input.placeholderForeground", "inputOption.activeBackground", "inputOption.activeBorder", "list.activeSelectionBackground", "list.activeSelectionForeground", "list.dropBackground", "list.focusOutline", "list.hoverBackground", "list.hoverForeground", "list.inactiveSelectionBackground", "list.inactiveSelectionForeground", "menu.background", "menu.border", "menu.foreground", "menu.selectionBackground", "menu.selectionForeground", "panel.border", "scrollbarSlider.activeBackground", "scrollbarSlider.background", "scrollbarSlider.hoverBackground", "sideBar.background", "sideBar.border", "sideBar.foreground", "sideBarSectionHeader.background", "sideBarSectionHeader.border", "sideBarSectionHeader.foreground", "textLink.foreground", "toolbar.hoverBackground", "tree.tableColumnsBorder"],
+    "rider": ["ActionButton.hoverBackground", "ActionButton.pressedBackground", "ActionButton.pressedBorderColor", "Borders.color", "ComboBox.ArrowButton.iconColor", "ComboBox.background", "ComboBox.foreground", "ComboBox.nonEditableBackground", "Component.borderColor", "Component.focusColor", "Component.focusedBorderColor", "Component.infoForeground", "Hyperlink.linkColor", "Label.disabledForeground", "Label.foreground", "Label.infoForeground", "Link.activeForeground", "List.hoverBackground", "List.selectionBackground", "List.selectionForeground", "List.selectionInactiveBackground", "List.selectionInactiveForeground", "Menu.borderColor", "MenuItem.foreground", "MenuItem.selectionBackground", "MenuItem.selectionForeground", "Panel.background", "Popup.background", "Popup.borderColor", "PopupMenu.background", "PopupMenu.foreground", "ScrollBar.Transparent.hoverThumbColor", "ScrollBar.Transparent.thumbColor", "ScrollBar.hoverThumbColor", "ScrollBar.thumbColor", "Separator.separatorColor", "Slider.buttonBorderColor", "Slider.buttonColor", "Slider.trackColor", "Table.gridColor", "TextField.background", "TextField.foreground", "TextField.inactiveForeground", "ToolTip.background", "ToolTip.borderColor", "ToolTip.foreground", "ToolWindow.background", "Tree.background", "Tree.foreground", "Tree.hoverBackground", "Tree.selectionBackground", "Tree.selectionForeground", "Tree.selectionInactiveBackground", "Tree.selectionInactiveForeground"]
+  },
+  "toHost": [
+    { "name": "ready", "valid": true, "message": { "type": "ready", "documentId": 4 } },
+    { "name": "ready without a document", "valid": false, "message": { "type": "ready" } },
+    { "name": "ready with a text for the document", "valid": false, "message": { "type": "ready", "documentId": "4" } },
+    { "name": "ready with a fraction for the document", "valid": false, "message": { "type": "ready", "documentId": 4.5 } },
+    { "name": "ready with a document beyond 32 bits", "valid": false, "message": { "type": "ready", "documentId": 4294967296 } },
+    {
+      "name": "sourceChanged",
+      "valid": true,
+      "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs", "edits": [{ "start": 3, "end": 5, "newText": "ab" }, { "start": 10, "end": 10, "newText": "\r\n\t\"q\" é" }] }
+    },
+    { "name": "sourceChanged without edits to make", "valid": true, "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs", "edits": [] } },
+    { "name": "sourceChanged without a path", "valid": false, "message": { "type": "sourceChanged", "documentId": 4, "edits": [] } },
+    { "name": "sourceChanged without edits", "valid": false, "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs" } },
+    { "name": "sourceChanged with edits that are no list", "valid": false, "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs", "edits": "x" } },
+    { "name": "sourceChanged with an edit without its text", "valid": false, "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs", "edits": [{ "start": 3, "end": 5 }] } },
+    {
+      "name": "sourceChanged with an edit whose start is a text",
+      "valid": false,
+      "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs", "edits": [{ "start": "3", "end": 5, "newText": "" }] }
+    },
+    { "name": "sourceChanged with an edit that is no object", "valid": false, "message": { "type": "sourceChanged", "documentId": 4, "path": "/p/Form1.Designer.cs", "edits": [3] } },
+    { "name": "dirtyChanged", "valid": true, "message": { "type": "dirtyChanged", "documentId": 4, "isDirty": true } },
+    { "name": "dirtyChanged without the state", "valid": false, "message": { "type": "dirtyChanged", "documentId": 4 } },
+    { "name": "openFile", "valid": true, "message": { "type": "openFile", "path": "/p/Form1.cs" } },
+    { "name": "openFile at a line", "valid": true, "message": { "type": "openFile", "path": "/p/Form1.cs", "line": 12 } },
+    { "name": "openFile at a line and column", "valid": true, "message": { "type": "openFile", "path": "/p/Form1.cs", "line": 12, "column": 9 } },
+    { "name": "openFile with a text for the column", "valid": false, "message": { "type": "openFile", "path": "/p/Form1.cs", "line": 12, "column": "9" } },
+    { "name": "openFile without a path", "valid": false, "message": { "type": "openFile", "line": 12 } },
+    { "name": "openFile with a text for the line", "valid": false, "message": { "type": "openFile", "path": "/p/Form1.cs", "line": "12" } },
+    { "name": "openFile with null for the line", "valid": false, "message": { "type": "openFile", "path": "/p/Form1.cs", "line": null } },
+    { "name": "openFile with a line beyond 32 bits", "valid": false, "message": { "type": "openFile", "path": "/p/Form1.cs", "line": 2147483648 } },
+    { "name": "tool", "valid": true, "message": { "type": "tool", "itemId": "System.Windows.Forms.Button" } },
+    { "name": "tool: none", "valid": true, "message": { "type": "tool", "itemId": null } },
+    { "name": "tool with a number", "valid": false, "message": { "type": "tool", "itemId": 3 } },
+    { "name": "tool without an item", "valid": false, "message": { "type": "tool" } },
+    { "name": "toolWindow: the toolbox", "valid": true, "message": { "type": "toolWindow", "panel": "toolbox" } },
+    { "name": "toolWindow: the properties", "valid": true, "message": { "type": "toolWindow", "panel": "properties" } },
+    { "name": "toolWindow: the outline", "valid": true, "message": { "type": "toolWindow", "panel": "outline" } },
+    { "name": "toolWindow with another panel", "valid": false, "message": { "type": "toolWindow", "panel": "terminal" } },
+    { "name": "toolWindow without a panel", "valid": false, "message": { "type": "toolWindow" } },
+    { "name": "addTool", "valid": true, "message": { "type": "addTool", "itemId": "System.Windows.Forms.Button" } },
+    { "name": "addTool without an item", "valid": false, "message": { "type": "addTool", "itemId": null } },
+    { "name": "toolDrag", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "move" } },
+    { "name": "toolDrag: the drop", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "drop" } },
+    { "name": "toolDrag: cancelled", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "cancel" } },
+    { "name": "toolDrag with another phase", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "leave" } },
+    { "name": "toolDrag without an item", "valid": false, "message": { "type": "toolDrag", "phase": "move" } },
+    { "name": "viewReady", "valid": true, "message": { "type": "viewReady" } },
+    {
+      "name": "diagnostics",
+      "valid": true,
+      "message": {
+        "type": "diagnostics",
+        "documentId": 4,
+        "diagnostics": [
+          { "severity": "error", "code": "WFD1001", "message": "The type \"Gauge\" was not found.", "path": "/p/Form1.Designer.cs", "line": 31, "column": 13 },
+          { "severity": "warning", "code": "CS0168", "message": "The variable is declared but never used.", "path": "/p/Form1.cs", "line": 7 },
+          { "severity": "info", "code": "WFD3005", "message": "The project was never built." }
+        ]
+      }
+    },
+    { "name": "diagnostics: none", "valid": true, "message": { "type": "diagnostics", "documentId": 4, "diagnostics": [] } },
+    {
+      "name": "diagnostics of a form that did not open",
+      "valid": true,
+      "message": {
+        "type": "diagnostics",
+        "path": "/p/Form1.cs",
+        "diagnostics": [{ "severity": "error", "code": "WFD1001", "message": "The type \"Gauge\" was not found.", "path": "/p/Form1.Designer.cs", "line": 31, "column": 13 }]
+      }
+    },
+    { "name": "diagnostics with a number for the path", "valid": false, "message": { "type": "diagnostics", "path": 3, "diagnostics": [] } },
+    { "name": "diagnostics without the list", "valid": false, "message": { "type": "diagnostics", "documentId": 4 } },
+    { "name": "diagnostics without a document or a path", "valid": false, "message": { "type": "diagnostics", "diagnostics": [] } },
+    { "name": "diagnostics with one without its message", "valid": false, "message": { "type": "diagnostics", "documentId": 4, "diagnostics": [{ "severity": "error", "code": "WFD1001" }] } },
+    {
+      "name": "diagnostics with another severity",
+      "valid": false,
+      "message": { "type": "diagnostics", "documentId": 4, "diagnostics": [{ "severity": "fatal", "code": "WFD1001", "message": "x" }] }
+    },
+    {
+      "name": "diagnostics with a text for the line",
+      "valid": false,
+      "message": { "type": "diagnostics", "documentId": 4, "diagnostics": [{ "severity": "error", "code": "WFD1001", "message": "x", "line": "31" }] }
+    },
+    { "name": "selectionBounds", "valid": true, "message": { "type": "selectionBounds", "documentId": 4, "name": "okButton", "x": 164, "y": 108, "width": 75, "height": 26 } },
+    { "name": "selectionBounds: none", "valid": true, "message": { "type": "selectionBounds", "documentId": 4, "name": null, "x": 0, "y": 0, "width": 0, "height": 0 } },
+    {
+      "name": "selectionBounds: a component without bounds",
+      "valid": true,
+      "message": { "type": "selectionBounds", "documentId": 4, "name": "timer1", "x": 0, "y": 0, "width": 0, "height": 0 }
+    },
+    { "name": "selectionBounds without a name", "valid": false, "message": { "type": "selectionBounds", "documentId": 4, "x": 164, "y": 108, "width": 75, "height": 26 } },
+    { "name": "selectionBounds without a height", "valid": false, "message": { "type": "selectionBounds", "documentId": 4, "name": "okButton", "x": 164, "y": 108, "width": 75 } },
+    {
+      "name": "selectionBounds with a text for the width",
+      "valid": false,
+      "message": { "type": "selectionBounds", "documentId": 4, "name": "okButton", "x": 164, "y": 108, "width": "75", "height": 26 }
+    },
+    {
+      "name": "selectionBounds with a fraction",
+      "valid": false,
+      "message": { "type": "selectionBounds", "documentId": 4, "name": "okButton", "x": 164.5, "y": 108, "width": 75, "height": 26 }
+    },
+    {
+      "name": "commandStates",
+      "valid": true,
+      "message": { "type": "commandStates", "documentId": 4, "enabled": ["edit.undo", "edit.copy", "format.alignLefts"] }
+    },
+    {
+      "name": "commandStates: none enabled",
+      "valid": true,
+      "message": { "type": "commandStates", "documentId": 4, "enabled": [] }
+    },
+    {
+      "name": "commandStates without a document",
+      "valid": false,
+      "message": { "type": "commandStates", "enabled": ["edit.undo"] }
+    },
+    {
+      "name": "commandStates with a number for a command",
+      "valid": false,
+      "message": { "type": "commandStates", "documentId": 4, "enabled": ["edit.undo", 3] }
+    },
+    {
+      "name": "commandStates without the list",
+      "valid": false,
+      "message": { "type": "commandStates", "documentId": 4 }
+    },
+    { "name": "timings", "valid": true, "message": { "type": "timings", "documentId": 4, "openMs": 412, "firstFrameMs": 468 } },
+    { "name": "timings with the connection", "valid": true, "message": { "type": "timings", "documentId": 4, "openMs": 412, "firstFrameMs": 468, "protocolVersion": 19, "serverVersion": "0.1.300" } },
+    { "name": "timings with a text for the protocol", "valid": false, "message": { "type": "timings", "documentId": 4, "openMs": 412, "firstFrameMs": 468, "protocolVersion": "19", "serverVersion": "0.1.300" } },
+    { "name": "timings with a number for the server", "valid": false, "message": { "type": "timings", "documentId": 4, "openMs": 412, "firstFrameMs": 468, "protocolVersion": 19, "serverVersion": 1 } },
+    { "name": "timings without the first frame", "valid": false, "message": { "type": "timings", "documentId": 4, "openMs": 412 } },
+    { "name": "timings with a fraction", "valid": false, "message": { "type": "timings", "documentId": 4, "openMs": 412.5, "firstFrameMs": 468 } },
+    { "name": "buildProgress", "valid": true, "message": { "type": "buildProgress", "text": "Building the project… 12 s", "cancellable": true } },
+    { "name": "buildProgress: another's build", "valid": true, "message": { "type": "buildProgress", "text": "Building the project… 3 s", "cancellable": false } },
+    { "name": "buildProgress: none", "valid": true, "message": { "type": "buildProgress", "text": null, "cancellable": false } },
+    { "name": "buildProgress: a line cut to its first", "valid": true, "message": { "type": "buildProgress", "text": "Building the project…", "cancellable": false } },
+    { "name": "buildProgress without a text", "valid": false, "message": { "type": "buildProgress", "cancellable": false } },
+    { "name": "buildProgress with a number for the text", "valid": false, "message": { "type": "buildProgress", "text": 12, "cancellable": false } },
+    { "name": "buildProgress without cancellable", "valid": false, "message": { "type": "buildProgress", "text": "Building the project… 12 s" } },
+    { "name": "buildProgress with a text for cancellable", "valid": false, "message": { "type": "buildProgress", "text": null, "cancellable": "no" } },
+    { "name": "buildProgress with a line beyond 120 characters", "valid": false, "message": { "type": "buildProgress", "text": "Building the project… xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "cancellable": false } },
+    { "name": "buildProgress with two lines", "valid": false, "message": { "type": "buildProgress", "text": "Building the project…\n12 s", "cancellable": false } },
+    { "name": "notice", "valid": true, "message": { "type": "notice", "severity": "error", "message": "The control cannot be moved there." } },
+    { "name": "notice: an info", "valid": true, "message": { "type": "notice", "severity": "info", "message": "Toolbox refreshed" } },
+    { "name": "notice without a message", "valid": false, "message": { "type": "notice", "severity": "error" } },
+    { "name": "notice with an empty message", "valid": false, "message": { "type": "notice", "severity": "error", "message": "" } },
+    { "name": "notice with a severity that is none", "valid": false, "message": { "type": "notice", "severity": "fatal", "message": "The control cannot be moved there." } },
+    { "name": "notice of two lines", "valid": true, "message": { "type": "notice", "severity": "error", "message": "The control cannot be moved there.\nIts parent is inherited." } },
+    { "name": "notice beyond 500 characters", "valid": false, "message": { "type": "notice", "severity": "error", "message": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy" } },
+    { "name": "noticeCleared", "valid": true, "message": { "type": "noticeCleared" } },
+    { "name": "restart", "valid": true, "message": { "type": "restart" } },
+    { "name": "saveRequested", "valid": true, "message": { "type": "saveRequested" } },
+    { "name": "nativeDialog", "valid": true, "message": { "type": "nativeDialog", "handle": 3672986 } },
+    { "name": "nativeDialog without a handle", "valid": false, "message": { "type": "nativeDialog" } },
+    { "name": "nativeDialog with a text for the handle", "valid": false, "message": { "type": "nativeDialog", "handle": "0x380C9A" } },
+    { "name": "nativeDialogClosed", "valid": true, "message": { "type": "nativeDialogClosed", "handle": 3672986 } },
+    { "name": "nativeDialogClosed without a handle", "valid": false, "message": { "type": "nativeDialogClosed" } },
+    { "name": "notice without a severity", "valid": false, "message": { "type": "notice", "message": "The control cannot be moved there." } },
+    { "name": "a type no host knows", "valid": false, "message": { "type": "eval", "code": "1" } },
+    { "name": "a type that is no text", "valid": false, "message": { "type": 3 } },
+    { "name": "no type", "valid": false, "message": { "documentId": 4 } },
+    { "name": "a text", "valid": false, "message": "ready" },
+    { "name": "a list", "valid": false, "message": [{ "type": "ready", "documentId": 4 }] },
+    { "name": "null", "valid": false, "message": null }
+  ],
+  "fromHost": [
+    { "name": "reload", "valid": true, "message": { "type": "reload", "path": "/p/Form1.Designer.cs", "text": "partial class Form1\r\n{\r\n\t// \"q\" é\r\n}\r\n" } },
+    { "name": "reload without the text", "valid": false, "message": { "type": "reload", "path": "/p/Form1.Designer.cs" } },
+    { "name": "reload without a path", "valid": false, "message": { "type": "reload", "text": "x" } },
+    { "name": "command", "valid": true, "message": { "type": "command", "commandId": "edit.undo" } },
+    { "name": "command without its id", "valid": false, "message": { "type": "command" } },
+    { "name": "save", "valid": true, "message": { "type": "save" } },
+    { "name": "active", "valid": true, "message": { "type": "active" } },
+    { "name": "cancelBuild", "valid": true, "message": { "type": "cancelBuild" } },
+    { "name": "tool", "valid": true, "message": { "type": "tool", "itemId": "System.Windows.Forms.Button" } },
+    { "name": "tool: none", "valid": true, "message": { "type": "tool", "itemId": null } },
+    { "name": "tool with a number", "valid": false, "message": { "type": "tool", "itemId": 3 } },
+    { "name": "tool without an item", "valid": false, "message": { "type": "tool" } },
+    { "name": "addTool", "valid": true, "message": { "type": "addTool", "itemId": "System.Windows.Forms.Button" } },
+    { "name": "addTool without an item", "valid": false, "message": { "type": "addTool", "itemId": null } },
+    { "name": "toolDrag", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "move", "x": 120, "y": 84 } },
+    { "name": "toolDrag: the drop", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "drop", "x": 130, "y": 90 } },
+    { "name": "toolDrag: it left", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "leave" } },
+    { "name": "toolDrag without a point", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "drop" } },
+    { "name": "toolDrag with a text for a point", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "move", "x": "120", "y": 84 } },
+    { "name": "toolDrag: a cancel", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "cancel" } },
+    { "name": "toolDrag without an item", "valid": false, "message": { "type": "toolDrag", "phase": "leave" } },
+    { "name": "theme: light", "valid": true, "message": { "type": "theme", "theme": "light" } },
+    { "name": "theme: dark", "valid": true, "message": { "type": "theme", "theme": "dark" } },
+    {
+      "name": "theme with the host's colors and font",
+      "valid": true,
+      "message": {
+        "type": "theme",
+        "theme": "dark",
+        "colors": { "TreeView.SelectedItemActive": "#3d3d3d", "Shell.SubtleFillSecondary": "#ffffff0f", "list.hoverBackground": "rgba(90, 93, 94, 0.31)", "Tree.selectionBackground": "#2e436e" },
+        "font": { "family": "Segoe UI", "size": 12 }
+      }
+    },
+    { "name": "theme with colors alone", "valid": true, "message": { "type": "theme", "theme": "light", "colors": {} } },
+    { "name": "theme with colors that are a list", "valid": false, "message": { "type": "theme", "theme": "dark", "colors": ["#3d3d3d"] } },
+    { "name": "theme with a number for a color", "valid": false, "message": { "type": "theme", "theme": "dark", "colors": { "TreeView.Background": 2039583 } } },
+    { "name": "theme with a font without its size", "valid": false, "message": { "type": "theme", "theme": "dark", "font": { "family": "Segoe UI" } } },
+    { "name": "theme with a fraction for the font's size", "valid": false, "message": { "type": "theme", "theme": "dark", "font": { "family": "Segoe UI", "size": 12.5 } } },
+    { "name": "theme with a text for the font", "valid": false, "message": { "type": "theme", "theme": "dark", "font": "Segoe UI" } },
+    { "name": "theme with another name", "valid": false, "message": { "type": "theme", "theme": "blue" } },
+    { "name": "theme without a name", "valid": false, "message": { "type": "theme" } },
+    { "name": "buildState: building", "valid": true, "message": { "type": "buildState", "building": true } },
+    { "name": "buildState: done", "valid": true, "message": { "type": "buildState", "building": false } },
+    { "name": "buildState without the state", "valid": false, "message": { "type": "buildState" } },
+    { "name": "buildState with a text", "valid": false, "message": { "type": "buildState", "building": "yes" } },
+    { "name": "readOnly", "valid": true, "message": { "type": "readOnly", "readOnly": true, "reason": "Read-only while debugging." } },
+    { "name": "readOnly: editable again", "valid": true, "message": { "type": "readOnly", "readOnly": false } },
+    { "name": "readOnly without the state", "valid": false, "message": { "type": "readOnly", "reason": "Read-only while debugging." } },
+    { "name": "readOnly with a number for the reason", "valid": false, "message": { "type": "readOnly", "readOnly": true, "reason": 3 } },
+    { "name": "settings", "valid": true, "message": { "type": "settings", "gridSize": 8, "snapToGrid": true } },
+    { "name": "settings: the grid size", "valid": true, "message": { "type": "settings", "gridSize": 16 } },
+    { "name": "settings: snap to grid", "valid": true, "message": { "type": "settings", "snapToGrid": false } },
+    { "name": "settings without any", "valid": false, "message": { "type": "settings" } },
+    { "name": "settings with a text for the grid size", "valid": false, "message": { "type": "settings", "gridSize": "8" } },
+    { "name": "settings with no grid size", "valid": false, "message": { "type": "settings", "gridSize": 0 } },
+    { "name": "settings with a number for snap to grid", "valid": false, "message": { "type": "settings", "snapToGrid": 1 } },
+    { "name": "a type the client does not know", "valid": false, "message": { "type": "eval", "code": "1" } },
+    { "name": "no type", "valid": false, "message": { "path": "/p/Form1.Designer.cs", "text": "x" } },
+    { "name": "a text", "valid": false, "message": "save" },
+    { "name": "null", "valid": false, "message": null }
+  ]
+}

@@ -1,0 +1,1 @@
+{"succeeded":false,"generation":4,"durationMs":2150.5,"diagnostics":[{"severity":"error","code":"CS0103","message":"The name \u0027Mathh\u0027 does not exist in the current context","path":"/repo/Controls/Gauge.cs","line":26,"column":22}]}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+  <Metadata>
+    <Identity Id="WinFormsNT.Designer.VisualStudio.13ec476a" Version="$version$" Language="en-US" Publisher="Ice Tea Group" />
+    <DisplayName>WinForms NT Designer</DisplayName>
+    <Description xml:space="preserve">The visual form designer for winforms-nt: open a form's .cs with Open With &gt; WinForms NT Designer.</Description>
+    <Icon>images\Icon90.png</Icon>
+    <PreviewImage>images\Preview200.png</PreviewImage>
+    <Tags>winforms-nt; designer; forms</Tags>
+  </Metadata>
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
+      <ProductArchitecture>amd64</ProductArchitecture>
+    </InstallationTarget>
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
+      <ProductArchitecture>arm64</ProductArchitecture>
+    </InstallationTarget>
+  </Installation>
+  <Dependencies>
+    <Dependency Id="Microsoft.Framework.NDP" DisplayName="Microsoft .NET Framework" d:Source="Manual" Version="[4.7.2,)" />
+  </Dependencies>
+  <Prerequisites>
+    <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.0,)" DisplayName="Visual Studio core editor" />
+  </Prerequisites>
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="File" Path="WinFormsNT.Designer.VisualStudio.pkgdef" />
+    <Asset Type="Microsoft.VisualStudio.MefComponent" d:Source="File" Path="WinFormsNT.Designer.VisualStudio.dll" />
+  </Assets>
+</PackageManifest>

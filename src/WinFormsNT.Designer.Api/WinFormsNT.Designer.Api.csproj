@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public extensibility API (Phase 6): designers, smart tags, editors and adorners are written
+    against it in .Design assemblies. Every built-in designer uses it too (WinFormsNT.Designer.Designers). Public API
+    analyzers keep the surface deliberate (PublicAPI.Shipped.txt, PublicAPI.Unshipped.txt); every public member is
+    documented. It grants no InternalsVisibleTo (an architecture test checks).
+  -->
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+    <RootNamespace>WinFormsNT.Design</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <PackageId>WinFormsNT.Designer.Api</PackageId>
+    <Description>Write designers, smart tags, property editors and adorners for winforms-nt controls (the WinForms-NT designer's extensibility API).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <!--
+    The vendor analyzer travels in the package (analyzers/dotnet/cs), with the props file that shows it the
+    WinFormsNTDesignerApiLevel property. The reference only builds it first: it is no dependency of the package and
+    does not run on this project.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.Api.Analyzers/WinFormsNT.Designer.Api.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../WinFormsNT.Designer.Api.Analyzers/bin/$(Configuration)/netstandard2.0/WinFormsNT.Designer.Api.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="build/WinFormsNT.Designer.Api.props" Pack="true" PackagePath="build" />
+  </ItemGroup>
+</Project>

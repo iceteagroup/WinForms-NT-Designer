@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Checks the VSIX pack-vsix.py wrote, on any OS: its contents, the manifest Visual Studio's
+installer reads, and the hand-written pkgdef's GUIDs against src/Guids.cs.
+
+  python3 hosts/visualstudio/pack-vsix.py --version 0.1.250
+  python3 hosts/visualstudio/test_pack_vsix.py [--vsix hosts/visualstudio/winforms-nt-designer.vsix]
+
+Exits with 1 and one line per failed check.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# Every entry of the VSIX outside server/. A file added to or dropped from the extension changes this list on purpose.
+EXTENSION_ENTRIES = [
+    "[Content_Types].xml",
+    "Microsoft.Web.WebView2.Core.dll",
+    "Microsoft.Web.WebView2.Wpf.dll",
+    "WinFormsNT.Designer.VisualStudio.dll",
+    "WinFormsNT.Designer.VisualStudio.pkgdef",
+    "catalog.json",
+    "extension.vsixmanifest",
+    "images/Icon90.png",
+    "images/Preview200.png",
+    "manifest.json",
+    "runtimes/win-arm64/native/WebView2Loader.dll",
+    "runtimes/win-x64/native/WebView2Loader.dll",
+]
+
+# What the extension starts (ServerManager: dotnet server/winforms-nt-designer.dll) and the page the server serves.
+SERVER_ENTRIES = [
+    "server/winforms-nt-designer.dll",
+    "server/winforms-nt-designer.deps.json",
+    "server/winforms-nt-designer.runtimeconfig.json",
+    "server/wwwroot/index.html",
+    "server/wwwroot/app.js",
+    "server/wwwroot/styles.css",
+]
+
+# The entries the installer's manifest.json does not list: itself and the two files written beside it.
+UNLISTED = {"manifest.json", "catalog.json", "[Content_Types].xml"}
+
+# The constants of src/Guids.cs the pkgdef registers (the others are used in code only).
+REGISTERED = ["Package", "EditorFactory", "ToolboxWindow", "PropertiesWindow", "OutlineWindow", "OptionsPage"]
+
+# Visual Studio's own GUIDs the pkgdef names.
+VISUAL_STUDIO = {
+    "7651a703-06e5-11d1-8ebd-00a0c90f26ea": "the Designer logical view",
+    "b1e99781-ab81-11d0-b683-00aa00a3ee26": "the Toolbox window",
+    "eefa5220-e298-11d0-8f78-00a0c9110057": "the Properties window",
+    "3ae79031-e1bc-11d0-8f78-00a0c9110057": "Solution Explorer",
+    "e80ef1cb-6d64-4609-8faa-feacfd3bc89f": "the UI context ShellInitialized",
+    "f1536ef8-92ec-443c-9ed7-fdadf150da82": "the UI context SolutionExists",
+}
+
+GUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def source_guids():
+    """The constants of src/Guids.cs: name -> GUID (lower case)."""
+    with open(os.path.join(HERE, "src", "Guids.cs"), encoding="utf-8") as f:
+        return {name: value.lower() for name, value in re.findall(r'public const string (\w+) = "([^"]+)";', f.read())}
+
+
+def check_contents(names):
+    """The entries outside server/ are the committed list; the server's required files are there."""
+    failures = []
+    outside = sorted(n for n in names if not n.startswith("server/"))
+    for name in sorted(set(outside) - set(EXTENSION_ENTRIES)):
+        failures.append(f"an entry that is not in the list of test_pack_vsix.py: {name}")
+    for name in sorted(set(EXTENSION_ENTRIES) - set(outside)):
+        failures.append(f"an entry is missing: {name}")
+    for name in sorted(n for n in set(names) if names.count(n) > 1):
+        failures.append(f"an entry is there twice: {name}")
+    for name in SERVER_ENTRIES:
+        if name not in names:
+            failures.append(f"a file of the designer server is missing: {name}")
+    return failures
+
+
+def check_manifest(names, manifest):
+    """manifest.json lists every entry (the installer copies only what it lists), and nothing else."""
+    failures = []
+    listed = [f.get("fileName") for f in manifest.get("files", [])]
+    expected = {"/" + n for n in names if n not in UNLISTED}
+    for name in sorted(expected - set(listed)):
+        failures.append(f"manifest.json does not list {name}")
+    for name in sorted(set(listed) - expected):
+        failures.append(f"manifest.json lists {name}, which is not in the VSIX")
+    if len(listed) != len(set(listed)):
+        failures.append("manifest.json lists a file twice")
+    return failures
+
+
+def check_content_types(names, content_types):
+    """[Content_Types].xml has a default for every extension (an entry without one is refused by the installer)."""
+    known = {e.lower() for e in re.findall(r'<Default Extension="([^"]+)"', content_types)}
+    missing = sorted({os.path.splitext(n)[1].lstrip(".").lower() for n in names if n != "[Content_Types].xml"} - known)
+    return [f"[Content_Types].xml has no default for .{e}" for e in missing]
+
+
+def check_identity(manifest, catalog, vsixmanifest):
+    """One identity and one version in the three files."""
+    failures = []
+    identity = re.search(r'<Identity Id="([^"]+)" Version="([^"]+)"', vsixmanifest)
+    if not identity:
+        return ["extension.vsixmanifest has no Identity"]
+    name, version = identity.groups()
+    if "$" in version or not re.fullmatch(r"\d+(\.\d+){1,3}", version):
+        failures.append(f"extension.vsixmanifest has the version '{version}'")
+    if (manifest.get("id"), manifest.get("version")) != (name, version):
+        failures.append(f"manifest.json is {manifest.get('id')} {manifest.get('version')}, extension.vsixmanifest is {name} {version}")
+    if catalog.get("info", {}).get("id") != f"{name},version={version}":
+        failures.append(f"catalog.json is {catalog.get('info', {}).get('id')}, extension.vsixmanifest is {name} {version}")
+    return failures
+
+
+def check_pkgdef(pkgdef, guids):
+    """The pkgdef's GUIDs are those of src/Guids.cs (it is written by hand)."""
+    failures = []
+    for name in REGISTERED:
+        if name not in guids:
+            failures.append(f"src/Guids.cs has no {name}")
+    registrations = {
+        "Package": r"\[\$RootKey\$\\Packages\\\{%s\}\]",
+        "EditorFactory": r"\[\$RootKey\$\\Editors\\\{%s\}\]",
+        "ToolboxWindow": r"\[\$RootKey\$\\ToolWindows\\\{%s\}\]",
+        "PropertiesWindow": r"\[\$RootKey\$\\ToolWindows\\\{%s\}\]",
+        "OutlineWindow": r"\[\$RootKey\$\\ToolWindows\\\{%s\}\]",
+        "OptionsPage": r'"Page"="\{%s\}"',
+    }
+    for name, pattern in registrations.items():
+        if name in guids and not re.search(pattern % re.escape(guids[name]), pkgdef, re.IGNORECASE):
+            failures.append(f"the pkgdef does not register Guids.{name} ({guids[name]})")
+    ours = {guids[name] for name in REGISTERED if name in guids}
+    for guid in sorted({g.lower() for g in GUID.findall(pkgdef)}):
+        if guid not in ours and guid not in VISUAL_STUDIO:
+            failures.append(f"the pkgdef names {guid}, which is neither a registered constant of src/Guids.cs nor one of Visual Studio's")
+    return failures
+
+
+def check(vsix_path):
+    failures = []
+    with open(os.path.join(HERE, "vsix", "WinFormsNT.Designer.VisualStudio.pkgdef"), "rb") as f:
+        source_pkgdef = f.read()
+    with zipfile.ZipFile(vsix_path) as vsix:
+        names = vsix.namelist()
+        failures += check_contents(names)
+        if any(n not in names for n in ("manifest.json", "catalog.json", "extension.vsixmanifest", "[Content_Types].xml", "WinFormsNT.Designer.VisualStudio.pkgdef")):
+            return failures
+        manifest = json.loads(vsix.read("manifest.json"))
+        catalog = json.loads(vsix.read("catalog.json"))
+        failures += check_manifest(names, manifest)
+        failures += check_content_types(names, vsix.read("[Content_Types].xml").decode("utf-8"))
+        failures += check_identity(manifest, catalog, vsix.read("extension.vsixmanifest").decode("utf-8"))
+        packed_pkgdef = vsix.read("WinFormsNT.Designer.VisualStudio.pkgdef")
+    # Line endings aside (a checkout may convert them), the packed pkgdef is the committed one.
+    if packed_pkgdef.replace(b"\r\n", b"\n") != source_pkgdef.replace(b"\r\n", b"\n"):
+        failures.append("the packed pkgdef is not vsix/WinFormsNT.Designer.VisualStudio.pkgdef")
+    failures += check_pkgdef(packed_pkgdef.decode("utf-8"), source_guids())
+    return failures
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--vsix", default=os.path.join(HERE, "winforms-nt-designer.vsix"))
+    args = parser.parse_args()
+    if not os.path.isfile(args.vsix):
+        raise SystemExit(f"No VSIX at {args.vsix} (python3 hosts/visualstudio/pack-vsix.py --version ...).")
+    failures = check(args.vsix)
+    for failure in failures:
+        print(f"FAILED: {failure}")
+    if failures:
+        raise SystemExit(1)
+    print(f"{args.vsix}: contents, manifest and pkgdef GUIDs are as expected.")
+
+
+if __name__ == "__main__":
+    main()

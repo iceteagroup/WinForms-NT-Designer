@@ -1,0 +1,1 @@
+{"events":[{"name":"Click","displayName":"Click","category":"Action","delegateTypeName":"System.EventHandler","description":"Occurs when the component is clicked.","handler":"okButton_Click","compatible":["okButton_Click","cancelButton_Click"],"isReadOnly":false}]}

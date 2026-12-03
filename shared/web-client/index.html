@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WinForms NT Designer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <!-- The state the page is in, for tests and tools (data-status, data-status-text, data-frames, data-code): the page
+       has no status line. -->
+  <body data-status="connecting" data-status-text="Loading…">
+    <!-- What the page has to say that nothing else shows (a refused request): a bar over the designer's toolbar (it moves nothing and covers no ruler), in a
+         browser and in every IDE alike, never a floating notification. -->
+    <div id="notice" hidden></div>
+    <div id="workspace">
+      <aside id="toolbox" aria-label="Toolbox" hidden></aside>
+      <aside id="outline" aria-label="Document outline" hidden></aside>
+      <div id="design">
+        <!-- When the form cannot be shown: why, by file and line. -->
+        <section id="load-error" role="alert" aria-label="The form cannot be shown" hidden></section>
+        <div id="ruler-corner"></div>
+        <canvas id="ruler-top" aria-hidden="true"></canvas>
+        <canvas id="ruler-left" aria-hidden="true"></canvas>
+        <main id="surface">
+          <canvas id="frame" aria-hidden="true"></canvas>
+          <canvas id="glyph-layer" aria-hidden="true"></canvas>
+          <canvas id="overlay" tabindex="0" role="application" aria-roledescription="design surface" aria-label="Design surface" aria-describedby="surface-selection"></canvas>
+          <span id="surface-selection" class="visually-hidden" role="status" aria-live="polite"></span>
+          <!-- The controls for a screen reader: the overlay owns this tree and points at the selected control. -->
+          <div id="surface-tree" class="visually-hidden" aria-label="Controls"></div>
+          <div id="smart-tag" role="dialog" aria-label="Smart tag" hidden></div>
+          <!-- The form's problems (statements not applied, syntax errors, a failed build). -->
+          <div id="problems" role="status" aria-label="Problems" hidden></div>
+          <div id="editor-popup" role="group" aria-label="Property editor" hidden></div>
+          <!-- The design area's scroll bars: shown when the form, at the zoom, is larger than the area. -->
+          <div class="scrollbar" id="scroll-h" data-axis="x" hidden><div class="thumb"></div></div>
+          <div class="scrollbar" id="scroll-v" data-axis="y" hidden><div class="thumb"></div></div>
+        </main>
+        <!-- The designer's toolbar: between the surface and the component tray (icons; their names in the tooltips). -->
+        <div class="bar" id="toolbar" role="toolbar" aria-label="Designer">
+          <div id="toolbar-items">
+            <!-- The language a Localizable form is shown in, when it is not the default one (language.ts): first, so
+                 that a narrow toolbar keeps it out of the overflow menu. -->
+            <button type="button" class="tool" data-tool="language" id="language-chip" aria-live="polite" hidden></button>
+            <label class="tool" data-tool="theme" title="Theme of the designer"><span data-glyph="theme"></span><span class="label">Theme</span>
+              <select id="theme-select" aria-label="Theme">
+                <option value="auto">Auto</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <!-- Undo and Redo: an IDE's own toolbar does not show the designer's. -->
+            <button class="tool icon-button" data-tool="undo" data-group id="undo-button" type="button" disabled title="Undo (Ctrl+Z)"><span data-glyph="undo"></span><span class="label">Undo</span></button>
+            <button class="tool icon-button" data-tool="redo" id="redo-button" type="button" disabled title="Redo (Ctrl+Y)"><span data-glyph="redo"></span><span class="label">Redo</span></button>
+            <button class="tool icon-button" data-tool="toolbox" data-group id="toolbox-toggle" type="button" aria-pressed="true" disabled title="Toolbox"><span data-glyph="toolbox"></span><span class="label">Toolbox</span></button>
+            <button class="tool icon-button" data-tool="properties" id="properties-toggle" type="button" aria-pressed="true" disabled title="Properties"><span data-glyph="properties"></span><span class="label">Properties</span></button>
+            <button class="tool icon-button" data-tool="outline" id="outline-toggle" type="button" aria-pressed="false" disabled title="Document Outline"><span data-glyph="outline"></span><span class="label">Outline</span></button>
+            <button class="tool icon-button" data-tool="grid" data-group id="snap-toggle" type="button" aria-pressed="false" disabled title="Snap to Grid"><span data-glyph="grid"></span><span class="label">Snap to Grid</span></button>
+            <button class="tool icon-button" data-tool="taborder" id="taborder-toggle" type="button" aria-pressed="false" disabled title="Tab Order"><span data-glyph="taborder"></span><span class="label">Tab Order</span></button>
+            <button class="tool icon-button" data-tool="visibility" id="visibility-toggle" type="button" aria-pressed="true" disabled title="Show the controls whose Visible is false"><span data-glyph="visibility"></span><span class="label">Visibility</span></button>
+            <button class="tool icon-button" data-tool="code" id="code-toggle" type="button" aria-pressed="false" disabled title="View Designer Code"><span data-glyph="code"></span><span class="label">View Code</span></button>
+            <label class="tool" data-tool="zoom" data-group title="Zoom"><span data-glyph="zoom"></span><span class="label">Zoom</span>
+              <input id="zoom-slider" type="range" min="-200" max="300" step="1" value="0" aria-label="Zoom slider" disabled />
+              <select id="zoom-select" aria-label="Zoom" disabled></select>
+            </label>
+            <label class="tool" data-tool="formtheme" data-group title="The theme the form is drawn with"><span data-glyph="formtheme"></span><span class="label">Form theme</span>
+              <select id="form-theme-select" aria-label="Form theme" disabled></select>
+            </label>
+            <output class="tool" data-tool="selection" data-group id="selection-status"></output>
+          </div>
+          <button id="overflow" type="button" aria-label="More" aria-haspopup="true" hidden>»</button>
+          <div id="overflow-menu" role="menu" hidden></div>
+        </div>
+        <div id="tray" aria-label="Component tray" hidden></div>
+      </div>
+      <aside id="properties" aria-label="Properties" hidden></aside>
+    </div>
+    <div id="code-view" role="dialog" aria-label="Designer code" hidden>
+      <div class="code-bar"><span id="code-path"></span><button id="code-close" type="button" aria-label="Close" title="Close">×</button></div>
+      <pre id="code-text" tabindex="0"></pre>
+    </div>
+    <!-- No connection to the designer server (it could not be made, or it closed): why, and Reload. -->
+    <section id="connection-lost" role="alert" aria-label="No connection to the designer server" hidden></section>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

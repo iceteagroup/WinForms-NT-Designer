@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Tests.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Server/WinFormsNT.Designer.Server.csproj" />
+    <!-- Built first, read as a file (VendorAnalyzerTests): it is no part of the designer and not loaded here. -->
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Api.Analyzers/WinFormsNT.Designer.Api.Analyzers.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

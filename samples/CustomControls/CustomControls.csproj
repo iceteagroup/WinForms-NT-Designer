@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A user-style class library with custom winforms-nt controls: the project system sample (Phase 3). It references
+    winforms-nt the way an application does (packages, never UseWindowsForms).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
+    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
+  </ItemGroup>
+</Project>

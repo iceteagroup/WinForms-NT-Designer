@@ -1,0 +1,661 @@
+# The editors of the designed forms, opened one by one (EditorSweepTests; UPDATE_GOLDEN=1 writes this file).
+# component type | where | property | button | editor | outcome | places
+ColumnHeader | grid | ImageIndex | none | ImageIndexEditor | no button | 2 | read-only
+ColumnHeader | grid | ImageKey | none | ImageIndexEditor | no button | 2 | read-only
+DataGridViewTextBoxColumn | grid | DataPropertyName | none | DataGridViewColumnDataPropertyNameEditor | no button | 1 | read-only
+DataGridViewTextBoxColumn | grid | DefaultCellStyle | none | DataGridViewCellStyleEditor | no button | 1 | read-only
+Label | grid | Anchor | none | AnchorEditor | no button | 1 | read-only
+Label | grid | BackColor | none | ColorEditor | no button | 1 | read-only
+Label | grid | Cursor | none | CursorEditor | no button | 1 | read-only
+Label | grid | Dock | none | DockEditor | no button | 1 | read-only
+Label | grid | ForeColor | none | ColorEditor | no button | 1 | read-only
+Label | grid | ImageIndex | none | ImageIndexEditor | no button | 1 | read-only
+Label | grid | ImageKey | none | ImageIndexEditor | no button | 1 | read-only
+Label | grid | Text | none | MultilineStringEditor | no button | 1 | read-only
+Label | grid | ToolTip | none | MultilineStringEditor | no button | 1 | read-only
+TabPage | grid | BackColor | none | ColorEditor | no button | 1 | read-only
+TabPage | grid | Cursor | none | CursorEditor | no button | 1 | read-only
+TabPage | grid | ForeColor | none | ColorEditor | no button | 1 | read-only
+TabPage | grid | ImageIndex | none | ImageIndexEditor | no button | 1 | read-only
+TabPage | grid | ImageKey | none | ImageIndexEditor | no button | 1 | read-only
+BindingSource | grid | DataMember | dropDown | DataMember (Designer) | opened | 1
+BindingSource | grid | DataSource | dropDown | DataSource (Designer) | opened | 1
+Button | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 28
+Button | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 28
+Button | grid | BackColor | dropDown | ColorEditor (Type) | opened | 28
+Button | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 28
+Button | grid | Cursor | dropDown | CursorEditor (Type) | opened | 28
+Button | grid | DataBindings.(Advanced) | modal |  | opened | 28
+Button | grid | DataBindings.CommandParameter | dropDown |  | opened | 28
+Button | grid | DataBindings.Tag | dropDown |  | opened | 28
+Button | grid | DataBindings.Text | dropDown |  | opened | 28
+Button | grid | Dock | dropDown | DockEditor (Type) | opened | 28
+Button | grid | FlatAppearance.BorderColor | dropDown |  | opened | 28
+Button | grid | FlatAppearance.MouseDownBackColor | dropDown |  | opened | 28
+Button | grid | FlatAppearance.MouseOverBackColor | dropDown |  | opened | 28
+Button | grid | Font | modal | FontEditor (Type) | opened | 28
+Button | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 28
+Button | grid | Image | modal | ImageResource (Designer) | opened | 28
+Button | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 28
+Button | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 28
+Button | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 28
+Button | grid | ImageList.Images | modal |  | opened | 3
+Button | grid | ImageList.TransparentColor | dropDown |  | opened | 3
+Button | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 28
+Button | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 28
+Button | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 4
+Button | grid | ToolTip@baseToolTip | dropDown |  | opened | 2
+Button | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+Button | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
+CheckBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 5
+CheckBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 5
+CheckBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 5
+CheckBox | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 5
+CheckBox | grid | CheckAlign | dropDown | ContentAlignmentEditor (Type) | opened | 5
+CheckBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 5
+CheckBox | grid | DataBindings.(Advanced) | modal |  | opened | 5
+CheckBox | grid | DataBindings.CheckAlign | dropDown |  | opened | 5
+CheckBox | grid | DataBindings.CheckState | dropDown |  | opened | 5
+CheckBox | grid | DataBindings.Checked | dropDown |  | opened | 5
+CheckBox | grid | DataBindings.CommandParameter | dropDown |  | opened | 5
+CheckBox | grid | DataBindings.Tag | dropDown |  | opened | 5
+CheckBox | grid | DataBindings.Text | dropDown |  | opened | 5
+CheckBox | grid | Dock | dropDown | DockEditor (Type) | opened | 5
+CheckBox | grid | FlatAppearance.BorderColor | dropDown |  | opened | 5
+CheckBox | grid | FlatAppearance.CheckedBackColor | dropDown |  | opened | 5
+CheckBox | grid | FlatAppearance.MouseDownBackColor | dropDown |  | opened | 5
+CheckBox | grid | FlatAppearance.MouseOverBackColor | dropDown |  | opened | 5
+CheckBox | grid | Font | modal | FontEditor (Type) | opened | 5
+CheckBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 5
+CheckBox | grid | Image | modal | ImageResource (Designer) | opened | 5
+CheckBox | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 5
+CheckBox | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 5
+CheckBox | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 5
+CheckBox | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 5
+CheckBox | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 5
+CheckBox | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
+CheckBox | grid | ToolTip@baseToolTip | dropDown |  | opened | 1
+CheckedListBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+CheckedListBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+CheckedListBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+CheckedListBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+CheckedListBox | grid | DataBindings.(Advanced) | modal |  | opened | 1
+CheckedListBox | grid | DataBindings.Tag | dropDown |  | opened | 1
+CheckedListBox | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+CheckedListBox | grid | Font | modal | FontEditor (Type) | opened | 1
+CheckedListBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+CheckedListBox | grid | FormatString | modal | FormatStringEditor (Type) | opened | 1
+CheckedListBox | grid | Items | modal | ListControlStringCollectionEditor (Type) | opened | 1
+CheckedListBox | smart tag | Items | modal | ListControlStringCollectionEditor (Type) | opened | 1
+ColumnHeader | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 5
+ColumnHeader | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 5
+ComboBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+ComboBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+ComboBox | grid | AutoCompleteCustomSource | modal | ListControlStringCollectionEditor (Type) | opened | 2
+ComboBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+ComboBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+ComboBox | grid | DataBindings.(Advanced) | modal |  | opened | 2
+ComboBox | grid | DataBindings.Tag | dropDown |  | opened | 2
+ComboBox | grid | DataBindings.Text | dropDown |  | opened | 2
+ComboBox | grid | DataSource | dropDown | DataSource (Designer) | opened | 2
+ComboBox | grid | DisplayMember | dropDown | DataMember (Designer) | opened | 2
+ComboBox | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+ComboBox | grid | Font | modal | FontEditor (Type) | opened | 2
+ComboBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+ComboBox | grid | FormatString | modal | FormatStringEditor (Type) | opened | 2
+ComboBox | grid | Items | modal | ListControlStringCollectionEditor (Type) | opened | 2
+ComboBox | grid | ValueMember | dropDown | DataMember (Designer) | opened | 2
+ComboBox | smart tag | DataSource | dropDown | DataSource (Designer) | opened | 2
+ComboBox | smart tag | DisplayMember | dropDown | DataMember (Designer) | opened | 2
+ComboBox | smart tag | Items | modal | ListControlStringCollectionEditor (Type) | opened | 2
+ComboBox | smart tag | ValueMember | dropDown | DataMember (Designer) | opened | 2
+ContextMenuStrip | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+ContextMenuStrip | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+ContextMenuStrip | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+ContextMenuStrip | grid | DataBindings.(Advanced) | modal |  | opened | 1
+ContextMenuStrip | grid | DataBindings.Tag | dropDown |  | opened | 1
+ContextMenuStrip | grid | DataBindings.Text | dropDown |  | opened | 1
+ContextMenuStrip | grid | Font | modal | FontEditor (Type) | opened | 1
+ContextMenuStrip | grid | Items | modal | ToolStripCollectionEditor (Type) | opened | 1
+ContextMenuStrip | smart tag | Items | modal | ToolStripCollectionEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+Corpus.Controls.Badge | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+Corpus.Controls.Badge | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | DataBindings.(Advanced) | modal |  | opened | 1
+Corpus.Controls.Badge | grid | DataBindings.Tag | dropDown |  | opened | 1
+Corpus.Controls.Badge | grid | DataBindings.Text | dropDown |  | opened | 1
+Corpus.Controls.Badge | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | Font | modal | FontEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+Corpus.Controls.Badge | grid | Note | modal | BadgeNoteEditor (Type) | opened | 1
+Corpus.InheritedBaseForm | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+Corpus.InheritedBaseForm | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+Corpus.InheritedBaseForm | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+Corpus.InheritedBaseForm | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+Corpus.InheritedBaseForm | grid | Font | modal | FontEditor (Type) | opened | 1
+Corpus.InheritedBaseForm | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+Corpus.InheritedBaseForm | grid | Icon | modal | ImageResource (Designer) | opened | 1
+Corpus.InheritedBaseForm | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
+Corpus.InheritedBaseForm | grid | ToolTip@baseToolTip | dropDown |  | opened | 1
+Corpus.InheritedBaseForm | grid | TransparencyKey | dropDown | ColorEditor (Type) | opened | 1
+Corpus.InheritedListsBaseForm | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+Corpus.InheritedListsBaseForm | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+Corpus.InheritedListsBaseForm | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+Corpus.InheritedListsBaseForm | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+Corpus.InheritedListsBaseForm | grid | Font | modal | FontEditor (Type) | opened | 1
+Corpus.InheritedListsBaseForm | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+Corpus.InheritedListsBaseForm | grid | Icon | modal | ImageResource (Designer) | opened | 1
+Corpus.InheritedListsBaseForm | grid | TransparencyKey | dropDown | ColorEditor (Type) | opened | 1
+DataGridView | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 3
+DataGridView | grid | AlternatingRowsDefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 3
+DataGridView | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 3
+DataGridView | grid | BackgroundColor | dropDown | ColorEditor (Type) | opened | 3
+DataGridView | grid | ColumnHeadersDefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 3
+DataGridView | grid | Columns | modal | DataGridViewColumnCollectionEditor (Type) | opened | 3
+DataGridView | grid | Cursor | dropDown | CursorEditor (Type) | opened | 3
+DataGridView | grid | DataBindings.(Advanced) | modal |  | opened | 3
+DataGridView | grid | DataBindings.Tag | dropDown |  | opened | 3
+DataGridView | grid | DataMember | dropDown | DataMember (Designer) | opened | 3
+DataGridView | grid | DataSource | dropDown | DataSource (Designer) | opened | 3
+DataGridView | grid | DefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 3
+DataGridView | grid | Dock | dropDown | DockEditor (Type) | opened | 3
+DataGridView | grid | GridColor | dropDown | ColorEditor (Type) | opened | 3
+DataGridView | grid | RowHeadersDefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 3
+DataGridView | grid | RowTemplate.DefaultCellStyle | modal |  | opened | 3
+DataGridView | grid | RowsDefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 3
+DataGridView | smart tag | Columns | modal | DataGridViewColumnCollectionEditor (Type) | opened | 3
+DataGridView | smart tag | DataSource | dropDown | DataSource (Designer) | opened | 3
+DataGridViewCheckBoxColumn | grid | DataPropertyName | dropDown | DataMember (Designer) | opened | 1
+DataGridViewCheckBoxColumn | grid | DefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 1
+DataGridViewTextBoxColumn | grid | DataPropertyName | dropDown | DataMember (Designer) | opened | 3
+DataGridViewTextBoxColumn | grid | DefaultCellStyle | modal | DataGridViewCellStyleEditor (Type) | opened | 3
+DateTimePicker | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+DateTimePicker | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+DateTimePicker | grid | CalendarFont | modal | FontEditor (Type) | opened | 1
+DateTimePicker | grid | CalendarForeColor | dropDown | ColorEditor (Type) | opened | 1
+DateTimePicker | grid | CalendarMonthBackground | dropDown | ColorEditor (Type) | opened | 1
+DateTimePicker | grid | CalendarTitleBackColor | dropDown | ColorEditor (Type) | opened | 1
+DateTimePicker | grid | CalendarTitleForeColor | dropDown | ColorEditor (Type) | opened | 1
+DateTimePicker | grid | CalendarTrailingForeColor | dropDown | ColorEditor (Type) | opened | 1
+DateTimePicker | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+DateTimePicker | grid | DataBindings.(Advanced) | modal |  | opened | 1
+DateTimePicker | grid | DataBindings.Checked | dropDown |  | opened | 1
+DateTimePicker | grid | DataBindings.Tag | dropDown |  | opened | 1
+DateTimePicker | grid | DataBindings.Value | dropDown |  | opened | 1
+DateTimePicker | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+DateTimePicker | grid | Font | modal | FontEditor (Type) | opened | 1
+DateTimePicker | grid | MaxDate | dropDown | DateTimeEditor (Type) | opened | 1
+DateTimePicker | grid | MinDate | dropDown | DateTimeEditor (Type) | opened | 1
+DateTimePicker | grid | Value | dropDown | DateTimeEditor (Type) | opened | 1
+DomainUpDown | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+DomainUpDown | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+DomainUpDown | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+DomainUpDown | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+DomainUpDown | grid | DataBindings.(Advanced) | modal |  | opened | 1
+DomainUpDown | grid | DataBindings.Tag | dropDown |  | opened | 1
+DomainUpDown | grid | DataBindings.Text | dropDown |  | opened | 1
+DomainUpDown | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+DomainUpDown | grid | Font | modal | FontEditor (Type) | opened | 1
+DomainUpDown | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+DomainUpDown | grid | Items | modal | StringCollectionEditor (Type) | opened | 1
+FlowLayoutPanel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+FlowLayoutPanel | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+FlowLayoutPanel | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+FlowLayoutPanel | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+FlowLayoutPanel | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+FlowLayoutPanel | grid | DataBindings.(Advanced) | modal |  | opened | 1
+FlowLayoutPanel | grid | DataBindings.Tag | dropDown |  | opened | 1
+FlowLayoutPanel | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+FlowLayoutPanel | grid | Font | modal | FontEditor (Type) | opened | 1
+FlowLayoutPanel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+Form | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 35
+Form | grid | BackColor | dropDown | ColorEditor (Type) | opened | 35
+Form | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 35
+Form | grid | Cursor | dropDown | CursorEditor (Type) | opened | 35
+Form | grid | Font | modal | FontEditor (Type) | opened | 35
+Form | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 35
+Form | grid | Icon | modal | ImageResource (Designer) | opened | 35
+Form | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 3
+Form | grid | ToolTip@baseToolTip | dropDown |  | opened | 1
+Form | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+Form | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
+Form | grid | TransparencyKey | dropDown | ColorEditor (Type) | opened | 35
+GroupBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+GroupBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+GroupBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+GroupBox | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+GroupBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+GroupBox | grid | DataBindings.(Advanced) | modal |  | opened | 2
+GroupBox | grid | DataBindings.Tag | dropDown |  | opened | 2
+GroupBox | grid | DataBindings.Text | dropDown |  | opened | 2
+GroupBox | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+GroupBox | grid | Font | modal | FontEditor (Type) | opened | 2
+GroupBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+HScrollBar | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+HScrollBar | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+HScrollBar | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+HScrollBar | grid | DataBindings.(Advanced) | modal |  | opened | 1
+HScrollBar | grid | DataBindings.Tag | dropDown |  | opened | 1
+HScrollBar | grid | DataBindings.Value | dropDown |  | opened | 1
+HScrollBar | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+ImageList | grid | Images | modal | ImageListImages (Designer) | opened | 3
+ImageList | grid | TransparentColor | dropDown | ColorEditor (Type) | opened | 3
+ImageList | smart tag | Images | modal | ImageListImages (Designer) | opened | 3
+Label | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 29
+Label | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 29
+Label | grid | BackColor | dropDown | ColorEditor (Type) | opened | 29
+Label | grid | Cursor | dropDown | CursorEditor (Type) | opened | 29
+Label | grid | DataBindings.(Advanced) | modal |  | opened | 29
+Label | grid | DataBindings.Tag | dropDown |  | opened | 29
+Label | grid | DataBindings.Text | dropDown |  | opened | 29
+Label | grid | Dock | dropDown | DockEditor (Type) | opened | 29
+Label | grid | Font | modal | FontEditor (Type) | opened | 29
+Label | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 29
+Label | grid | Image | modal | ImageResource (Designer) | opened | 29
+Label | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 29
+Label | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 29
+Label | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 29
+Label | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 29
+Label | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 29
+Label | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 5
+Label | grid | ToolTip@baseToolTip | dropDown |  | opened | 3
+Label | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+Label | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
+LinkLabel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+LinkLabel | grid | ActiveLinkColor | dropDown | ColorEditor (Type) | opened | 1
+LinkLabel | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+LinkLabel | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+LinkLabel | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+LinkLabel | grid | DataBindings.(Advanced) | modal |  | opened | 1
+LinkLabel | grid | DataBindings.Tag | dropDown |  | opened | 1
+LinkLabel | grid | DataBindings.Text | dropDown |  | opened | 1
+LinkLabel | grid | DisabledLinkColor | dropDown | ColorEditor (Type) | opened | 1
+LinkLabel | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+LinkLabel | grid | Font | modal | FontEditor (Type) | opened | 1
+LinkLabel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+LinkLabel | grid | Image | modal | ImageResource (Designer) | opened | 1
+LinkLabel | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 1
+LinkLabel | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 1
+LinkLabel | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 1
+LinkLabel | grid | LinkArea | modal | LinkAreaEditor (Type) | opened | 1
+LinkLabel | grid | LinkColor | dropDown | ColorEditor (Type) | opened | 1
+LinkLabel | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 1
+LinkLabel | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 1
+LinkLabel | grid | VisitedLinkColor | dropDown | ColorEditor (Type) | opened | 1
+ListBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 4
+ListBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 4
+ListBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 4
+ListBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 4
+ListBox | grid | DataBindings.(Advanced) | modal |  | opened | 4
+ListBox | grid | DataBindings.Tag | dropDown |  | opened | 4
+ListBox | grid | DataSource | dropDown | DataSource (Designer) | opened | 4
+ListBox | grid | DisplayMember | dropDown | DataMember (Designer) | opened | 4
+ListBox | grid | Dock | dropDown | DockEditor (Type) | opened | 4
+ListBox | grid | Font | modal | FontEditor (Type) | opened | 4
+ListBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 4
+ListBox | grid | FormatString | modal | FormatStringEditor (Type) | opened | 4
+ListBox | grid | Items | modal | ListControlStringCollectionEditor (Type) | opened | 4
+ListBox | grid | ValueMember | dropDown | DataMember (Designer) | opened | 4
+ListBox | smart tag | DataSource | dropDown | DataSource (Designer) | opened | 4
+ListBox | smart tag | DisplayMember | dropDown | DataMember (Designer) | opened | 4
+ListBox | smart tag | Items | modal | ListControlStringCollectionEditor (Type) | opened | 4
+ListBox | smart tag | ValueMember | dropDown | DataMember (Designer) | opened | 4
+ListView | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 7
+ListView | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 7
+ListView | grid | BackColor | dropDown | ColorEditor (Type) | opened | 7
+ListView | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 7
+ListView | grid | Columns | modal | ColumnHeaderCollectionEditor (Type) | opened | 7
+ListView | grid | Cursor | dropDown | CursorEditor (Type) | opened | 7
+ListView | grid | DataBindings.(Advanced) | modal |  | opened | 7
+ListView | grid | DataBindings.Tag | dropDown |  | opened | 7
+ListView | grid | Dock | dropDown | DockEditor (Type) | opened | 7
+ListView | grid | Font | modal | FontEditor (Type) | opened | 7
+ListView | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 7
+ListView | grid | Groups | modal | ListViewGroups (Designer) | opened | 7
+ListView | grid | Items | modal | ListViewItemCollectionEditor (Type) | opened | 7
+ListView | grid | LargeImageList.Images | modal |  | opened | 1
+ListView | grid | LargeImageList.TransparentColor | dropDown |  | opened | 1
+ListView | grid | SmallImageList.Images | modal |  | opened | 1
+ListView | grid | SmallImageList.TransparentColor | dropDown |  | opened | 1
+ListView | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
+ListView | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+ListView | smart tag | Columns | modal | ColumnHeaderCollectionEditor (Type) | opened | 7
+ListView | smart tag | Groups | modal | ListViewGroups (Designer) | opened | 7
+ListView | smart tag | Items | modal | ListViewItemCollectionEditor (Type) | opened | 7
+MaskedTextBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+MaskedTextBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+MaskedTextBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+MaskedTextBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+MaskedTextBox | grid | DataBindings.(Advanced) | modal |  | opened | 1
+MaskedTextBox | grid | DataBindings.Tag | dropDown |  | opened | 1
+MaskedTextBox | grid | DataBindings.Text | dropDown |  | opened | 1
+MaskedTextBox | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+MaskedTextBox | grid | Font | modal | FontEditor (Type) | opened | 1
+MaskedTextBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+MaskedTextBox | grid | Mask | modal | MaskPropertyEditor (Type) | opened | 1
+MaskedTextBox | grid | Text | dropDown | MaskedTextBoxTextEditor (Type) | opened | 1
+MaskedTextBox | smart tag | Mask | modal | MaskPropertyEditor (Type) | opened | 1
+MenuStrip | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+MenuStrip | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+MenuStrip | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+MenuStrip | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+MenuStrip | grid | DataBindings.(Advanced) | modal |  | opened | 1
+MenuStrip | grid | DataBindings.Tag | dropDown |  | opened | 1
+MenuStrip | grid | DataBindings.Text | dropDown |  | opened | 1
+MenuStrip | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+MenuStrip | grid | Font | modal | FontEditor (Type) | opened | 1
+MenuStrip | grid | Items | modal | ToolStripCollectionEditor (Type) | opened | 1
+MenuStrip | smart tag | Dock | dropDown | DockEditor (Type) | opened | 1
+MenuStrip | smart tag | Items | modal | ToolStripCollectionEditor (Type) | opened | 1
+NumericUpDown | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+NumericUpDown | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+NumericUpDown | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+NumericUpDown | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+NumericUpDown | grid | DataBindings.(Advanced) | modal |  | opened | 2
+NumericUpDown | grid | DataBindings.Tag | dropDown |  | opened | 2
+NumericUpDown | grid | DataBindings.Value | dropDown |  | opened | 2
+NumericUpDown | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+NumericUpDown | grid | Font | modal | FontEditor (Type) | opened | 2
+NumericUpDown | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+NumericUpDown | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
+NumericUpDown | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+Panel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 6
+Panel | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 6
+Panel | grid | BackColor | dropDown | ColorEditor (Type) | opened | 6
+Panel | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 6
+Panel | grid | Cursor | dropDown | CursorEditor (Type) | opened | 6
+Panel | grid | DataBindings.(Advanced) | modal |  | opened | 6
+Panel | grid | DataBindings.Tag | dropDown |  | opened | 6
+Panel | grid | Dock | dropDown | DockEditor (Type) | opened | 6
+Panel | grid | Font | modal | FontEditor (Type) | opened | 6
+Panel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 6
+Panel | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 3
+Panel | grid | ToolTip@baseToolTip | dropDown |  | opened | 2
+Panel | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+PictureBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+PictureBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+PictureBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+PictureBox | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+PictureBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+PictureBox | grid | DataBindings.(Advanced) | modal |  | opened | 2
+PictureBox | grid | DataBindings.Image | dropDown |  | opened | 2
+PictureBox | grid | DataBindings.Tag | dropDown |  | opened | 2
+PictureBox | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+PictureBox | grid | ErrorImage | modal | ImageResource (Designer) | opened | 2
+PictureBox | grid | Image | modal | ImageResource (Designer) | opened | 2
+PictureBox | grid | InitialImage | modal | ImageResource (Designer) | opened | 2
+PictureBox | smart tag | Image | modal | ImageResource (Designer) | opened | 2
+ProgressBar | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+ProgressBar | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+ProgressBar | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+ProgressBar | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+ProgressBar | grid | DataBindings.(Advanced) | modal |  | opened | 1
+ProgressBar | grid | DataBindings.Tag | dropDown |  | opened | 1
+ProgressBar | grid | DataBindings.Value | dropDown |  | opened | 1
+ProgressBar | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+ProgressBar | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+ProgressBar | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
+ProgressBar | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
+RadioButton | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 3
+RadioButton | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 3
+RadioButton | grid | BackColor | dropDown | ColorEditor (Type) | opened | 3
+RadioButton | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 3
+RadioButton | grid | CheckAlign | dropDown | ContentAlignmentEditor (Type) | opened | 3
+RadioButton | grid | Cursor | dropDown | CursorEditor (Type) | opened | 3
+RadioButton | grid | DataBindings.(Advanced) | modal |  | opened | 3
+RadioButton | grid | DataBindings.Checked | dropDown |  | opened | 3
+RadioButton | grid | DataBindings.CommandParameter | dropDown |  | opened | 3
+RadioButton | grid | DataBindings.Tag | dropDown |  | opened | 3
+RadioButton | grid | DataBindings.Text | dropDown |  | opened | 3
+RadioButton | grid | Dock | dropDown | DockEditor (Type) | opened | 3
+RadioButton | grid | FlatAppearance.BorderColor | dropDown |  | opened | 3
+RadioButton | grid | FlatAppearance.CheckedBackColor | dropDown |  | opened | 3
+RadioButton | grid | FlatAppearance.MouseDownBackColor | dropDown |  | opened | 3
+RadioButton | grid | FlatAppearance.MouseOverBackColor | dropDown |  | opened | 3
+RadioButton | grid | Font | modal | FontEditor (Type) | opened | 3
+RadioButton | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 3
+RadioButton | grid | Image | modal | ImageResource (Designer) | opened | 3
+RadioButton | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 3
+RadioButton | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 3
+RadioButton | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 3
+RadioButton | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 3
+RadioButton | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 3
+RichTextBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+RichTextBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+RichTextBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+RichTextBox | grid | ContextMenuStrip.BackColor | dropDown |  | opened | 1
+RichTextBox | grid | ContextMenuStrip.BackgroundImage | modal |  | opened | 1
+RichTextBox | grid | ContextMenuStrip.Font | modal |  | opened | 1
+RichTextBox | grid | ContextMenuStrip.Items | modal |  | opened | 1
+RichTextBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+RichTextBox | grid | DataBindings.(Advanced) | modal |  | opened | 1
+RichTextBox | grid | DataBindings.Tag | dropDown |  | opened | 1
+RichTextBox | grid | DataBindings.Text | dropDown |  | opened | 1
+RichTextBox | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+RichTextBox | grid | Font | modal | FontEditor (Type) | opened | 1
+RichTextBox | grid | FontSizes | modal | ArrayEditor (Type) | opened | 1
+RichTextBox | grid | Fonts | modal | StringCollectionEditor (Type) | opened | 1
+RichTextBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+RichTextBox | grid | Lines | modal | StringArrayEditor (Type) | opened | 1
+RichTextBox | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 1
+RichTextBox | grid | ToolbarButtons | modal | PlainList (Fallback) | opened | 1
+SplitContainer | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+SplitContainer | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+SplitContainer | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+SplitContainer | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+SplitContainer | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+SplitContainer | grid | DataBindings.(Advanced) | modal |  | opened | 1
+SplitContainer | grid | DataBindings.Tag | dropDown |  | opened | 1
+SplitContainer | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+SplitContainer | grid | Font | modal | FontEditor (Type) | opened | 1
+SplitContainer | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+SplitContainer | grid | Panel1.BackColor | dropDown |  | opened | 1
+SplitContainer | grid | Panel1.BackgroundImage | modal |  | opened | 1
+SplitContainer | grid | Panel1.Cursor | dropDown |  | opened | 1
+SplitContainer | grid | Panel1.Font | modal |  | opened | 1
+SplitContainer | grid | Panel1.ForeColor | dropDown |  | opened | 1
+SplitContainer | grid | Panel2.BackColor | dropDown |  | opened | 1
+SplitContainer | grid | Panel2.BackgroundImage | modal |  | opened | 1
+SplitContainer | grid | Panel2.Cursor | dropDown |  | opened | 1
+SplitContainer | grid | Panel2.Font | modal |  | opened | 1
+SplitContainer | grid | Panel2.ForeColor | dropDown |  | opened | 1
+SplitterPanel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+SplitterPanel | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+SplitterPanel | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+SplitterPanel | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+SplitterPanel | grid | DataBindings.(Advanced) | modal |  | opened | 2
+SplitterPanel | grid | DataBindings.Tag | dropDown |  | opened | 2
+SplitterPanel | grid | Font | modal | FontEditor (Type) | opened | 2
+SplitterPanel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+StatusStrip | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+StatusStrip | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+StatusStrip | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+StatusStrip | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+StatusStrip | grid | DataBindings.(Advanced) | modal |  | opened | 2
+StatusStrip | grid | DataBindings.Tag | dropDown |  | opened | 2
+StatusStrip | grid | DataBindings.Text | dropDown |  | opened | 2
+StatusStrip | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+StatusStrip | grid | Font | modal | FontEditor (Type) | opened | 2
+StatusStrip | grid | Items | modal | ToolStripCollectionEditor (Type) | opened | 2
+StatusStrip | smart tag | Dock | dropDown | DockEditor (Type) | opened | 2
+StatusStrip | smart tag | Items | modal | ToolStripCollectionEditor (Type) | opened | 2
+TabControl | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 5
+TabControl | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 5
+TabControl | grid | Cursor | dropDown | CursorEditor (Type) | opened | 5
+TabControl | grid | DataBindings.(Advanced) | modal |  | opened | 5
+TabControl | grid | DataBindings.Tag | dropDown |  | opened | 5
+TabControl | grid | Dock | dropDown | DockEditor (Type) | opened | 5
+TabControl | grid | Font | modal | FontEditor (Type) | opened | 5
+TabControl | grid | ImageList.Images | modal |  | opened | 1
+TabControl | grid | ImageList.TransparentColor | dropDown |  | opened | 1
+TabControl | grid | TabPages | modal | TabPages (Designer) | opened | 5
+TabPage | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 5
+TabPage | grid | BackColor | dropDown | ColorEditor (Type) | opened | 5
+TabPage | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 5
+TabPage | grid | Cursor | dropDown | CursorEditor (Type) | opened | 5
+TabPage | grid | DataBindings.(Advanced) | modal |  | opened | 5
+TabPage | grid | DataBindings.Tag | dropDown |  | opened | 5
+TabPage | grid | DataBindings.Text | dropDown |  | opened | 5
+TabPage | grid | Font | modal | FontEditor (Type) | opened | 5
+TabPage | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 5
+TabPage | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 5
+TabPage | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 5
+TableLayoutPanel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+TableLayoutPanel | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+TableLayoutPanel | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+TableLayoutPanel | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+TableLayoutPanel | grid | ColumnStyles | modal | TableStyles (Designer) | opened | 2
+TableLayoutPanel | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+TableLayoutPanel | grid | DataBindings.(Advanced) | modal |  | opened | 2
+TableLayoutPanel | grid | DataBindings.Tag | dropDown |  | opened | 2
+TableLayoutPanel | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+TableLayoutPanel | grid | Font | modal | FontEditor (Type) | opened | 2
+TableLayoutPanel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+TableLayoutPanel | grid | RowStyles | modal | TableStyles (Designer) | opened | 2
+TableLayoutPanel | smart tag | ColumnStyles | modal | TableStyles (Designer) | opened | 2
+TextBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 15
+TextBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 15
+TextBox | grid | AutoCompleteCustomSource | modal | ListControlStringCollectionEditor (Type) | opened | 15
+TextBox | grid | BackColor | dropDown | ColorEditor (Type) | opened | 15
+TextBox | grid | Cursor | dropDown | CursorEditor (Type) | opened | 15
+TextBox | grid | DataBindings.(Advanced) | modal |  | opened | 15
+TextBox | grid | DataBindings.Tag | dropDown |  | opened | 15
+TextBox | grid | DataBindings.Text | dropDown |  | opened | 15
+TextBox | grid | Dock | dropDown | DockEditor (Type) | opened | 15
+TextBox | grid | Font | modal | FontEditor (Type) | opened | 15
+TextBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 15
+TextBox | grid | Lines | modal | StringArrayEditor (Type) | opened | 15
+TextBox | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 15
+TextBox | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
+TextBox | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
+ToolStrip | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+ToolStrip | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+ToolStrip | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+ToolStrip | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+ToolStrip | grid | DataBindings.(Advanced) | modal |  | opened | 1
+ToolStrip | grid | DataBindings.Tag | dropDown |  | opened | 1
+ToolStrip | grid | DataBindings.Text | dropDown |  | opened | 1
+ToolStrip | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+ToolStrip | grid | Font | modal | FontEditor (Type) | opened | 1
+ToolStrip | grid | Items | modal | ToolStripCollectionEditor (Type) | opened | 1
+ToolStrip | smart tag | Dock | dropDown | DockEditor (Type) | opened | 1
+ToolStrip | smart tag | Items | modal | ToolStripCollectionEditor (Type) | opened | 1
+ToolStripButton | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+ToolStripButton | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripButton | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+ToolStripButton | grid | DataBindings.(Advanced) | modal |  | opened | 2
+ToolStripButton | grid | DataBindings.CommandParameter | dropDown |  | opened | 2
+ToolStripButton | grid | DataBindings.Tag | dropDown |  | opened | 2
+ToolStripButton | grid | DataBindings.Text | dropDown |  | opened | 2
+ToolStripButton | grid | Font | modal | FontEditor (Type) | opened | 2
+ToolStripButton | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripButton | grid | Image | modal | ImageResource (Designer) | opened | 2
+ToolStripButton | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 2
+ToolStripButton | grid | ImageTransparentColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripButton | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 2
+ToolStripButton | grid | ToolTipText | dropDown | MultilineStringEditor (Type) | opened | 2
+ToolStripMenuItem | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 6
+ToolStripMenuItem | grid | BackColor | dropDown | ColorEditor (Type) | opened | 6
+ToolStripMenuItem | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 6
+ToolStripMenuItem | grid | DataBindings.(Advanced) | modal |  | opened | 6
+ToolStripMenuItem | grid | DataBindings.CheckState | dropDown |  | opened | 6
+ToolStripMenuItem | grid | DataBindings.Checked | dropDown |  | opened | 6
+ToolStripMenuItem | grid | DataBindings.CommandParameter | dropDown |  | opened | 6
+ToolStripMenuItem | grid | DataBindings.Tag | dropDown |  | opened | 6
+ToolStripMenuItem | grid | DataBindings.Text | dropDown |  | opened | 6
+ToolStripMenuItem | grid | DropDownItems | modal | ToolStripCollectionEditor (Type) | opened | 6
+ToolStripMenuItem | grid | Font | modal | FontEditor (Type) | opened | 6
+ToolStripMenuItem | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 6
+ToolStripMenuItem | grid | Image | modal | ImageResource (Designer) | opened | 6
+ToolStripMenuItem | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 6
+ToolStripMenuItem | grid | ImageTransparentColor | dropDown | ColorEditor (Type) | opened | 6
+ToolStripMenuItem | grid | ShortcutKeys | dropDown | ShortcutKeysEditor (Type) | opened | 6
+ToolStripMenuItem | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 6
+ToolStripMenuItem | grid | ToolTipText | dropDown | MultilineStringEditor (Type) | opened | 6
+ToolStripProgressBar | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+ToolStripProgressBar | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+ToolStripProgressBar | grid | DataBindings.(Advanced) | modal |  | opened | 1
+ToolStripProgressBar | grid | DataBindings.CommandParameter | dropDown |  | opened | 1
+ToolStripProgressBar | grid | DataBindings.Tag | dropDown |  | opened | 1
+ToolStripProgressBar | grid | DataBindings.Value | dropDown |  | opened | 1
+ToolStripProgressBar | grid | Font | modal | FontEditor (Type) | opened | 1
+ToolStripProgressBar | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+ToolStripProgressBar | grid | ToolTipText | dropDown | MultilineStringEditor (Type) | opened | 1
+ToolStripSeparator | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+ToolStripSeparator | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+ToolStripSeparator | grid | DataBindings.(Advanced) | modal |  | opened | 1
+ToolStripSeparator | grid | DataBindings.CommandParameter | dropDown |  | opened | 1
+ToolStripSeparator | grid | DataBindings.Tag | dropDown |  | opened | 1
+ToolStripSeparator | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+ToolStripStatusLabel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+ToolStripStatusLabel | grid | ActiveLinkColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 2
+ToolStripStatusLabel | grid | BorderSides | dropDown | BorderSidesEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | DataBindings.(Advanced) | modal |  | opened | 2
+ToolStripStatusLabel | grid | DataBindings.CommandParameter | dropDown |  | opened | 2
+ToolStripStatusLabel | grid | DataBindings.Tag | dropDown |  | opened | 2
+ToolStripStatusLabel | grid | DataBindings.Text | dropDown |  | opened | 2
+ToolStripStatusLabel | grid | Font | modal | FontEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | Image | modal | ImageResource (Designer) | opened | 2
+ToolStripStatusLabel | grid | ImageAlign | dropDown | ContentAlignmentEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | ImageTransparentColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | LinkColor | dropDown | ColorEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | ToolTipText | dropDown | MultilineStringEditor (Type) | opened | 2
+ToolStripStatusLabel | grid | VisitedLinkColor | dropDown | ColorEditor (Type) | opened | 2
+ToolTip | grid | BackColor | dropDown | ColorEditor (Type) | opened | 4
+ToolTip | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 4
+TrackBar | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+TrackBar | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+TrackBar | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+TrackBar | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+TrackBar | grid | DataBindings.(Advanced) | modal |  | opened | 1
+TrackBar | grid | DataBindings.Tag | dropDown |  | opened | 1
+TrackBar | grid | DataBindings.Value | dropDown |  | opened | 1
+TrackBar | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+TreeView | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
+TreeView | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 2
+TreeView | grid | BackColor | dropDown | ColorEditor (Type) | opened | 2
+TreeView | grid | Cursor | dropDown | CursorEditor (Type) | opened | 2
+TreeView | grid | DataBindings.(Advanced) | modal |  | opened | 2
+TreeView | grid | DataBindings.Tag | dropDown |  | opened | 2
+TreeView | grid | Dock | dropDown | DockEditor (Type) | opened | 2
+TreeView | grid | Font | modal | FontEditor (Type) | opened | 2
+TreeView | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
+TreeView | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 2
+TreeView | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 2
+TreeView | grid | ImageList.Images | modal |  | opened | 1
+TreeView | grid | ImageList.TransparentColor | dropDown |  | opened | 1
+TreeView | grid | LineColor | dropDown | ColorEditor (Type) | opened | 2
+TreeView | grid | Nodes | modal | TreeNodeCollectionEditor (Type) | opened | 2
+TreeView | grid | SelectedImageIndex | dropDown | ImageIndex (Designer) | opened | 2
+TreeView | grid | SelectedImageKey | dropDown | ImageIndex (Designer) | opened | 2
+TreeView | smart tag | Nodes | modal | TreeNodeCollectionEditor (Type) | opened | 2
+UserControl | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+UserControl | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+UserControl | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+UserControl | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+UserControl | grid | Font | modal | FontEditor (Type) | opened | 1
+UserControl | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
+VScrollBar | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+VScrollBar | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+VScrollBar | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+VScrollBar | grid | DataBindings.(Advanced) | modal |  | opened | 1
+VScrollBar | grid | DataBindings.Tag | dropDown |  | opened | 1
+VScrollBar | grid | DataBindings.Value | dropDown |  | opened | 1
+VScrollBar | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | BackColor | dropDown | ColorEditor (Type) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | BackgroundImage | modal | ImageResource (Designer) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | Cursor | dropDown | CursorEditor (Type) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | DataBindings.(Advanced) | modal |  | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | DataBindings.Tag | dropDown |  | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | DataBindings.Text | dropDown |  | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | Dock | dropDown | DockEditor (Type) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | Font | modal | FontEditor (Type) | opened | 1
+WinFormsNT.Designer.Serialization.DesignErrorPlaceholder | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1

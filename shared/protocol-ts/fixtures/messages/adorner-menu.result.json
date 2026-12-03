@@ -1,0 +1,1 @@
+{"items":[{"id":"insert","label":"Insert","enabled":true,"checked":false,"separator":false,"items":[{"id":"insert/0","label":"Column Before","enabled":true,"checked":false,"separator":false}]},{"id":"sep1","label":"","enabled":false,"checked":false,"separator":true},{"id":"percent","label":"Percent","enabled":true,"checked":true,"separator":false}]}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- C# (Roslyn) round-trip of InitializeComponent (Phase 4); Visual Basic through a C# projection. -->
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.Core/WinFormsNT.Designer.Core.csproj" />
+  </ItemGroup>
+</Project>

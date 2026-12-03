@@ -1,0 +1,27 @@
+<Project Sdk="WinForms-NT/1.0.0-preview.20261130.e4a1152">
+  <!--
+    The Phase 4 round-trip corpus: forms in the usual designer-generated shape, written for this
+    project. The tests load and save each one; building it proves every form is valid C#.
+    It is built on the WinForms-NT project SDK: the package is built from winforms-nt's source into packages/,
+    the SDK references it implicitly (with System.Drawing.Managed), and the version is the one on the first line.
+  -->
+  <PropertyGroup>
+    <!-- Runnable (Program.cs: a form of the corpus by name, LoginForm by default); the tests load it as before. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Typed (non-string) .resx entries are embedded pre-serialized and read back through this package at run time.
+         A UseWindowsForms project gets it implicitly; a winforms-nt project references it like any package. -->
+    <PackageReference Include="System.Resources.Extensions" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Badge's toolbox image ([ToolboxBitmap(typeof(Badge), "Badge.bmp")]), named in Badge's namespace as Visual
+         Studio's designer looks it up. -->
+    <EmbeddedResource Include="Badge.bmp" LogicalName="Corpus.Controls.Badge.bmp" />
+  </ItemGroup>
+</Project>

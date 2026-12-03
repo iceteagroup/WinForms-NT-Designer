@@ -1,0 +1,15 @@
+{
+  "name": "winforms-nt-designer-e2e",
+  "private": true,
+  "description": "End-to-end tests: the designer server in standalone mode with the web client in a real browser.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.5",
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0"
+  }
+}

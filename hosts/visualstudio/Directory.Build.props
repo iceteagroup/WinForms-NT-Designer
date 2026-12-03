@@ -1,0 +1,3 @@
+<Project>
+  <!-- The Visual Studio extension builds on its own: not the designer's props (net10.0, analyzers, central versions). -->
+</Project>

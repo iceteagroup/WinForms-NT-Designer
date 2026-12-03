@@ -1,0 +1,69 @@
+; The extension's registration (Phase 12), written by hand: the pkgdef generator runs only on Windows. The GUIDs
+; are those of src/Guids.cs; the attributes on DesignerPackage say the same.
+
+[$RootKey$\Packages\{13ec476a-d555-45ec-a4f9-170f5976c188}]
+@="WinFormsNT.Designer.VisualStudio.DesignerPackage, WinFormsNT.Designer.VisualStudio, Version=0.1.0.0, Culture=neutral, PublicKeyToken=null"
+"InprocServer32"="$WinDir$\SYSTEM32\MSCOREE.DLL"
+"Class"="WinFormsNT.Designer.VisualStudio.DesignerPackage"
+"CodeBase"="$PackageFolder$\WinFormsNT.Designer.VisualStudio.dll"
+"AllowsBackgroundLoad"=dword:00000001
+
+; The menu commands: the command table embedded as Menus.ctmenu. The number after it is the table's version:
+; increase it when vsix/Commands.vsct changes, so Visual Studio rebuilds its menus.
+[$RootKey$\Menus]
+"{13ec476a-d555-45ec-a4f9-170f5976c188}"=", Menus.ctmenu, 4"
+
+; The extension's folder is searched for its assemblies (WebView2).
+[$RootKey$\BindingPaths\{13ec476a-d555-45ec-a4f9-170f5976c188}]
+"$PackageFolder$"=""
+
+; The designer: the editor of a winforms-nt form's .cs or .vb. Its priority is above the code editor's; it declines
+; any other file (VS_E_UNSUPPORTEDFORMAT) and Visual Studio opens the next editor.
+[$RootKey$\Editors\{d86d8626-915a-4718-a2bd-a7132b925860}]
+@="WinForms NT Designer"
+"Package"="{13ec476a-d555-45ec-a4f9-170f5976c188}"
+"DisplayName"="WinForms NT Designer"
+
+[$RootKey$\Editors\{d86d8626-915a-4718-a2bd-a7132b925860}\Extensions]
+"cs"=dword:00001000
+"vb"=dword:00001000
+
+[$RootKey$\Editors\{d86d8626-915a-4718-a2bd-a7132b925860}\LogicalViews]
+"{7651a703-06e5-11d1-8ebd-00a0c90f26ea}"=""
+
+; The tool windows, docked with Visual Studio's toolbox, properties and Solution Explorer.
+[$RootKey$\ToolWindows\{9d826d5d-160f-4777-ba08-db6a47b17ee1}]
+@="{13ec476a-d555-45ec-a4f9-170f5976c188}"
+"Name"="WinFormsNT.Designer.VisualStudio.ToolboxToolWindow"
+"Style"="Tabbed"
+"Window"="{b1e99781-ab81-11d0-b683-00aa00a3ee26}"
+
+[$RootKey$\ToolWindows\{72b85b5e-8e46-4fab-bba5-39a50796cb8f}]
+@="{13ec476a-d555-45ec-a4f9-170f5976c188}"
+"Name"="WinFormsNT.Designer.VisualStudio.PropertiesToolWindow"
+"Style"="Tabbed"
+"Window"="{eefa5220-e298-11d0-8f78-00a0c9110057}"
+
+[$RootKey$\ToolWindows\{f7d5cfce-4948-4ec8-bc75-c875e738f6f4}]
+@="{13ec476a-d555-45ec-a4f9-170f5976c188}"
+"Name"="WinFormsNT.Designer.VisualStudio.OutlineToolWindow"
+"Style"="Tabbed"
+"Window"="{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+
+; Loaded in the background when Visual Studio starts (the form images are ready for Solution Explorer) and when a
+; solution opens: its designer servers start and are registered with Copilot.
+[$RootKey$\AutoLoadPackages\{e80ef1cb-6d64-4609-8faa-feacfd3bc89f}]
+"{13ec476a-d555-45ec-a4f9-170f5976c188}"=dword:00000002
+
+[$RootKey$\AutoLoadPackages\{f1536ef8-92ec-443c-9ed7-fdadf150da82}]
+"{13ec476a-d555-45ec-a4f9-170f5976c188}"=dword:00000002
+
+; Tools > Options > WinForms NT Designer > General.
+[$RootKey$\ToolsOptionsPages\WinForms NT Designer]
+@="WinForms NT Designer"
+"Package"="{13ec476a-d555-45ec-a4f9-170f5976c188}"
+
+[$RootKey$\ToolsOptionsPages\WinForms NT Designer\General]
+@="General"
+"Package"="{13ec476a-d555-45ec-a4f9-170f5976c188}"
+"Page"="{d22b7edd-ee71-4e28-8f0d-7b950a19df30}"

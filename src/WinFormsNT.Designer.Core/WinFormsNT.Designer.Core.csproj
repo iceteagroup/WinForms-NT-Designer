@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Designer host, designers, selection, undo, drag sessions (written from scratch). -->
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.Protocol/WinFormsNT.Designer.Protocol.csproj" />
+  </ItemGroup>
+</Project>

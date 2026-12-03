@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A user's application with the vendor's controls. The design assembly is copied next to the runtime assembly, the
+    convention for project references (packages use their design/ folder; docs/EXTENDING.md); the application does not
+    reference it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
+    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
+    <ProjectReference Include="../Vendor.Gauges/Vendor.Gauges.csproj" />
+    <ProjectReference Include="../Vendor.Gauges.Design/Vendor.Gauges.Design.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

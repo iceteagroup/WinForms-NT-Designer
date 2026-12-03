@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The built-in designers (Phase 6.1), written against the public API only, like a vendor's .Design assembly:
+    it references WinFormsNT.Designer.Api and winforms-nt, and nothing of the designer's own (an architecture test
+    checks), so no built-in can do what a third party cannot.
+  -->
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+    <RootNamespace>WinFormsNT.Design.Designers</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- For IDesignValues only: a service of the design the server implements, not public API yet. -->
+    <InternalsVisibleTo Include="winforms-nt-designer" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
+  </ItemGroup>
+</Project>

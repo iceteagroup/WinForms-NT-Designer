@@ -1,0 +1,138 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Phase 12: the Visual Studio extension. A .NET Framework package compiled against the Visual Studio SDK's
+       NuGet packages, so it also builds off Windows; tools/pack-vsix.py packs the VSIX (with a hand-written pkgdef).
+       Not part of WinFormsNT.Designer.slnx: the designer core stays free of Visual Studio and WPF references. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WinFormsNT.Designer.VisualStudio</RootNamespace>
+    <AssemblyName>WinFormsNT.Designer.VisualStudio</AssemblyName>
+    <Version>0.1.0</Version>
+    <UseWPF>false</UseWPF>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);VSTHRD010;VSTHRD100;VSTHRD110;VSTHRD200;CS1591</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.10.40171" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.ProjectSystem" Version="17.9.380" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2592.51" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Only for its VSCT compiler: none of its MSBuild targets (VSIX, pkgdef) are imported. -->
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.10.2185" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The tests are their own project, which links the sources that need no Visual Studio. -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The WinForms NT badge of the form images and the tool windows' icons, 32 px at 192 dpi: 16 device-independent
+         pixels. Drawn by tools/icons/gen-icons.mjs. -->
+    <EmbeddedResource Include="vsix/images/Badge32.png" LogicalName="WinFormsNT.Designer.VisualStudio.Badge32.png" />
+    <EmbeddedResource Include="vsix/images/ToolWindow*32.png" LogicalName="WinFormsNT.Designer.VisualStudio.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!--
+    The command table: VSCT loads a Windows library, so only a Windows build compiles vsix/Commands.vsct. It
+    refreshes the committed vsix/Commands.cto, which every build (Linux too) embeds: a change to the .vsct that was not
+    compiled on Windows shows as the .cto missing from the diff. Visual Studio reads the table as the entry
+    "Menus.ctmenu" (the pkgdef's name) of one of the assembly's .resources, as the VSSDK's mergeCto step writes it.
+  -->
+  <PropertyGroup>
+    <CommandTableSource>$(MSBuildProjectDirectory)/vsix/Commands.vsct</CommandTableSource>
+    <CommandTableOutput>$(MSBuildProjectDirectory)/vsix/Commands.cto</CommandTableOutput>
+    <CommandTableStamp>$(MSBuildProjectDirectory)/vsix/Commands.vsct.sha256</CommandTableStamp>
+  </PropertyGroup>
+  <!--
+    The .vsct's hash is taken of its text with LF line ends: a Windows clone checks it out with CRLF, and the
+    stamp (LF, as committed) must not change, nor the .cto be compiled again, when only the line ends differ. The .cto is
+    compiled when the stamp does not match the .vsct, not by file times (a fresh clone has no meaningful ones).
+  -->
+  <UsingTask TaskName="CommandTableHash" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Stamp ParameterType="System.String" Required="true" />
+      <Write ParameterType="System.Boolean" />
+      <Hash ParameterType="System.String" Output="true" />
+      <Stamped ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        string text = File.ReadAllText(Source).Replace("\r\n", "\n");
+        using (SHA256 sha = SHA256.Create())
+        {
+            Hash = BitConverter.ToString(sha.ComputeHash(new UTF8Encoding(false).GetBytes(text))).Replace("-", "");
+        }
+
+        Stamped = File.Exists(Stamp) ? File.ReadAllText(Stamp).Trim() : "";
+        if (Write && !string.Equals(Hash, Stamped, StringComparison.OrdinalIgnoreCase))
+        {
+            File.WriteAllText(Stamp, Hash + "\n");
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="CompileCommandTable" BeforeTargets="PrepareForBuild" Condition="'$(OS)' == 'Windows_NT'">
+    <CommandTableHash Source="$(CommandTableSource)" Stamp="$(CommandTableStamp)">
+      <Output TaskParameter="Hash" PropertyName="CommandTableHash" />
+      <Output TaskParameter="Stamped" PropertyName="CommandTableStampedHash" />
+    </CommandTableHash>
+    <PropertyGroup>
+      <VsctTools>$(PkgMicrosoft_VSSDK_BuildTools)\tools\vssdk</VsctTools>
+      <CompileVsct Condition="!Exists('$(CommandTableOutput)') Or '$(CommandTableHash)' != '$(CommandTableStampedHash)'">true</CompileVsct>
+    </PropertyGroup>
+    <Error Condition="'$(CompileVsct)' == 'true' And !Exists('$(VsctTools)\bin\VSCT.exe')" Text="VSCT was not found in $(VsctTools)\bin (the Microsoft.VSSDK.BuildTools package)." />
+    <Exec Condition="'$(CompileVsct)' == 'true'" Command="&quot;$(VsctTools)\bin\VSCT.exe&quot; &quot;$(CommandTableSource)&quot; &quot;$(CommandTableOutput)&quot; -I&quot;$(VsctTools)\inc&quot; -nologo" />
+    <!-- The .vsct's hash the .cto was compiled from, committed beside it: a Windows build records it, other builds check it. -->
+    <CommandTableHash Condition="'$(CompileVsct)' == 'true'" Source="$(CommandTableSource)" Stamp="$(CommandTableStamp)" Write="true" />
+  </Target>
+  <Target Name="CheckCommandTable" BeforeTargets="PrepareForBuild" Condition="'$(OS)' != 'Windows_NT'">
+    <Error Condition="!Exists('$(CommandTableOutput)')" Text="vsix/Commands.cto is missing: build once on Windows to compile vsix/Commands.vsct." />
+    <CommandTableHash Source="$(CommandTableSource)" Stamp="$(CommandTableStamp)">
+      <Output TaskParameter="Hash" PropertyName="CommandTableHash" />
+      <Output TaskParameter="Stamped" PropertyName="CommandTableStampedHash" />
+    </CommandTableHash>
+    <Error Condition="'$(CommandTableHash)' != '$(CommandTableStampedHash)'" Text="vsix/Commands.vsct changed since vsix/Commands.cto was compiled: build once on Windows and commit Commands.cto and Commands.vsct.sha256." />
+  </Target>
+
+  <UsingTask TaskName="WriteMenuResources" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <CommandTable ParameterType="System.String" Required="true" />
+      <Resources ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Resources" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(Path.GetDirectoryName(Resources));
+        using (ResourceWriter writer = new ResourceWriter(Resources))
+        {
+            writer.AddResource("Menus.ctmenu", File.ReadAllBytes(CommandTable));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="EmbedCommandTable" AfterTargets="PrepareForBuild" BeforeTargets="AssignTargetPaths"
+          Inputs="$(CommandTableOutput)" Outputs="$(IntermediateOutputPath)Menus.resources">
+    <WriteMenuResources CommandTable="$(CommandTableOutput)" Resources="$(IntermediateOutputPath)Menus.resources" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)Menus.resources" LogicalName="WinFormsNT.Designer.VisualStudio.Menus.resources" WithCulture="false" Type="Non-Resx" />
+      <FileWrites Include="$(IntermediateOutputPath)Menus.resources" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.ComponentModel.Composition" />
+  </ItemGroup>
+</Project>

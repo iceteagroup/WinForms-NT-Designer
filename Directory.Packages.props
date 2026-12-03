@@ -1,0 +1,35 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- packages/ (tools/update-winforms-nt.sh sets the versions in Directory.Build.props). -->
+    <PackageVersion Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
+    <PackageVersion Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <!-- The native backends: editor dialogs open as real windows of the OS; the design surface stays headless. -->
+    <PackageVersion Include="WinFormsNT.Win32" Version="$(WinFormsNTVersion)" />
+    <PackageVersion Include="WinFormsNT.Mac" Version="$(WinFormsNTVersion)" />
+    <PackageVersion Include="WinFormsNT.X11" Version="$(WinFormsNTVersion)" />
+    <!-- Same version as winforms-nt; compile assets are excluded (Directory.Build.targets). -->
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.0" />
+    <!-- LZ4 block compression of frames (MIT, THIRD-PARTY-NOTICES.md). -->
+    <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
+    <!-- C# parsing for the designer's code round-trip (MIT, THIRD-PARTY-NOTICES.md). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.VisualBasic" Version="5.9.0" />
+    <!-- The MCP endpoint. ModelContextProtocol: the client, in the tests. -->
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
+    <!-- The public API's surface (PublicAPI.*.txt; MIT, a build-time analyzer, not shipped). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+    <!-- The vendor analyzer's tests (MIT, THIRD-PARTY-NOTICES.md; test only). Workspaces: the version the analyzer is built against. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.14.0" />
+    <!-- Brought by the testing packages (through NuGet's own) in a version with known vulnerabilities: a patched one. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.23" />
+    <!-- Tests. -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageVersion Include="xunit" Version="2.9.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

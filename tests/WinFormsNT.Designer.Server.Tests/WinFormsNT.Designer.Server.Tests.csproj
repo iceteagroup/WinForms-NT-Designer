@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Tests.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Server/WinFormsNT.Designer.Server.csproj" />
+    <Compile Include="../Shared/SampleProject.cs" Link="Shared/SampleProject.cs" />
+    <!-- Expected source after each editing command (golden files), compared as text; not compiled here. -->
+    <Compile Remove="Golden/**" />
+    <EmbeddedResource Remove="Golden/**" />
+    <None Include="Golden/**" />
+  </ItemGroup>
+</Project>

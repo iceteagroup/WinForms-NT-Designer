@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Samples build like user projects: they do not import the repository's Directory.Build.props (warnings as errors,
+    central package versions). Only the winforms-nt versions are shared (Versions.props).
+  -->
+  <Import Project="../Versions.props" />
+  <!-- The designer's public API, for design assemblies built in the repository (tests set their own path). -->
+  <PropertyGroup>
+    <WinFormsNTDesignerApiPath Condition="'$(WinFormsNTDesignerApiPath)' == ''">$(MSBuildThisFileDirectory)../src/WinFormsNT.Designer.Api/bin/Release/net10.0/WinFormsNT.Designer.Api.dll</WinFormsNTDesignerApiPath>
+    <!-- The API package's analyzer (WFDA001 to WFDA005), for the same design assemblies. -->
+    <WinFormsNTDesignerAnalyzersPath Condition="'$(WinFormsNTDesignerAnalyzersPath)' == ''">$(MSBuildThisFileDirectory)../src/WinFormsNT.Designer.Api.Analyzers/bin/Release/netstandard2.0/WinFormsNT.Designer.Api.Analyzers.dll</WinFormsNTDesignerAnalyzersPath>
+  </PropertyGroup>
+</Project>

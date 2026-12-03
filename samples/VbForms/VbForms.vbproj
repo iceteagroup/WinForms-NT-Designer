@@ -1,0 +1,24 @@
+<Project Sdk="WinForms-NT/1.0.0-preview.20261130.e4a1152">
+  <!--
+    Visual Basic forms in the usual designer-generated shape: .vb with .Designer.vb, events
+    wired by Handles, the project's root namespace not written in the files. The tests load, edit and save them;
+    building it proves every form is valid VB against winforms-nt.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>VbForms</RootNamespace>
+    <StartupObject>VbForms.Program</StartupObject>
+    <OptionStrict>On</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Import Include="System.Drawing" />
+    <Import Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Resources.Extensions" Version="10.0.0" />
+  </ItemGroup>
+</Project>

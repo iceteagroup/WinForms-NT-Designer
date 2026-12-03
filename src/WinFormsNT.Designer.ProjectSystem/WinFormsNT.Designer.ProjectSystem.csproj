@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MSBuild design-time build and collectible assembly loading (Phase 3). -->
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.Protocol/WinFormsNT.Designer.Protocol.csproj" />
+  </ItemGroup>
+</Project>

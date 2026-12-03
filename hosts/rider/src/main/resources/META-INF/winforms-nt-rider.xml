@@ -1,0 +1,8 @@
+<!-- Loaded in Rider only: what the plugin reads of Rider itself, the solution's active configuration
+     and whether it builds. The plugin is built against IntelliJ IDEA Community, so Rider's classes are found
+     by name (RiderModel). -->
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="com.winformsnt.designer.RiderBackend"/>
+  </extensions>
+</idea-plugin>

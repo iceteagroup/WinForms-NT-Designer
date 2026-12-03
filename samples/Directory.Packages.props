@@ -1,0 +1,6 @@
+<Project>
+  <!-- Samples declare their package versions themselves, like user projects. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

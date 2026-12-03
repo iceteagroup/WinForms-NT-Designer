@@ -1,0 +1,27 @@
+{
+  "flags": 5,
+  "documentId": 3,
+  "frameSeq": 4000000000,
+  "scale": 1.5,
+  "viewportX": -16,
+  "viewportY": 32,
+  "viewportWidth": 1920,
+  "viewportHeight": 1080,
+  "compression": 0,
+  "rects": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 2,
+      "height": 1,
+      "payloadHex": "0000ffff10203080"
+    },
+    {
+      "x": -1,
+      "y": 7,
+      "width": 1,
+      "height": 2,
+      "payloadHex": "ff0000ff01020304"
+    }
+  ]
+}

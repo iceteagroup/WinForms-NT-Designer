@@ -1,0 +1,2989 @@
+:root,
+:root[data-theme="light"] {
+  /* Visual Studio's light theme */
+  --bg: #eeeef2;
+  --surface: #f0f0f0;
+  --text: #1e1e1e;
+  --muted: #616161;
+  --bar: #f5f5f5;
+  --border: #cccedb;
+  --accent: #007acc;
+  --accent-text: #ffffff;
+  /* The product colour: the one accent part of the toolbox, outline and tray icons. */
+  --nt-accent: #1f5fbf;
+  --hover: #e0e3e6;
+  --ok: #107c10;
+  --error: #c42b1c;
+  --warning: #9a6700;
+  --warning-soft: #fff4d6;
+  --ruler: 20px;
+  --scrollbar: 12px;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  /* Visual Studio's dark theme */
+  --bg: #2d2d30;
+  --surface: #252526;
+  --text: #f1f1f1;
+  --muted: #a8a8a8;
+  --bar: #2d2d30;
+  --border: #3f3f46;
+  --accent: #3399ff;
+  --accent-text: #ffffff;
+  --nt-accent: #6fa8ff;
+  --hover: #3e3e40;
+  --ok: #6ccb5f;
+  --error: #ff99a4;
+  --warning: #e3b341;
+  --warning-soft: #3a3220;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  height: 32px;
+  flex: none;
+  gap: 16px;
+  align-items: center;
+  padding: 6px 16px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+}
+
+#toolbar-items {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tool {
+  flex: none;
+  white-space: nowrap;
+}
+
+.tool select,
+.tool[type="button"]:not(.icon-button),
+#overflow {
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 1px 8px;
+  background: var(--bar);
+  color: var(--text);
+  font: inherit;
+}
+
+/* The toolbar's lists are the host's combo box, with the panels' chevron (the browser's own arrow is not an IDE's). */
+.tool select {
+  appearance: none;
+  padding: 1px 20px 1px 6px;
+  border-color: var(--p-combo-border);
+  border-radius: var(--p-ctl-radius);
+  outline: none;
+  background-color: var(--p-combo-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23909090' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 12px 12px;
+  color: var(--p-combo-text);
+}
+
+.tool select:focus-visible {
+  border-color: var(--p-input-focus-border);
+}
+
+.tool select:disabled {
+  color: var(--p-disabled);
+}
+
+.icon-button {
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.icon-button:disabled {
+  opacity: 0.45;
+}
+
+button.tool[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+#selection-status {
+  color: var(--muted);
+}
+
+/* The status is last and may shrink (with an ellipsis) to a minimum before it moves into the overflow menu. */
+#toolbar-items #selection-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#overflow-menu {
+  position: absolute;
+  bottom: 30px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--bar);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+#overflow-menu[hidden],
+#overflow[hidden] {
+  display: none;
+}
+
+#design {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: var(--ruler) 1fr;
+  grid-template-rows: var(--ruler) minmax(0, 1fr) auto auto;
+}
+
+/* The designer's toolbar: under the surface, above the component tray, across the rulers' column too. */
+#toolbar {
+  grid-column: 1 / -1;
+  height: 30px;
+  gap: 8px;
+  padding: 2px 6px;
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+
+.icon-button,
+.tool .icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tool > span[data-glyph],
+.properties-bar span[data-glyph] {
+  display: inline-flex;
+}
+
+/* In buttons the icon is alone and centered: no space after it (the toolbox's icons have some, before their names). */
+.icon-button svg.icon,
+.tool svg.icon,
+.properties-bar svg.icon {
+  margin: 0;
+}
+
+/* On the bar the icons speak (their names are tooltips); in the overflow menu the names show beside them. */
+#toolbar-items .tool .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#overflow-menu .tool .label {
+  margin-left: 6px;
+}
+
+#toolbar-items label.tool,
+#overflow-menu label.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The zoom slider: a thin track and a round thumb, as the IDEs draw theirs (the browser's own is none of them). */
+#zoom-slider {
+  width: 96px;
+  height: 16px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  accent-color: var(--p-accent);
+}
+
+#zoom-slider::-webkit-slider-runnable-track {
+  height: var(--tb-track, 4px);
+  border-radius: 2px;
+  background: var(--tb-track-bg, var(--p-input-border));
+}
+
+#zoom-slider::-webkit-slider-thumb {
+  width: var(--tb-thumb, 12px);
+  height: var(--tb-thumb, 12px);
+  margin-top: calc((var(--tb-track, 4px) - var(--tb-thumb, 12px)) / 2);
+  appearance: none;
+  border: var(--tb-thumb-border, 0);
+  border-radius: var(--tb-thumb-radius, 50%);
+  background: var(--tb-thumb-bg, var(--p-accent));
+}
+
+#zoom-slider:disabled::-webkit-slider-thumb {
+  border-color: var(--p-disabled);
+  background: var(--p-disabled);
+}
+
+#zoom-slider:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: 2px;
+}
+
+/* ---- The designer's toolbar in the look of the IDE ----
+   The same tokens as the panels' bars: the IDE's toolbar buttons, its rule between groups, its combo boxes.
+   Alone in a browser the tokens are the page's own. */
+#toolbar {
+  height: calc(var(--p-tb-size) + 8px);
+  gap: 4px;
+  padding: 0 6px;
+  background: var(--p-bar-bg);
+  color: var(--p-tb-text);
+}
+
+#toolbar-items {
+  gap: 2px;
+}
+
+#toolbar .icon-button,
+#overflow {
+  width: var(--p-tb-size);
+  min-width: var(--p-tb-size);
+  height: var(--p-tb-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--p-ctl-radius);
+  background: transparent;
+  color: var(--p-tb-text);
+  cursor: default;
+}
+
+#overflow {
+  flex: none;
+  font: inherit;
+  line-height: 1;
+}
+
+#toolbar .icon-button:hover:not(:disabled),
+#overflow:hover {
+  background: var(--p-tb-hover-bg);
+}
+
+#toolbar button.tool[aria-pressed="true"] {
+  background: var(--p-tb-checked-bg);
+  border-color: var(--p-tb-checked-border);
+  color: var(--p-tb-text);
+}
+
+#toolbar .icon-button:disabled {
+  color: var(--p-disabled);
+  opacity: 0.6;
+}
+
+#toolbar .icon-button:focus-visible,
+#overflow:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: -1px;
+}
+
+#toolbar .tool select {
+  height: var(--p-tb-size);
+  padding-top: 0;
+  padding-bottom: 0;
+  cursor: default;
+}
+
+#toolbar label.tool > span[data-glyph] {
+  color: var(--p-glyph);
+}
+
+/* An item that is not shown (the theme's choice, in an IDE: the designer has the IDE's theme). */
+#toolbar label.tool[hidden] {
+  display: none;
+}
+
+/* A rule before the first item of a group, as an IDE's toolbar has between its groups. */
+#toolbar-items .tool[data-group] {
+  position: relative;
+  margin-left: 9px;
+}
+
+#toolbar-items .tool[data-group]::before {
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 1px;
+  height: 16px;
+  background: var(--p-separator);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* The selection's label cuts its own text (an ellipsis), and would cut a rule outside it: its rule is its border. */
+#toolbar-items #selection-status[data-group] {
+  margin-left: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--p-separator);
+  line-height: 16px;
+}
+
+#toolbar-items #selection-status[data-group]::before {
+  content: none;
+}
+
+/* In the overflow menu the items are a list: the buttons as wide as their names, no rules between groups. */
+#overflow-menu {
+  gap: 2px;
+  padding: 4px;
+  border-color: var(--p-menu-border);
+  border-radius: var(--p-ctl-radius);
+  background: var(--p-menu-bg);
+  color: var(--p-menu-text);
+}
+
+#toolbar #overflow-menu .icon-button {
+  width: auto;
+  justify-content: flex-start;
+  padding: 0 8px 0 22px;
+}
+
+/* A toggle in the menu is a checked item: a check mark before it, not the boxed button of the bar. */
+#toolbar #overflow-menu button.tool[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+}
+
+#toolbar #overflow-menu button.tool[aria-pressed="true"]::after {
+  content: none;
+}
+
+#toolbar #overflow-menu button.tool[aria-pressed="true"]::before {
+  position: absolute;
+  left: 7px;
+  width: 9px;
+  height: 5px;
+  border-bottom: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  content: "";
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+#toolbar #overflow-menu button.tool {
+  position: relative;
+}
+
+#toolbar #overflow-menu button.tool:hover:not(:disabled),
+#toolbar #overflow-menu button.tool:focus-visible {
+  background: var(--p-menu-hover-bg);
+  color: var(--p-menu-hover-text);
+  outline: none;
+}
+
+#toolbar #overflow-menu label.tool {
+  padding-left: 22px;
+}
+
+/* Visual Studio 2026: the Fluent toolbar. A checked button is filled, with the accent's short line under its icon. */
+:root[data-host-variant="fluent"] #toolbar button.tool {
+  position: relative;
+}
+
+:root[data-host-variant="fluent"] #toolbar button.tool[aria-pressed="true"] {
+  border-color: transparent;
+}
+
+:root[data-host-variant="fluent"] #toolbar-items button.tool[aria-pressed="true"]::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--p-tb-checked-border);
+  content: "";
+  transform: translateX(-50%);
+}
+
+/* Visual Studio 2022: square buttons with the selected border, and a slider with a narrow square thumb. */
+:root[data-host-variant="classic"] {
+  --tb-track: 2px;
+  --tb-thumb: 10px;
+  --tb-thumb-radius: 1px;
+}
+
+:root[data-host-variant="classic"] #zoom-slider::-webkit-slider-thumb {
+  width: 6px;
+}
+
+/* VS Code: the editor title's actions: 22px buttons rounded by 5px, a checked action in the input option's colors,
+   the workbench's drop-down. */
+:root[data-host-style="vscode"] {
+  --tb-track: 2px;
+  --tb-thumb: 10px;
+}
+
+:root[data-host-style="vscode"] #toolbar {
+  height: 30px;
+}
+
+:root[data-host-style="vscode"] #toolbar .icon-button,
+:root[data-host-style="vscode"] #overflow {
+  border-radius: 5px;
+}
+
+:root[data-host-style="vscode"] #toolbar .tool select {
+  border-radius: 4px;
+}
+
+/* A theme of VS Code's has no rule between an action bar's groups it gives a color for: the icons' own, faint. */
+:root[data-host-style="vscode"] #toolbar-items .tool[data-group]::before {
+  background: color-mix(in srgb, var(--p-tb-text) 28%, transparent);
+}
+
+:root[data-host-style="vscode"] #toolbar-items #selection-status[data-group] {
+  border-left-color: color-mix(in srgb, var(--p-tb-text) 28%, transparent);
+}
+
+/* Rider (the New UI): 26px action buttons rounded by 6px, a taller rule between groups, and the platform's own
+   slider: a filled round thumb with a line around it, in the theme's slider colors (gray on Dark, white with a gray
+   line on Light), never the accent or the bar's own color, which a theme may give the bar's background. */
+:root[data-host-style="rider"] {
+  --tb-track: 3px;
+  --tb-thumb: 12px;
+  --tb-thumb-bg: var(--p-slider-thumb);
+  --tb-thumb-border: 1px solid var(--p-slider-thumb-border);
+  --tb-track-bg: var(--p-slider-track);
+}
+
+:root[data-host-style="rider"] #toolbar {
+  height: 34px;
+  padding: 0 8px;
+}
+
+/* Rider's icons are one gray of the theme (the New UI's icon color), brighter than its secondary text. */
+:root[data-host-style="rider"] #toolbar {
+  --rider-icon: #6c707e;
+}
+
+:root[data-host-style="rider"][data-theme="dark"] #toolbar {
+  --rider-icon: #ced0d6;
+}
+
+:root[data-host-style="rider"] #toolbar .icon-button:not(:disabled),
+:root[data-host-style="rider"] #toolbar label.tool > span[data-glyph] {
+  color: var(--rider-icon);
+}
+
+:root[data-host-style="rider"] #toolbar .icon-button,
+:root[data-host-style="rider"] #overflow {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+
+:root[data-host-style="rider"] #toolbar-items .tool[data-group] {
+  margin-left: 11px;
+}
+
+:root[data-host-style="rider"] #toolbar-items .tool[data-group]::before {
+  left: -7px;
+  height: 20px;
+}
+
+/* The component tray (Phase 8.2): under the surface, across the rulers' column too. */
+#tray {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+  max-height: 25vh;
+  overflow: auto;
+  background: var(--bar);
+  border-top: 1px solid var(--border);
+}
+
+#tray[hidden] {
+  display: none;
+}
+
+.tray-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 3px 8px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: default;
+}
+
+.tray-item small {
+  opacity: 0.7;
+}
+
+.tray-item:hover {
+  border-color: var(--border);
+}
+
+/* On a selection's fill, and in forced colors, an icon is drawn in one colour (the row's text colour). */
+#toolbox button[data-item][aria-pressed="true"],
+.outline-tree:focus-within .outline-node[aria-selected="true"] {
+  --nt-accent: currentColor;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --nt-accent: currentColor;
+  }
+}
+
+.tray-item[aria-selected="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+#ruler-corner {
+  background: var(--bar);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+#ruler-top,
+#ruler-left {
+  width: 100%;
+  height: 100%;
+}
+
+/* A document its host holds read-only: the reason across the top of the page, and what cannot be used dimmed. */
+#readonly-banner {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--warning) 14%, var(--bar));
+  color: var(--text);
+}
+
+#readonly-banner[hidden] {
+  display: none;
+}
+
+#readonly-banner strong {
+  flex: none;
+  color: var(--warning);
+}
+
+#readonly-banner .readonly-reason {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A Localizable form shown in a language other than the default: the toolbar says which, and the toolbox, greyed,
+   says why nothing can be added. */
+#language-chip {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bar));
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#language-chip:hover,
+#language-chip[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 26%, var(--bar));
+}
+
+#language-chip[hidden] {
+  display: none;
+}
+
+#toolbox .toolbox-note {
+  margin: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--p-separator);
+  background: color-mix(in srgb, var(--p-accent) 10%, transparent);
+  color: var(--p-text);
+  font-size: 0.92em;
+  line-height: 1.3;
+}
+
+#toolbox[data-disabled] section[data-category] h2 {
+  color: var(--p-disabled);
+}
+
+/* The progress of a build, alone in a browser: at the end of the designer's toolbar, only while a build runs
+   (in an IDE its own status bar or progress shows it). */
+#build-progress {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 45%;
+  padding-left: 8px;
+  color: var(--muted);
+}
+
+#build-progress[hidden],
+#build-progress .build-cancel[hidden] {
+  display: none;
+}
+
+#build-progress .build-spinner {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: build-spin 0.9s linear infinite;
+}
+
+@keyframes build-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #build-progress .build-spinner {
+    animation: none;
+  }
+}
+
+#build-progress .build-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#build-progress .build-cancel {
+  flex: none;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--p-combo-border);
+  border-radius: var(--p-ctl-radius);
+  background: var(--p-combo-bg);
+  color: var(--p-combo-text);
+  font: inherit;
+  line-height: 18px;
+}
+
+#build-progress .build-cancel:hover {
+  background: var(--p-tb-hover-bg);
+}
+
+/* A notice: what the page has to say that nothing else shows, in a bar over the page (Visual Studio's
+   info bar), until it is closed (an error) or for a few seconds (an info). Never a floating notification, in a browser
+   or in an IDE. */
+#notice {
+  /* Over the designer's toolbar, the full width, without moving anything: the design area keeps its size and the form
+     is not drawn again when a notice comes or goes. The toolbar is under the surface, so the bar's foot is the
+     toolbar's (--notice-bottom, set by notices.ts): it never covers the rulers or the top of the form. A long
+     notice grows up from there and scrolls past 30% of the window. */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--notice-bottom, 0px);
+  z-index: 40;
+  box-sizing: border-box;
+  min-height: 31px;
+  max-height: 30vh;
+  overflow-y: auto;
+  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.18);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 5px 8px 5px 12px;
+  border-top: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  background: var(--bar);
+  color: var(--text);
+}
+
+#notice .notice-text {
+  flex: 1;
+}
+
+#notice[hidden] {
+  display: none;
+}
+
+#notice[data-severity="error"] {
+  border-left-color: var(--error);
+}
+
+#notice .notice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#notice .notice-close {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--p-ctl-radius);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  line-height: 18px;
+}
+
+#notice .notice-close:hover {
+  background: var(--p-tb-hover-bg);
+  color: var(--text);
+}
+
+/* No connection to the designer server: over the whole page, which does nothing without one. */
+#connection-lost {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--text);
+}
+
+#connection-lost[hidden] {
+  display: none;
+}
+
+#connection-lost:focus {
+  outline: none;
+}
+
+#connection-lost button:disabled {
+  opacity: 0.6;
+}
+
+#connection-lost .connection-card {
+  max-width: 520px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--p-ctl-radius) + 2px);
+  background: var(--bar);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+}
+
+#connection-lost h1 {
+  margin: 0 0 8px;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+#connection-lost .detail {
+  margin: 0 0 8px;
+  color: var(--error);
+  overflow-wrap: anywhere;
+}
+
+#connection-lost .help {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+#connection-lost button {
+  padding: 5px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--p-ctl-radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+}
+
+#connection-lost button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---- The panels: the toolbox, the Document Outline and the property grid ----
+   Their colors are the tokens below (--p-*). Alone in a browser they follow the page's own theme; in an IDE the host's
+   colors are set on the root by hosttheme.ts, by the host's own names, and data-host-style keys the host's sizes and
+   shapes further down, so the panels read as the IDE's own tool windows. */
+:root {
+  --p-bg: var(--bar);
+  --p-text: var(--text);
+  --p-muted: var(--muted);
+  --p-disabled: var(--muted);
+  --p-border: var(--border);
+  --p-hover-bg: var(--hover);
+  --p-hover-text: var(--p-text);
+  --p-sel-bg: var(--accent);
+  --p-sel-text: var(--accent-text);
+  --p-sel-inactive-bg: color-mix(in srgb, var(--p-text) 16%, transparent);
+  --p-sel-inactive-text: var(--p-text);
+  --p-focus: transparent;
+  --p-hover-border: transparent;
+  --p-sel-border: transparent;
+  --p-accent: var(--accent);
+  --p-slider-thumb: var(--accent);
+  --p-slider-thumb-border: transparent;
+  --p-slider-track: var(--p-input-border);
+  --p-drop: var(--accent);
+  --p-glyph: var(--muted);
+  --p-glyph-hover: var(--p-text);
+  --p-input-bg: var(--bg);
+  --p-input-text: var(--p-text);
+  --p-input-border: var(--border);
+  --p-input-placeholder: var(--muted);
+  --p-input-focus-bg: var(--p-input-bg);
+  --p-input-focus-border: var(--accent);
+  --p-bar-bg: var(--bar);
+  --p-tb-text: var(--p-text);
+  --p-tb-hover-bg: var(--hover);
+  --p-tb-checked-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+  --p-tb-checked-border: var(--accent);
+  --p-separator: var(--border);
+  --p-grid-line: var(--border);
+  --p-cat-bg: var(--bg);
+  --p-cat-text: var(--p-text);
+  --p-combo-bg: var(--surface);
+  --p-combo-text: var(--p-text);
+  --p-combo-border: var(--border);
+  --p-combo-glyph: var(--p-text);
+  --p-sb-thumb: color-mix(in srgb, var(--muted) 55%, transparent);
+  --p-sb-thumb-hover: color-mix(in srgb, var(--muted) 85%, transparent);
+  --p-sb-thumb-active: var(--muted);
+  --p-sb-track: transparent;
+  --p-menu-bg: var(--surface);
+  --p-menu-text: var(--text);
+  --p-menu-border: var(--border);
+  --p-menu-hover-bg: var(--accent);
+  --p-menu-hover-text: var(--accent-text);
+  --p-tip-bg: var(--surface);
+  --p-tip-text: var(--text);
+  --p-tip-border: var(--border);
+  --p-link: var(--accent);
+
+  /* Sizes and shapes: the base; an IDE's further down. */
+  --p-font-size: 13px;
+  --p-row: 22px;
+  --p-grid-row: 24px;
+  --p-indent: 14px;
+  --p-radius: 0px;
+  --p-inset: 0px;
+  --p-ctl-radius: 2px;
+  --p-tb-size: 24px;
+  --p-changed-weight: 600;
+  --p-sb-size: 12px;
+  --p-sb-pad: 3px;
+  --p-sb-pad-hover: 2px;
+  --p-sb-radius: 6px;
+}
+
+/* Visual Studio 2026 (the Shell colors): Segoe UI 9pt, 24px rows, rounded rows and fields, thin scroll bars. */
+:root[data-host-style="vs"] {
+  --p-font: "Segoe UI", system-ui, sans-serif;
+  --p-font-size: 12px;
+  --p-row: 24px;
+  --p-grid-row: 22px;
+  --p-indent: 12px;
+  --p-radius: 4px;
+  --p-inset: 4px;
+  --p-ctl-radius: 4px;
+  --p-tb-size: 24px;
+  --p-changed-weight: 700;
+  --p-sb-size: 12px;
+  --p-sb-pad: 5px;
+  --p-sb-pad-hover: 3px;
+  --p-sb-radius: 6px;
+}
+
+/* Visual Studio 2022 (no Shell colors): square rows of 20px, the scroll bars of its themes. */
+:root[data-host-style="vs"][data-host-variant="classic"] {
+  --p-row: 20px;
+  --p-grid-row: 20px;
+  --p-indent: 16px;
+  --p-radius: 0px;
+  --p-inset: 0px;
+  --p-ctl-radius: 0px;
+  --p-tb-size: 22px;
+  --p-sb-size: 14px;
+  --p-sb-pad: 3px;
+  --p-sb-pad-hover: 3px;
+  --p-sb-radius: 0px;
+}
+
+/* VS Code: the workbench's font, 22px rows across the view, an outline on the focused selection, flat scroll bars. */
+:root[data-host-style="vscode"] {
+  --p-font: "Segoe WPC", "Segoe UI", system-ui, sans-serif;
+  --p-font-size: 13px;
+  --p-row: 22px;
+  --p-grid-row: 22px;
+  --p-indent: 8px;
+  --p-radius: 0px;
+  --p-inset: 0px;
+  --p-ctl-radius: 2px;
+  --p-tb-size: 22px;
+  --p-changed-weight: 600;
+  --p-sb-size: 10px;
+  --p-sb-pad: 0px;
+  --p-sb-pad-hover: 0px;
+  --p-sb-radius: 0px;
+}
+
+/* Rider (the New UI): Inter 13px, 24px rows, rounded selection set in from the edges, thin rounded scroll bars. */
+:root[data-host-style="rider"] {
+  --p-font: "Inter", "Segoe UI", system-ui, sans-serif;
+  --p-font-size: 13px;
+  --p-row: 24px;
+  --p-grid-row: 24px;
+  --p-indent: 16px;
+  --p-radius: 4px;
+  --p-inset: 8px;
+  --p-ctl-radius: 4px;
+  --p-tb-size: 24px;
+  --p-changed-weight: 600;
+  --p-sb-size: 10px;
+  --p-sb-pad: 2px;
+  --p-sb-pad-hover: 2px;
+  --p-sb-radius: 5px;
+}
+
+/* In an IDE the whole page is in the IDE's font (the host's, when it sent one). */
+:root[data-host-style] body {
+  font-family: var(--p-font-family, var(--p-font));
+  font-size: var(--p-font-size);
+}
+
+#toolbox,
+#outline,
+#properties {
+  background: var(--p-bg);
+  color: var(--p-text);
+  font-size: var(--p-font-size);
+}
+
+/* Scroll bars of the panels and of the lists they open. */
+#toolbox::-webkit-scrollbar,
+.outline-tree::-webkit-scrollbar,
+.properties-list::-webkit-scrollbar,
+.properties-description::-webkit-scrollbar,
+.select-popup::-webkit-scrollbar {
+  width: var(--p-sb-size);
+  height: var(--p-sb-size);
+}
+
+#toolbox::-webkit-scrollbar-track,
+.outline-tree::-webkit-scrollbar-track,
+.properties-list::-webkit-scrollbar-track,
+.properties-description::-webkit-scrollbar-track,
+.select-popup::-webkit-scrollbar-track {
+  background: var(--p-sb-track);
+}
+
+#toolbox::-webkit-scrollbar-corner,
+.outline-tree::-webkit-scrollbar-corner,
+.properties-list::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+#toolbox::-webkit-scrollbar-thumb,
+.outline-tree::-webkit-scrollbar-thumb,
+.properties-list::-webkit-scrollbar-thumb,
+.properties-description::-webkit-scrollbar-thumb,
+.select-popup::-webkit-scrollbar-thumb {
+  border: var(--p-sb-pad) solid transparent;
+  border-radius: var(--p-sb-radius);
+  background: var(--p-sb-thumb);
+  background-clip: content-box;
+}
+
+#toolbox::-webkit-scrollbar-thumb:hover,
+.outline-tree::-webkit-scrollbar-thumb:hover,
+.properties-list::-webkit-scrollbar-thumb:hover,
+.properties-description::-webkit-scrollbar-thumb:hover,
+.select-popup::-webkit-scrollbar-thumb:hover {
+  border-width: var(--p-sb-pad-hover);
+  background-color: var(--p-sb-thumb-hover);
+}
+
+#toolbox::-webkit-scrollbar-thumb:active,
+.outline-tree::-webkit-scrollbar-thumb:active,
+.properties-list::-webkit-scrollbar-thumb:active,
+.properties-description::-webkit-scrollbar-thumb:active,
+.select-popup::-webkit-scrollbar-thumb:active {
+  border-width: var(--p-sb-pad-hover);
+  background-color: var(--p-sb-thumb-active);
+}
+
+/* The glyph that folds a category, a node or a property with members: a chevron, turned down when open. */
+.twisty {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--p-glyph);
+}
+
+.twisty svg.icon {
+  margin: 0;
+  transition: transform 0.08s;
+}
+
+.twisty[data-open="true"] svg.icon,
+[aria-expanded="true"] > .twisty:not([data-open]) svg.icon {
+  transform: rotate(90deg);
+}
+
+.twisty:hover {
+  color: var(--p-glyph-hover);
+}
+
+/* The panels' toolbars: flat buttons of the host's size; a pressed one is the host's checked button. */
+.toolbox-bar,
+.outline-bar,
+.properties-bar {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+  padding: 3px 4px;
+  background: var(--p-bar-bg);
+  border-bottom: 1px solid var(--p-separator);
+}
+
+.toolbox-bar .icon-button,
+.outline-bar .icon-button,
+.properties-bar .icon-button {
+  display: inline-flex;
+  flex: none;
+  width: var(--p-tb-size);
+  min-width: var(--p-tb-size);
+  height: var(--p-tb-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--p-ctl-radius);
+  background: transparent;
+  color: var(--p-tb-text);
+  cursor: default;
+}
+
+.toolbox-bar .icon-button:hover:not(:disabled),
+.outline-bar .icon-button:hover:not(:disabled),
+.properties-bar .icon-button:hover:not(:disabled) {
+  background: var(--p-tb-hover-bg);
+}
+
+.toolbox-bar .icon-button[aria-pressed="true"],
+.outline-bar .icon-button[aria-pressed="true"],
+.properties-bar .icon-button[aria-pressed="true"] {
+  background: var(--p-tb-checked-bg);
+  border-color: var(--p-tb-checked-border);
+}
+
+.toolbox-bar .icon-button:disabled,
+.outline-bar .icon-button:disabled,
+.properties-bar .icon-button:disabled {
+  color: var(--p-disabled);
+  opacity: 0.6;
+}
+
+.toolbox-bar .icon-button:focus-visible,
+.outline-bar .icon-button:focus-visible,
+.properties-bar .icon-button:focus-visible,
+#toolbox h2:focus-visible,
+.properties-category:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: -1px;
+}
+
+.properties-bar .separator {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--p-separator);
+}
+
+.properties-bar .spacer {
+  flex: 1;
+}
+
+/* ---- The toolbox ---- */
+#toolbox {
+  width: 180px;
+  flex: none;
+  overflow: auto;
+  padding: 0 0 4px;
+  border-right: 1px solid var(--p-border);
+  /* Its bar is laid out by its width (the search field in a narrow one). */
+  container: toolbox / inline-size;
+}
+
+#toolbox[hidden] {
+  display: none;
+}
+
+/* The search box and the view buttons stay in view while the items scroll. */
+.toolbox-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.toolbox-filter {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 40px;
+  height: 24px;
+  margin: 0 2px 0 0;
+  padding: 0 6px;
+  border: 1px solid var(--p-input-border);
+  border-radius: var(--p-ctl-radius);
+  outline: none;
+  background: var(--p-input-bg);
+  color: var(--p-input-text);
+  font: inherit;
+}
+
+.toolbox-filter::placeholder {
+  color: var(--p-input-placeholder);
+  opacity: 1;
+}
+
+.toolbox-filter:focus {
+  border-color: var(--p-input-focus-border);
+  background: var(--p-input-focus-bg);
+}
+
+#toolbox h2 {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: var(--p-row);
+  margin: 2px var(--p-inset) 0;
+  padding: 0 4px 0 2px;
+  border-radius: var(--p-radius);
+  color: var(--p-cat-text);
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+#toolbox h2:hover {
+  background: var(--p-hover-bg);
+}
+
+#toolbox button[data-item] {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 2 * var(--p-inset));
+  height: var(--p-row);
+  margin: 0 var(--p-inset);
+  padding: 0 8px 0 calc(8px + var(--p-indent));
+  border: 1px solid transparent;
+  border-radius: var(--p-radius);
+  background: none;
+  color: var(--p-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+}
+
+#toolbox button[data-item] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#toolbox button[data-item]:hover:not(:disabled) {
+  background: var(--p-hover-bg);
+  color: var(--p-hover-text);
+  outline: 1px dashed var(--p-hover-border);
+  outline-offset: -1px;
+}
+
+/* The chosen item (the tool a click on the form places) is the list's selection, under the pointer too. */
+#toolbox button[data-item][aria-pressed="true"],
+#toolbox button[data-item][aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--p-sel-bg);
+  color: var(--p-sel-text);
+  border-color: var(--p-focus);
+  outline: 1px solid var(--p-sel-border);
+  outline-offset: -1px;
+}
+
+#toolbox button[data-item]:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: -1px;
+}
+
+#toolbox button[data-item]:disabled {
+  color: var(--p-disabled);
+}
+
+/* A folded category shows its header alone; a filter shows its matches all the same. */
+#toolbox:not([data-filtered]) section[data-folded] button[data-item] {
+  display: none;
+}
+
+#toolbox[data-filtered] h2 .twisty svg.icon {
+  transform: rotate(90deg);
+}
+
+#toolbox button[data-item][hidden],
+#toolbox section[hidden] {
+  display: none;
+}
+
+#toolbox[data-refreshing] .toolbox-bar [data-action="refresh"] svg {
+  animation: toolbox-spin 1s linear infinite;
+}
+
+@keyframes toolbox-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Icons only: the items as a grid of icons, their names in the tooltips. */
+#toolbox[data-view="icons"] section {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+
+#toolbox[data-view="icons"] h2 {
+  flex-basis: 100%;
+  margin-right: 0;
+  margin-left: 0;
+}
+
+#toolbox[data-view="icons"] button[data-item] {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+}
+
+#toolbox[data-view="icons"] button[data-item] span {
+  display: none;
+}
+
+#toolbox[data-view="icons"] button[data-item] svg.icon,
+#toolbox[data-view="icons"] button[data-item] img.icon {
+  margin: 0;
+}
+
+/* A control's own toolbox image: 16 x 16 pixels, kept sharp when the page is zoomed. */
+img.icon-image {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* ---- The Document Outline ---- */
+#outline {
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  flex: none;
+  min-height: 0;
+  border-right: 1px solid var(--p-border);
+}
+
+.outline-tree {
+  flex: 1;
+  overflow: auto;
+  padding: 2px 0;
+  outline: none;
+}
+
+.outline-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--p-row);
+  margin: 0 var(--p-inset);
+  padding: 0 8px 0 calc(4px + var(--depth, 0) * var(--p-indent));
+  border-radius: var(--p-radius);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.outline-node:hover {
+  background: var(--p-hover-bg);
+  color: var(--p-hover-text);
+  outline: 1px dashed var(--p-hover-border);
+  outline-offset: -1px;
+}
+
+/* The selection: the host's inactive selection, its active one while the tree has the focus (it is entered with the
+   keyboard: a click on a node leaves the focus with the design). */
+.outline-node[aria-selected="true"] {
+  background: var(--p-sel-inactive-bg);
+  color: var(--p-sel-inactive-text);
+  outline: 1px solid var(--p-sel-border);
+  outline-offset: -1px;
+}
+
+.outline-tree:focus-within .outline-node[aria-selected="true"] {
+  background: var(--p-sel-bg);
+  color: var(--p-sel-text);
+  outline: 1px solid var(--p-focus);
+  outline-offset: -1px;
+}
+
+.outline-tree:focus-within .outline-node[aria-selected="true"] .outline-type,
+.outline-tree:focus-within .outline-node[aria-selected="true"] .twisty {
+  color: inherit;
+}
+
+.outline-tree:focus-within .outline-node[aria-selected="true"] .outline-type {
+  opacity: 0.8;
+}
+
+/* The row the keyboard is on (Up, Down, Left, Right, Home, End move it; Enter selects it): framed, in every look. */
+.outline-tree:focus .outline-node[data-active] {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: -1px;
+}
+
+.outline-node[data-drop="before"] {
+  box-shadow: inset 0 2px 0 var(--p-drop);
+}
+
+.outline-node[data-drop="after"] {
+  box-shadow: inset 0 -2px 0 var(--p-drop);
+}
+
+.outline-node[data-drop="into"] {
+  outline: 2px solid var(--p-drop);
+  outline-offset: -2px;
+}
+
+.outline-toggle {
+  margin-right: 2px;
+}
+
+/* In a narrow panel the type gives way before the name does. */
+.outline-name {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.outline-type {
+  flex: 0 1000 auto;
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--p-muted);
+}
+
+.outline-tray {
+  display: flex;
+  align-items: center;
+  height: var(--p-row);
+  margin-top: 2px;
+  padding: 0 8px;
+  color: var(--p-cat-text);
+  font-weight: 600;
+}
+
+/* ---- The property grid ---- */
+#properties {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  flex: none;
+  min-height: 0;
+  border-left: 1px solid var(--p-border);
+}
+
+.properties-description[hidden] {
+  display: none;
+}
+
+.properties-list {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  outline: none;
+}
+
+/* The component combo above the grid's toolbar. */
+.properties-component {
+  flex: none;
+  height: 24px;
+  margin: 4px;
+  min-width: 0;
+  padding: 0 4px;
+  border: 1px solid var(--p-combo-border);
+  border-radius: var(--p-ctl-radius);
+  outline: none;
+  background: var(--p-combo-bg);
+  color: var(--p-combo-text);
+  font: inherit;
+}
+
+.properties-component:focus-visible {
+  border-color: var(--p-input-focus-border);
+}
+
+/* The search box under the toolbar, in the combo's look. */
+.properties-search {
+  flex: none;
+  height: 24px;
+  margin: 0 4px 4px;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid var(--p-combo-border);
+  border-radius: var(--p-ctl-radius);
+  outline: none;
+  background: var(--p-combo-bg);
+  color: var(--p-combo-text);
+  font: inherit;
+}
+
+.properties-search:focus-visible {
+  border-color: var(--p-input-focus-border);
+}
+
+/* The split between names and values: dragged to resize the names. */
+.properties-column-splitter {
+  position: fixed;
+  width: 5px;
+  cursor: col-resize;
+  z-index: 1;
+}
+
+.properties-column-splitter:hover {
+  background: color-mix(in srgb, var(--p-accent) 40%, transparent);
+}
+
+/* The value as its editor paints it (a color's swatch, an image's thumbnail). */
+.property-paint {
+  flex: none;
+  width: 20px;
+  height: 12px;
+  margin: 0 4px;
+  outline: 1px solid var(--p-text);
+  image-rendering: pixelated;
+}
+
+/* Drop-down lists: the open list in the theme's colors (an IDE's browser draws it white otherwise). */
+select option,
+select optgroup {
+  background-color: var(--p-menu-bg);
+  color: var(--p-menu-text);
+}
+
+.properties-category {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: var(--p-grid-row);
+  padding: 0 4px 0 2px;
+  border-bottom: 1px solid var(--p-grid-line);
+  background: var(--p-cat-bg);
+  color: var(--p-cat-text);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+/* A row is the host's grid row; the value column starts at the same x in every row. */
+.property {
+  display: grid;
+  grid-template-columns: var(--name-width, 45%) 1fr;
+  min-height: var(--p-grid-row);
+  border-bottom: 1px solid var(--p-grid-line);
+}
+
+/* Names start after the gutter of the folding glyphs; a member is set in a level more. */
+.property-name {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding-left: calc(20px + var(--depth, 0) * 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-right: 1px solid var(--p-grid-line);
+}
+
+.property-name:has(> .property-expand) {
+  padding-left: calc(2px + var(--depth, 0) * 12px);
+}
+
+/* The selected property: its name is the host's selection (active while the grid has the focus). */
+.property.selected .property-name {
+  background: var(--p-sel-inactive-bg);
+  color: var(--p-sel-inactive-text);
+}
+
+.properties-list:focus-within .property.selected .property-name {
+  background: var(--p-sel-bg);
+  color: var(--p-sel-text);
+}
+
+.properties-list:focus-within .property.selected .property-name .twisty,
+.properties-list:focus-within .property.selected .property-flags {
+  color: inherit;
+}
+
+.property.changed .property-value input,
+.property.changed .property-value select,
+.property.changed .property-value {
+  font-weight: var(--p-changed-weight);
+}
+
+.property-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The icons after a property's name: localizable, data bound, changed (double-click resets). */
+.property-flags {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+  margin-left: auto;
+  padding: 0 3px 0 4px;
+  color: var(--p-muted);
+}
+
+.property-flag {
+  display: inline-flex;
+}
+
+.property-flag svg.icon {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+
+.property-flag[data-flag="reset"] {
+  cursor: pointer;
+}
+
+.property-flag[data-flag="reset"]:hover {
+  color: var(--p-accent);
+}
+
+/* The property's context menu: Reset, Description. */
+.property-menu {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 3px 0;
+  background: var(--p-menu-bg);
+  color: var(--p-menu-text);
+  border: 1px solid var(--p-menu-border);
+  border-radius: var(--p-ctl-radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  font-size: var(--p-font-size);
+}
+
+.property-menu button {
+  padding: 3px 12px 3px 24px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.property-menu button:hover:not(:disabled) {
+  background: var(--p-menu-hover-bg);
+  color: var(--p-menu-hover-text);
+}
+
+.property-menu button:disabled {
+  color: var(--p-disabled);
+}
+
+.property-menu button[aria-checked="true"]::before {
+  content: "✓";
+  position: absolute;
+  margin-left: -16px;
+}
+
+.property-menu .separator {
+  width: 100%;
+  margin: 3px 0;
+  border: 0;
+  border-top: 1px solid var(--p-separator);
+}
+
+.property-expand {
+  margin-right: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: default;
+}
+
+.property-value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: center;
+  min-width: 0;
+  padding-left: 4px;
+}
+
+/* A select's text is inset by about 4px by the browser: text and text boxes take the same inset, so values line up. */
+.property-value > span {
+  padding-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.property-value input:not([type]),
+.property-value select {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--p-grid-row) - 2px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--p-text);
+  font: inherit;
+}
+
+.property-value input:not([type]) {
+  padding-left: 4px;
+}
+
+/* A list's arrow is the panels' chevron (the browser's own is heavier than an IDE's), grey in every theme. */
+.property-value select,
+.properties-component {
+  appearance: none;
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23909090' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 12px 12px;
+}
+
+/* The value being edited: the host's field. */
+.property-value input:not([type]):focus {
+  background: var(--p-input-focus-bg);
+  box-shadow: inset 0 0 0 1px var(--p-input-focus-border);
+}
+
+.property-value input[type="checkbox"] {
+  accent-color: var(--p-accent);
+}
+
+/* Where the keyboard is in the grid: a list, a check box, a button, a category, a command. */
+.property-value select:focus-visible,
+.property-value input[type="checkbox"]:focus-visible,
+.property-editor:focus-visible,
+.property-expand:focus-visible,
+.properties-verb:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: -1px;
+}
+
+.property-value input[type="checkbox"]:focus-visible {
+  outline-offset: 1px;
+}
+
+.property-value.read-only,
+.property-value input:disabled,
+.property-value select:disabled {
+  color: var(--p-disabled);
+}
+
+/* The button of a value's editor: a drop-down's chevron, a dialog's dots. */
+.property-editor {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: calc(var(--p-grid-row) - 4px);
+  margin: 0 1px 0 auto;
+  padding: 0;
+  border: 1px solid var(--p-combo-border);
+  border-radius: var(--p-ctl-radius);
+  background: var(--p-combo-bg);
+  color: var(--p-combo-glyph);
+  font: inherit;
+  cursor: default;
+}
+
+.property-editor svg.icon {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+
+.property-editor:hover:not(:disabled) {
+  background: var(--p-tb-hover-bg);
+  color: var(--p-text);
+}
+
+.property-editor:disabled {
+  color: var(--p-disabled);
+}
+
+/* A value's button shows on the selected row only, as in Visual Studio's Properties window (and on the one the
+   keyboard is on). It keeps its place, so the values do not move as the selection does. */
+.property:not(.selected) .property-editor:not(:focus-visible) {
+  opacity: 0;
+}
+
+/* The split above the description pane: dragged, it sets the pane's height. */
+.properties-pane-splitter {
+  flex: none;
+  height: 5px;
+  margin: -2px 0 -3px;
+  position: relative;
+  z-index: 1;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.properties-pane-splitter[hidden] {
+  display: none;
+}
+
+.properties-description {
+  flex: none;
+  min-height: 56px;
+  max-height: 40%;
+  overflow: auto;
+  padding: 6px 8px;
+  border-top: 1px solid var(--p-separator);
+  line-height: 1.35;
+}
+
+.properties-description strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+/* ---- What only one host has ---- */
+
+/* Visual Studio 2026: the selected row has the accent's bar at its left edge, and no focus frame; fields have the
+   accent under them while they are edited; the search box has its glass. */
+:root[data-host-variant="fluent"] .outline-node[aria-selected="true"]::before,
+:root[data-host-variant="fluent"] .property.selected .property-name::before,
+:root[data-host-variant="fluent"] #toolbox button[data-item][aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--p-accent);
+}
+
+:root[data-host-variant="fluent"] #toolbox button[data-item] {
+  position: relative;
+}
+
+:root[data-host-variant="fluent"] .outline-tree:focus-within .outline-node[aria-selected="true"]:not([data-active]) {
+  outline: none;
+}
+
+/* The selection of the panel with the focus is the fill laid on twice: stronger than the one without the focus, which
+   is stronger than the row under the pointer (--p-hover-bg, the step below). */
+:root[data-host-variant="fluent"] .outline-tree:focus-within .outline-node[aria-selected="true"],
+:root[data-host-variant="fluent"] .properties-list:focus-within .property.selected .property-name {
+  background: linear-gradient(var(--p-sel-bg), var(--p-sel-bg)), var(--p-sel-bg);
+}
+
+/* The row the keyboard is on: Fluent's focus frame. */
+:root[data-host-variant="fluent"] .outline-tree:focus .outline-node[data-active] {
+  outline: 2px solid var(--p-focus);
+  outline-offset: -2px;
+}
+
+:root[data-host-variant="fluent"] #toolbox button[data-item][aria-pressed="true"] {
+  border-color: transparent;
+}
+
+:root[data-host-variant="fluent"] .toolbox-filter:focus,
+:root[data-host-variant="fluent"] .properties-component:focus-visible {
+  border-color: var(--p-input-border);
+  border-bottom-color: var(--p-input-focus-border);
+  box-shadow: inset 0 -1px 0 var(--p-input-focus-border);
+}
+
+:root[data-host-style="vs"] .toolbox-filter {
+  padding-right: 24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='4.2' fill='none' stroke='%23909090' stroke-width='1.2'/%3E%3Cpath d='M10.2 10.2l3.5 3.5' stroke='%23909090' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  background-size: 14px 14px;
+}
+
+:root[data-host-style="vs"] .toolbox-filter::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* VS Code: a view's toolbar has no rule under it; the search box is the workbench's input (26px). */
+:root[data-host-style="vscode"] .toolbox-bar,
+:root[data-host-style="vscode"] .outline-bar,
+:root[data-host-style="vscode"] .properties-bar {
+  border-bottom-color: transparent;
+}
+
+:root[data-host-style="vscode"] .toolbox-filter {
+  height: 26px;
+}
+
+:root[data-host-style="vscode"] .toolbox-bar .icon-button,
+:root[data-host-style="vscode"] .outline-bar .icon-button,
+:root[data-host-style="vscode"] .properties-bar .icon-button {
+  border-radius: 5px;
+}
+
+:root[data-host-style="vscode"] .toolbox-filter:focus,
+:root[data-host-style="vscode"] .properties-component:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: -1px;
+}
+
+/* Rider: the search field has its glass at the left; toolbar buttons are the New UI's rounded squares. */
+:root[data-host-style="rider"] .toolbox-bar {
+  gap: 1px;
+}
+
+/* The glass takes little room: "Search toolbox" shows whole in the toolbox's default width (180px). */
+:root[data-host-style="rider"] .toolbox-filter {
+  height: 26px;
+  margin-right: 0;
+  padding: 0 2px 0 21px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='4.2' fill='none' stroke='%23868a91' stroke-width='1.2'/%3E%3Cpath d='M10.2 10.2l3.5 3.5' stroke='%23868a91' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 5px center;
+  background-size: 12px 12px;
+}
+
+/* In a narrow toolbox (its default width) the glass gives its room to the text: "Search toolbox" is not cut. */
+@container toolbox (max-width: 210px) {
+  :root[data-host-style="rider"] .toolbox-filter {
+    padding-left: 6px;
+    background-image: none;
+  }
+}
+
+:root[data-host-style="rider"] .toolbox-bar .icon-button,
+:root[data-host-style="rider"] .outline-bar .icon-button,
+:root[data-host-style="rider"] .properties-bar .icon-button {
+  border-radius: 6px;
+}
+
+#outline[hidden],
+#properties[hidden],
+body[data-view]:not([data-view="toolbox"]) #toolbox,
+body[data-view] #design,
+body[data-view] #code-view {
+  display: none;
+}
+
+body[data-view="properties"] #outline,
+body[data-view="outline"] #properties,
+body[data-view="toolbox"] #properties,
+body[data-view="toolbox"] #outline {
+  display: none;
+}
+
+body[data-view="toolbox"] #toolbox {
+  flex: 1;
+  width: auto;
+  border: 0;
+}
+
+body[data-view] #properties,
+body[data-view] #outline {
+  flex: 1;
+  width: auto;
+  border: 0;
+}
+
+#surface {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+}
+
+/* The design area's scroll bars, over its right and bottom edges (the frame is not resized for them). */
+#surface .scrollbar {
+  position: absolute;
+  z-index: 4;
+  background: color-mix(in srgb, var(--surface) 70%, var(--border));
+}
+
+#surface .scrollbar[data-axis="x"] {
+  left: 0;
+  right: var(--scrollbar);
+  bottom: 0;
+  height: var(--scrollbar);
+}
+
+#surface .scrollbar[data-axis="y"] {
+  top: 0;
+  right: 0;
+  bottom: var(--scrollbar);
+  width: var(--scrollbar);
+}
+
+#surface .scrollbar[data-axis="x"][data-alone] {
+  right: 0;
+}
+
+#surface .scrollbar[data-axis="y"][data-alone] {
+  bottom: 0;
+}
+
+#surface .scrollbar .thumb {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.55;
+  cursor: default;
+}
+
+#surface .scrollbar .thumb:hover,
+#surface .scrollbar[data-dragging] .thumb {
+  opacity: 0.85;
+}
+
+#surface .scrollbar[data-axis="x"] .thumb {
+  top: 2px;
+  bottom: 2px;
+}
+
+#surface .scrollbar[data-axis="y"] .thumb {
+  left: 2px;
+  right: 2px;
+}
+
+#smart-tag {
+  position: absolute;
+  z-index: 5;
+  min-width: 180px;
+  padding: 8px 10px;
+  background: var(--bar);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+#smart-tag[hidden],
+#editor-popup[hidden] {
+  display: none;
+}
+
+#smart-tag .smart-editor {
+  padding: 0 6px;
+  font: inherit;
+}
+
+/* An editor's popup has no frame of the page's. A drop-down editor: a line around it and a shadow, as a
+   drop-down of a property grid. A dialog editor: nothing, the form draws its own caption, buttons and border; the
+   shadow follows its shape (its corners are transparent). */
+#editor-popup {
+  position: fixed;
+  z-index: 6;
+  line-height: 0;
+  /* The line is the IDE's own for a popup, as the grid's lists and menus have it. */
+  border: 1px solid var(--p-menu-border);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+#editor-popup[data-shape="dialog"] {
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 12px rgb(0 0 0 / 0.3));
+}
+
+#surface #editor-popup canvas {
+  position: static;
+  inset: auto;
+  outline: none;
+}
+
+#smart-tag .smart-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+#smart-tag .smart-header {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+#smart-tag .smart-method button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+#smart-tag label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+#smart-tag .smart-error {
+  max-width: 260px;
+  margin-top: 4px;
+  color: var(--error);
+}
+
+#surface canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The surface takes the focus: a ring only when the keyboard brought it there. */
+#surface #overlay:focus {
+  outline: none;
+}
+
+#surface #overlay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Read by a screen reader, not shown (the surface's selection). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The input that waits for the first character typed on a selected component (textentry.ts): it has the focus and
+   shows nothing; what is typed into it makes it the entry above. */
+#surface .text-entry-armed {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A popup surface (popups.ts): a window the design shows over the form (an open menu), on a canvas of its own that
+   the page places and sizes at the view's zoom. The overlay above it takes the pointer. */
+#surface canvas.popup-surface {
+  inset: auto;
+  pointer-events: none;
+}
+
+/* A popup surface of the open editor (propertyeditor.ts): what a control of a streamed dialog opens over it (the list of
+   a combo box), on a canvas in the editor's popup, placed from the editor's canvas; it may reach beyond the dialog.
+   Unlike the design's popups it takes the pointer: its presses are the editor's. */
+#editor-popup canvas.popup-surface,
+#surface #editor-popup canvas.popup-surface {
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+/* A tooltip of a streamed dialog's control: drawn like the other popups of the editor, above them, and it
+   takes no pointer: a press on it is a press on what is under it. */
+#editor-popup canvas.popup-surface.tip,
+#surface #editor-popup canvas.popup-surface.tip {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* The text entry of a text adorner (textentry.ts): an input over the design, placed and sized by the page at the
+   view's zoom; above the canvases, below the scroll bars and the smart tag. */
+#surface .text-entry {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 3px;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  outline: none;
+  background: var(--bar);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: normal;
+}
+
+/* Toolbar selectors keep a compact width (the form theme's longest names would push the selection status out). */
+#zoom-select {
+  max-width: 5.6em;
+}
+
+#form-theme-select {
+  max-width: 8em;
+}
+
+/* Icons: the text color with the accent, aligned with the label. */
+svg.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+/* View Code, standalone: the designer file, read only, beside the surface. */
+#code-view {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  bottom: 32px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 60vw);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+
+#code-view[hidden] {
+  display: none;
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.code-bar button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+}
+
+#code-text {
+  flex: 1;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre;
+}
+
+/* What went wrong loading a form: the error page over the design area, and the problems bar over the surface. */
+#design {
+  position: relative;
+}
+
+#load-error {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--text);
+}
+
+#load-error[hidden] {
+  display: none;
+}
+
+/*
+ * The error page: one column over the whole design area. What failed and what to do first, then each error in
+ * a card of its own (its places, the code around it, help), the warnings folded, and Ignore and Continue last, apart,
+ * with what it costs. The same page as WPF NT's designer.
+ */
+.error-page {
+  line-height: 1.5;
+}
+
+.error-page-column {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 40px 32px 48px;
+}
+
+.error-page-header {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.error-page-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--error) 14%, transparent);
+  color: var(--error);
+}
+
+.error-page-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.error-page-titles {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.error-page h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.error-page-lead,
+.error-page-reason {
+  margin: 0;
+}
+
+.error-page-reason {
+  color: var(--muted);
+}
+
+.error-page .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-left: 60px;
+}
+
+.error-page button {
+  font: inherit;
+}
+
+.error-page .actions button,
+.error-page-continue button {
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bar);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.error-page .actions button:hover:not(:disabled),
+.error-page-continue button:hover {
+  background: var(--hover);
+}
+
+.error-page .actions button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.error-page .actions button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+
+.error-page .actions button.link {
+  padding: 5px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.error-page .actions button.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.error-page .actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.error-page-why {
+  margin: 0 0 0 60px;
+  max-width: 72ch;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--bar);
+  color: var(--muted);
+}
+
+.error-page-why[hidden] {
+  display: none;
+}
+
+.error-page-count {
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.error-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error-item {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bar);
+}
+
+.error-item-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.error-item-head .severity {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--error);
+}
+
+.error-item .message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.error-item .code,
+.error-page .problem-list .code {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--muted);
+  font: 11px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+.error-instances {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 26px;
+  list-style: none;
+}
+
+.error-instances .place {
+  font: 12px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+.error-instances button.place {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.error-instances button.place:hover {
+  text-decoration: underline;
+}
+
+.error-instances .line-column {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error-excerpt {
+  margin: 6px 0 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font: 12px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre;
+}
+
+.error-excerpt[hidden] {
+  display: none;
+}
+
+.error-excerpt .excerpt-line {
+  display: block;
+  padding: 0 12px 0 0;
+}
+
+.error-excerpt .ln {
+  display: inline-block;
+  margin-right: 12px;
+  padding: 0 8px 0 12px;
+  color: var(--muted);
+  opacity: 0.7;
+  user-select: none;
+}
+
+.error-excerpt .here {
+  background: color-mix(in srgb, var(--error) 11%, transparent);
+}
+
+.error-excerpt .here .ln {
+  box-shadow: inset 3px 0 var(--error);
+  color: var(--error);
+  opacity: 1;
+}
+
+.error-excerpt .mark {
+  text-decoration: wavy underline var(--error);
+  text-underline-offset: 3px;
+}
+
+.error-help {
+  margin: 0;
+  padding-left: 26px;
+  max-width: 78ch;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error-page-others summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.error-page-others .problem-list {
+  margin-top: 8px;
+  border-radius: 6px;
+}
+
+.error-page-continue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--warning) 50%, var(--border));
+  border-radius: 8px;
+  background: var(--warning-soft);
+}
+
+.error-page-continue-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--warning);
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.error-page-continue > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.error-page-continue h2 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.error-page-continue p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.error-page-continue button.risky {
+  border-color: color-mix(in srgb, var(--warning) 60%, var(--border));
+}
+
+.error-page button:focus-visible,
+.problem-list .place:focus-visible,
+#problems button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.problem-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  background: var(--bar);
+}
+
+.problem-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.problem-list li:first-child {
+  border-top: 0;
+}
+
+.problem-list .severity {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+.problem-list li[data-severity="error"] .severity,
+#problems[data-severity="error"] .head .severity {
+  color: var(--error);
+}
+
+.problem-list li[data-severity="warning"] .severity,
+#problems[data-severity="warning"] .head .severity {
+  color: var(--warning);
+}
+
+.problem-list li[data-severity="info"] .severity,
+#problems[data-severity="info"] .head .severity {
+  color: var(--accent);
+}
+
+.problem-list .message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.problem-list .place {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.problem-list button.place {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.problem-list .code {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#problems {
+  position: absolute;
+  z-index: 6;
+  top: 8px;
+  left: 8px;
+  right: calc(var(--scrollbar) + 8px);
+  max-height: 60%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warning);
+  background: var(--bar);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+}
+
+#problems[data-severity="error"] {
+  border-left-color: var(--error);
+}
+
+#problems[hidden] {
+  display: none;
+}
+
+#problems .head {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+}
+
+#problems .head .severity {
+  width: 16px;
+  height: 16px;
+}
+
+#problems .summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#problems .head button {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+#problems .head button:hover {
+  background: var(--hover);
+}
+
+#problems .head .close {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+#problems .problem-list {
+  border-width: 1px 0 0;
+}
+
+/* The error page stands in place of the designer: the side panels go too. */
+body[data-load-error] #toolbox,
+body[data-load-error] #properties,
+body[data-load-error] #outline,
+body[data-load-error] #problems {
+  display: none;
+}
+
+/* A problem's source, in the code view: line numbers, the problem's line marked. */
+#code-text .line {
+  display: block;
+}
+
+#code-text .ln {
+  display: inline-block;
+  margin-right: 12px;
+  color: var(--muted);
+  user-select: none;
+}
+
+#code-text .line.here {
+  background: color-mix(in srgb, var(--error) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--error);
+}
+
+/* The splitters beside the side panels (a drag resizes the panel; double-click restores its width). */
+.splitter {
+  flex: none;
+  width: 5px;
+  margin: 0 -2px;
+  position: relative;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter[hidden],
+body[data-view] .splitter {
+  display: none;
+}
+
+.splitter:hover,
+.splitter:focus-visible,
+.splitter[data-dragging] {
+  background: var(--accent);
+  outline: none;
+}
+
+/* A toolbox item dragged with the pointer: the copy cursor everywhere until it is released. */
+body[data-toolbox-drag],
+body[data-toolbox-drag] * {
+  cursor: copy !important;
+}
+
+/* An IDE's tool window (a panel alone, in an IDE) has no status bar. */
+/* A panel alone in the page has no design area: no toolbar for a notice to stand over. */
+body[data-view] #notice {
+  bottom: 12px;
+}
+
+/* While a form opens (its project builds first the first time). */
+/* The connection was lost and the page is coming back by itself: the design area waits, dimmed. */
+body[data-reconnecting] #surface {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* The toolbar's drop-down lists: the page's own, below or above their box, inside the page. */
+.select-popup {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 2px 0;
+  background: var(--p-menu-bg);
+  color: var(--p-menu-text);
+  border: 1px solid var(--p-menu-border);
+  border-radius: var(--p-ctl-radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font: inherit;
+  font-size: 12px;
+}
+.select-popup .select-item {
+  padding: 3px 12px 3px 8px;
+  white-space: nowrap;
+  cursor: default;
+}
+.select-popup .select-item[aria-selected="true"] {
+  font-weight: 600;
+}
+.select-popup .select-item.active {
+  background: var(--p-menu-hover-bg);
+  color: var(--p-menu-hover-text);
+}
+.select-popup .select-item[aria-disabled="true"] {
+  color: var(--p-disabled);
+}
+
+/* The page's own tooltips: the IDEs' browsers do not show native ones. */
+.tooltip {
+  position: fixed;
+  z-index: 10001;
+  max-width: 360px;
+  padding: 3px 7px;
+  background: var(--p-tip-bg);
+  color: var(--p-tip-text);
+  border: 1px solid var(--p-tip-border);
+  border-radius: var(--p-ctl-radius);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+/* The page's context menus. */
+.context-menu {
+  position: fixed;
+  z-index: 10000;
+  min-width: 200px;
+  padding: 3px 0;
+  background: var(--p-menu-bg);
+  color: var(--p-menu-text);
+  border: 1px solid var(--p-menu-border);
+  border-radius: var(--p-ctl-radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+}
+.context-menu .menu-item {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  width: 100%;
+  padding: 3px 12px 3px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.context-menu .menu-item:hover:not(:disabled),
+.context-menu .menu-item:focus-visible {
+  background: var(--p-menu-hover-bg);
+  color: var(--p-menu-hover-text);
+  outline: none;
+}
+.context-menu .menu-item:disabled {
+  color: var(--p-disabled);
+}
+.context-menu .menu-check {
+  text-align: center;
+}
+.context-menu .menu-shortcut {
+  padding-left: 24px;
+  color: inherit;
+  opacity: 0.75;
+}
+.context-menu .menu-separator {
+  height: 1px;
+  margin: 3px 6px;
+  background: var(--p-separator);
+}
+
+/* The filter box of a searchable list (the property grid's components). */
+.select-popup .select-search {
+  box-sizing: border-box;
+  width: calc(100% - 8px);
+  margin: 2px 4px 4px;
+  padding: 2px 4px;
+  font: inherit;
+  color: var(--p-input-text);
+  background: var(--p-input-bg);
+  border: 1px solid var(--p-input-border);
+  border-radius: var(--p-ctl-radius);
+  outline: none;
+}
+.select-popup .select-search:focus {
+  border-color: var(--p-input-focus-border);
+}
+.select-popup .select-item[hidden] {
+  display: none;
+}
+
+/* The selected component's verbs, between the grid and the description (Visual Studio's commands pane). */
+/* Hidden when the selection has no verbs, and by the context menu's Commands. */
+.properties-verbs[hidden] {
+  display: none;
+}
+
+.properties-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--p-separator);
+}
+.properties-verb {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* The inheritance badge in the outline and the tray, in the text's color. */
+.outline-inherited,
+.tray-inherited {
+  display: inline-flex;
+  align-items: center;
+  margin-inline: 4px;
+  color: var(--p-fg, currentColor);
+  opacity: 0.85;
+}
