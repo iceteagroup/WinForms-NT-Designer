@@ -617,10 +617,14 @@ public sealed class ProjectHost : IDisposable
         }
     }
 
-    /// <summary>The winforms-nt package version in the project's deps.json, if any.</summary>
+    /// <summary>
+    ///  The winforms-nt package version in the project's deps.json, if any; for a .NET Framework build (no deps.json),
+    ///  in its project.assets.json, which lists the libraries the same way ("WinFormsNT/version").
+    /// </summary>
     private static string? UserWinFormsNTVersion(ProjectOutputs outputs)
     {
-        if (outputs.DepsFile is not { } deps || !File.Exists(deps))
+        string? deps = outputs.IsNetFramework ? outputs.ProjectAssetsFile : outputs.DepsFile;
+        if (deps is null || !File.Exists(deps))
         {
             return null;
         }

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A .NET Framework 4.8 class library with winforms-nt controls and a form: a user's net48 project. The designer
+    runs on .NET 10 and loads its build (ProjectLoadContext: winforms-nt and the framework resolve to the server's,
+    package assemblies to their .NET builds). It references the WinForms-NT package (lib/net48), never the framework's
+    System.Windows.Forms.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WinForms-NT" Version="$(WinFormsNTNetFrameworkVersion)" />
+  </ItemGroup>
+</Project>

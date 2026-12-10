@@ -21,6 +21,11 @@ Small apps used by tests and manual checks. They build like user projects: they 
   built with the API's analyzer at `$(WinFormsNTDesignerAnalyzersPath)` when that file exists (it targets API
   level 2 and is packed in `design/2/net10.0/` and, for designers before level folders, in `design/net10.0/`).
 
+- `NetFrameworkControls/`: a .NET Framework 4.8 class library on the WinForms-NT package (`lib/net48`): a custom
+  control (`Dial`, also an `IAsyncDisposable` from Microsoft.Bcl.AsyncInterfaces) and a form (`DialForm`). The
+  project system and server tests build it and load it on the designer's .NET 10. The package is
+  `WinForms-NT` `$(WinFormsNTNetFrameworkVersion)` in `packages/` (winforms-nt's `tools/pack.sh desktop-only`).
+
 - `SlowBuild/`: a form in a project whose build waits in a child process (`SlowBuildSeconds`, 8 by default; a copy
   sets it in `SlowBuild.local.props`), for the tests of the designer during a build: progress, cancel, requests
   answered meanwhile.

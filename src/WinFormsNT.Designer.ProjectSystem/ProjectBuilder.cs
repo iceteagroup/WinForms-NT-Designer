@@ -30,6 +30,25 @@ public sealed record ProjectOutputs(string ProjectPath, string AssemblyName, str
     /// </summary>
     public string? RootNamespace { get; init; }
 
+    /// <summary>
+    ///  The project's <c>TargetFrameworkIdentifier</c> for the framework it was built for: <c>.NETCoreApp</c> for .NET,
+    ///  <c>.NETFramework</c> for .NET Framework (net48). Null when the evaluation has none.
+    /// </summary>
+    public string? TargetFrameworkIdentifier { get; init; }
+
+    /// <summary>
+    ///  Whether the project is built for .NET Framework (net48 and the like): its output has no deps.json, its package
+    ///  assemblies are the .NET Framework builds, and it references winforms-nt by assembly version 10.0.0.0
+    ///  (<see cref="ProjectLoadContext"/> loads it on the server's .NET all the same).
+    /// </summary>
+    public bool IsNetFramework => string.Equals(TargetFrameworkIdentifier, ".NETFramework", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///  The project's <c>project.assets.json</c> (NuGet's restore result, in obj/): the packages and project references
+    ///  of a project without a deps.json (.NET Framework). Null when the evaluation has none.
+    /// </summary>
+    public string? ProjectAssetsFile { get; init; }
+
     /// <summary>Whether the project is a VB one (<c>.vbproj</c>).</summary>
     public bool IsVisualBasic => ProjectPath.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase);
 }
@@ -105,13 +124,22 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
     /// <summary>
     ///  The target framework a project with several is designed for: the first of .NET 10 or later without a
     ///  platform or for Windows (<c>net10.0</c>, <c>net11.0-windows</c>; winforms-nt targets .NET 10 and the designer
-    ///  cannot load an Android or iOS build), else the first of .NET 10 or later, else the first one.
+    ///  cannot load an Android or iOS build), else the first .NET Framework one (<c>net48</c>: winforms-nt also targets
+    ///  .NET Framework 4.8, and the designer loads such a build on its own .NET), else the first of .NET 10 or later,
+    ///  else the first one.
     /// </summary>
     public static string ChooseFramework(IReadOnlyList<string> targets)
     {
+        string? netFramework = null;
         string? anyPlatform = null;
         foreach (string target in targets)
         {
+            if (netFramework is null && IsNetFrameworkMoniker(target))
+            {
+                netFramework = target;
+                continue;
+            }
+
             Match match = Regex.Match(target, @"^net(?<major>\d+)\.\d+(?:-(?<platform>[A-Za-z]+))?", RegexOptions.CultureInvariant);
             if (match.Success && int.Parse(match.Groups["major"].Value, CultureInfo.InvariantCulture) >= 10)
             {
@@ -125,8 +153,12 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
             }
         }
 
-        return anyPlatform ?? targets[0];
+        return netFramework ?? anyPlatform ?? targets[0];
     }
+
+    /// <summary>Whether a target framework moniker is a .NET Framework one: <c>net48</c>, <c>net472</c>, <c>net4.8</c>, <c>net35</c>.</summary>
+    public static bool IsNetFrameworkMoniker(string target)
+        => Regex.IsMatch(target, @"^net(?:[1-4]\d{1,2}|[1-4]\.\d(?:\.\d)?)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     // "path(line,col): error CODE: message [project]" (MSBuild's canonical format).
     [GeneratedRegex(@"^\s*(?<path>.+?)\((?<line>\d+),(?<col>\d+)(?:,\d+,\d+)?\):\s+(?<sev>error|warning)\s+(?<code>[A-Za-z]+\d+)\s*:\s*(?<msg>.*?)(?:\s+\[[^\]]+\])?\s*$")]
@@ -190,7 +222,7 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
         List<string> arguments = ["msbuild", ProjectPath, "-nologo", $"-p:Configuration={Configuration}",
             "-getProperty:AssemblyName", "-getProperty:TargetPath", "-getProperty:TargetDir",
             "-getProperty:ProjectDepsFilePath", "-getProperty:NuGetPackageRoot", "-getItem:Using", "-getItem:Compile",
-            "-getProperty:RootNamespace", "-getItem:Import"];
+            "-getProperty:RootNamespace", "-getItem:Import", "-getProperty:TargetFrameworkIdentifier", "-getProperty:ProjectAssetsFile"];
         if (target is not null)
         {
             arguments.Add($"-p:TargetFramework={target}");
@@ -213,6 +245,8 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
             CompileItems = CompileItems(document),
             // Explicitly empty is no namespace; the SDK gives the project's name otherwise (review of PR 61).
             RootNamespace = properties.TryGetProperty("RootNamespace", out JsonElement rootNamespace) ? rootNamespace.GetString() ?? "" : null,
+            TargetFrameworkIdentifier = Optional("TargetFrameworkIdentifier"),
+            ProjectAssetsFile = Optional("ProjectAssetsFile"),
         };
     }
 

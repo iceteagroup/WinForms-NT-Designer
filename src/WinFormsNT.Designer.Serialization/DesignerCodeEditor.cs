@@ -76,13 +76,43 @@ public sealed class DesignerCodeEditor
     public DesignerCodeEditor(string text)
     {
         Code = DesignerCode.Parse(text);
-        _shortNamespaces = [.. s_shortenable.Where(ns => WritesShort(text, ns))];
+        _shortNamespaces = [.. s_shortenable.Where(ns => WritesShort(text, ns, []))];
     }
 
     /// <summary>The namespaces whose types new code names bare, as the file does.</summary>
-    private readonly string[] _shortNamespaces;
+    private string[] _shortNamespaces;
 
     private static readonly string[] s_shortenable = ["System.Windows.Forms", "System.Drawing"];
+
+    /// <summary>
+    ///  Types new code always names bare, whatever the file's style (full names, <c>System.Drawing.Point</c>):
+    ///  <see cref="NetFrameworkDrawingTypes"/> for a .NET Framework project. Empty unless whoever opened the file says.
+    /// </summary>
+    public IReadOnlyCollection<string> BareTypes
+    {
+        get => _bareTypes;
+        init
+        {
+            _bareTypes = value;
+            // A struct the file creates bare because it must (new Point(...)) says nothing of the file's style.
+            _shortNamespaces = [.. s_shortenable.Where(ns => WritesShort(Text, ns, value))];
+        }
+    }
+
+    private readonly IReadOnlyCollection<string> _bareTypes = [];
+
+    /// <summary>
+    ///  The System.Drawing types a .NET Framework project on WinForms-NT names only bare: the SystemDrawing-NT package
+    ///  gives the framework's System.Drawing.dll, which defines them, the extern alias <c>sdc</c>, and brings them back
+    ///  through global using aliases (<c>System.Drawing.Point</c> does not compile there, <c>Point</c> does).
+    /// </summary>
+    public static IReadOnlyCollection<string> NetFrameworkDrawingTypes { get; } =
+    [
+        "System.Drawing.Color", "System.Drawing.ColorConverter", "System.Drawing.ColorTranslator", "System.Drawing.KnownColor",
+        "System.Drawing.Point", "System.Drawing.PointConverter", "System.Drawing.PointF", "System.Drawing.Rectangle",
+        "System.Drawing.RectangleConverter", "System.Drawing.RectangleF", "System.Drawing.Size", "System.Drawing.SizeConverter",
+        "System.Drawing.SizeF", "System.Drawing.SizeFConverter", "System.Drawing.SystemColors",
+    ];
 
     /// <summary>Names another implicit using also has (System.Threading.Timer): kept in full, as Visual Studio writes them.</summary>
     private static readonly string[] s_ambiguous = ["Timer"];
@@ -92,16 +122,19 @@ public sealed class DesignerCodeEditor
 
     /// <summary>
     ///  Whether the file names the types of <paramref name="ns"/> without it (the style of today's templates, with
-    ///  implicit usings): it has a <c>using</c> of it, or it creates components by bare type names.
+    ///  implicit usings): it has a <c>using</c> of it, or it creates components by bare type names (other than
+    ///  <paramref name="bareTypes"/>, which every file names bare).
     /// </summary>
-    private static bool WritesShort(string text, string ns)
+    private static bool WritesShort(string text, string ns, IReadOnlyCollection<string> bareTypes)
         => text.Contains($"using {ns};", StringComparison.Ordinal)
-            || System.Text.RegularExpressions.Regex.IsMatch(text, @"=\s*new\s+[A-Z][A-Za-z0-9_]*\s*\(");
+            || System.Text.RegularExpressions.Regex.Matches(text, @"=\s*new\s+(?<name>[A-Z][A-Za-z0-9_]*)\s*\(")
+                .Any(m => !bareTypes.Any(type => type.EndsWith("." + m.Groups["name"].Value, StringComparison.Ordinal)));
 
     /// <summary>New code with the file's naming style: <c>System.Drawing.Point</c> as <c>Point</c> in a file that writes short names (outside string literals).</summary>
     private string Shorten(string code)
     {
-        if (_shortNamespaces.Length == 0 || !_shortNamespaces.Any(ns => code.Contains(ns, StringComparison.Ordinal)))
+        if ((_shortNamespaces.Length == 0 || !_shortNamespaces.Any(ns => code.Contains(ns, StringComparison.Ordinal)))
+            && (BareTypes.Count == 0 || !BareTypes.Any(type => code.Contains(type, StringComparison.Ordinal))))
         {
             return code;
         }
@@ -157,6 +190,28 @@ public sealed class DesignerCodeEditor
                             && !s_ambiguous.Any(name => string.CompareOrdinal(code, i + prefix.Length, name, 0, name.Length) == 0
                                 && (i + prefix.Length + name.Length == code.Length || !char.IsLetterOrDigit(code[i + prefix.Length + name.Length])))
                             && !s_subNamespaces.Any(sub => string.CompareOrdinal(code, i + prefix.Length, sub + ".", 0, sub.Length + 1) == 0))
+                        {
+                            matched = prefix;
+                            break;
+                        }
+                    }
+
+                    if (matched is not null)
+                    {
+                        break;
+                    }
+                }
+
+                // A type always named bare: its namespace goes, whatever the file's style.
+                foreach (string type in matched is null ? BareTypes : [])
+                {
+                    int dot = type.LastIndexOf('.');
+                    foreach (string prefix in new[] { "global::" + type[..(dot + 1)], type[..(dot + 1)] })
+                    {
+                        int end = i + prefix.Length + type.Length - dot - 1;
+                        if (string.CompareOrdinal(code, i, prefix, 0, prefix.Length) == 0
+                            && string.CompareOrdinal(code, i + prefix.Length, type, dot + 1, type.Length - dot - 1) == 0
+                            && (end == code.Length || !(char.IsLetterOrDigit(code[end]) || code[end] == '_')))
                         {
                             matched = prefix;
                             break;

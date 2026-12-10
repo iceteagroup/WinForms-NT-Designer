@@ -7,5 +7,7 @@
     <WinFormsNTVersion>0.1.0-nt.20261126.6ee4a4c</WinFormsNTVersion>
     <SdmPackageId>SystemDrawing-NT</SdmPackageId>
     <SdmVersion>4.2.0-preview.3</SdmVersion>
+    <!-- The WinForms-NT package with lib/net48 (tools/pack.sh of winforms-nt), for samples/NetFrameworkControls. -->
+    <WinFormsNTNetFrameworkVersion>1.0.0-preview.20261210.3dd177d</WinFormsNTNetFrameworkVersion>
   </PropertyGroup>
 </Project>

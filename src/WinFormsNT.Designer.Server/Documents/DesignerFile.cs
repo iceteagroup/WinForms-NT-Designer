@@ -37,8 +37,10 @@ public sealed class DesignerFile
     /// <summary>Says that an IDE host owns the files' text (it saves them, and sends what it changes).</summary>
     public void HostOwnsText() => _hostOwnsText = true;
 
-    private DesignerFile(string designerPath, string text, bool hasBom, DesignerSource source, SideFile? code, SideFile resx, string? rootNamespace = null)
+    private DesignerFile(string designerPath, string text, bool hasBom, DesignerSource source, SideFile? code, SideFile resx, string? rootNamespace = null,
+        IReadOnlyCollection<string>? bareTypes = null)
     {
+        _bareTypes = bareTypes ?? [];
         DesignerPath = designerPath;
         SavedText = text;
         HasBom = hasBom;
@@ -54,9 +56,12 @@ public sealed class DesignerFile
         }
         else
         {
-            Editor = new DesignerCodeEditor(text);
+            Editor = new DesignerCodeEditor(text) { BareTypes = _bareTypes };
         }
     }
+
+    /// <summary>The types new code names bare in this C# form (<see cref="DesignerCodeEditor.BareTypes"/>).</summary>
+    private readonly IReadOnlyCollection<string> _bareTypes;
 
     /// <summary>A VB form's projection, null for a C# form: <see cref="Editor"/> edits its <see cref="VisualBasicDesign.Shadow"/>.</summary>
     private VisualBasicDesign? _vb;
@@ -589,7 +594,11 @@ public sealed class DesignerFile
     ///  The project's evaluated RootNamespace for a VB form (conditional, imported or empty values as the build has
     ///  them), or null to read it from the project file.
     /// </param>
-    public static DesignerFile Open(string path, string projectDirectory, string? rootNamespace = null)
+    /// <param name="netFramework">
+    ///  Whether the project is built for .NET Framework: new code in a C# form names the System.Drawing structs bare
+    ///  (<see cref="DesignerCodeEditor.NetFrameworkDrawingTypes"/>).
+    /// </param>
+    public static DesignerFile Open(string path, string projectDirectory, string? rootNamespace = null, bool netFramework = false)
     {
         string full = System.IO.Path.GetFullPath(path, projectDirectory);
         string root = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(projectDirectory)) + System.IO.Path.DirectorySeparatorChar;
@@ -625,7 +634,7 @@ public sealed class DesignerFile
             SelfType = parts.CodeFirst?.FullName,
         };
         string? vbNamespace = !VisualBasicDesign.IsVisualBasic(parts.DesignerPath) ? null : rootNamespace ?? (project is not null ? ProjectResources.RootNamespace(project) : null);
-        return new DesignerFile(parts.DesignerPath, text, hasBom, source, code, resx, vbNamespace) { OneFile = parts.OneFile, CodeFirst = parts.CodeFirst is not null };
+        return new DesignerFile(parts.DesignerPath, text, hasBom, source, code, resx, vbNamespace, netFramework ? DesignerCodeEditor.NetFrameworkDrawingTypes : null) { OneFile = parts.OneFile, CodeFirst = parts.CodeFirst is not null };
     }
 
     /// <summary>
@@ -689,7 +698,7 @@ public sealed class DesignerFile
     public IReadOnlyList<string> ProjectImports { get; private set; } = [];
 
     /// <summary>An editor of <paramref name="text"/> that knows what the last load found (the base class's components).</summary>
-    private DesignerCodeEditor NewEditor(string text) => new(text) { InheritedNames = _inheritedNames };
+    private DesignerCodeEditor NewEditor(string text) => new(text) { InheritedNames = _inheritedNames, BareTypes = _vb is null ? _bareTypes : [] };
 
     /// <summary>
     ///  Runs one designer transaction: <paramref name="change"/> edits the text through <see cref="Editor"/>, and the

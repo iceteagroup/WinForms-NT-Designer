@@ -9,6 +9,7 @@ winforms-nt repository, and without a token.
 | `WinFormsNT.0.1.0-nt.20261126.6ee4a4c.nupkg` (assemblies `System.Windows.Forms` and the design assembly `System.Windows.Forms.Design`) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) `nt/alaa-classic-side-picker` @ `6ee4a4c` (`main` @ `d5411ee` and the side picker's Classic edges; local, not pushed) |
 | `WinFormsNT.Win32`, `WinFormsNT.Mac`, `WinFormsNT.WebView.Mac`, `WinFormsNT.X11` (same version) | the same commit: the native backends, for editor dialogs as windows of the system |
 | `WinForms-NT.1.0.0-preview.20261130.e4a1152.nupkg` (the library and the MSBuild project SDK, `samples/Corpus` only) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) `main` @ `e4a1152`, packed with its `tools/pack.sh desktop-only` |
+| `WinForms-NT.1.0.0-preview.20261210.3dd177d.nupkg` (with `lib/net48`: `samples/NetFrameworkControls` only, `WinFormsNTNetFrameworkVersion`) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) `claude/project-thread-af03dl` @ `3dd177d` (.NET Framework 4.8 support, PR 17; repack from `main` once it merges), packed with its `tools/pack.sh desktop-only` |
 
 System.Drawing.Managed is not here at this commit: winforms-nt uses `SystemDrawing-NT` `4.2.0-preview.3` from nuget.org
 (unlisted, restored by its exact version). `Versions.props` names the package id (`SdmPackageId`) and its version; a

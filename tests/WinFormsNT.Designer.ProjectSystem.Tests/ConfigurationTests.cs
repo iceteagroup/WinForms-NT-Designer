@@ -51,8 +51,23 @@ public sealed class ConfigurationTests : IDisposable
     [InlineData(new[] { "net10.0-android", "net10.0" }, "net10.0")]
     [InlineData(new[] { "net10.0-android", "net10.0-ios" }, "net10.0-android")]
     [InlineData(new[] { "net472", "netcoreapp3.1" }, "net472")]
-    public void ChooseFramework_TakesTheFirstOfDotNet10OrLater(string[] targets, string expected)
+    [InlineData(new[] { "net48", "net10.0" }, "net10.0")]
+    [InlineData(new[] { "net10.0-android", "net48" }, "net48")]
+    [InlineData(new[] { "netstandard2.0", "net48", "net472" }, "net48")]
+    public void ChooseFramework_TakesTheFirstOfDotNet10OrLater_ThenDotNetFramework(string[] targets, string expected)
         => Assert.Equal(expected, ProjectBuilder.ChooseFramework(targets));
+
+    [Theory]
+    [InlineData("net48", true)]
+    [InlineData("net472", true)]
+    [InlineData("net4.8", true)]
+    [InlineData("net35", true)]
+    [InlineData("net10.0", false)]
+    [InlineData("net5.0", false)]
+    [InlineData("netstandard2.0", false)]
+    [InlineData("netcoreapp3.1", false)]
+    public void IsNetFrameworkMoniker_RecognizesDotNetFrameworkTargets(string target, bool expected)
+        => Assert.Equal(expected, ProjectBuilder.IsNetFrameworkMoniker(target));
 
     [Fact]
     public async Task AMultiTargetedProject_IsBuiltForItsFirstDotNet10Target()

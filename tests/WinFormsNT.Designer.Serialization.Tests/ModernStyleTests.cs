@@ -124,4 +124,43 @@ public sealed class ModernStyleTests
         editor.AddComponent(new NewComponent("timer2", "System.Windows.Forms.Timer", null, [], "this.components", IsControl: false));
         Assert.Contains("timer2 = new System.Windows.Forms.Timer(", editor.Text, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    ///  A .NET Framework form names the System.Drawing structs bare in new code, also in a file that writes full names:
+    ///  there System.Drawing.Point does not compile (SystemDrawing-NT gives the framework's System.Drawing the alias sdc).
+    ///  The structs the file creates bare do not make it a file of short names.
+    /// </summary>
+    [Fact]
+    public void NewCode_InANetFrameworkForm_NamesTheDrawingStructsBare()
+    {
+        const string text = """
+            namespace Classic
+            {
+                partial class ClassicForm
+                {
+                    private void InitializeComponent()
+                    {
+                        this.SuspendLayout();
+                        //
+                        // ClassicForm
+                        //
+                        this.ClientSize = new Size(284, 261);
+                        this.Name = "ClassicForm";
+                        this.ResumeLayout(false);
+                    }
+                }
+            }
+            """;
+        DesignerCodeEditor editor = new(text) { BareTypes = DesignerCodeEditor.NetFrameworkDrawingTypes };
+        editor.AddComponent(new NewComponent("okButton", "System.Windows.Forms.Button", null,
+            [("Location", "new System.Drawing.Point(12, 12)"), ("BackColor", "System.Drawing.SystemColors.Control"),
+             ("Font", "new System.Drawing.Font(\"Arial\", 9F, System.Drawing.FontStyle.Bold)"), ("Text", "\"System.Drawing.Point\"")]));
+
+        Assert.Contains("new System.Windows.Forms.Button()", editor.Text, StringComparison.Ordinal);
+        Assert.Contains("new Point(12, 12)", editor.Text, StringComparison.Ordinal);
+        Assert.Contains("= SystemColors.Control;", editor.Text, StringComparison.Ordinal);
+        // SDM's own types keep their full names, and literals stay as they are.
+        Assert.Contains("new System.Drawing.Font(\"Arial\", 9F, System.Drawing.FontStyle.Bold)", editor.Text, StringComparison.Ordinal);
+        Assert.Contains("\"System.Drawing.Point\"", editor.Text, StringComparison.Ordinal);
+    }
 }

@@ -21,6 +21,12 @@ Studio.
   reaches the form's other partial files.
 - **Visual Basic:** VB forms (`Form1.vb` with `Form1.Designer.vb`) in `.vbproj` projects open, edit and save as
   Visual Studio writes them, with events as `Handles` clauses (`samples/VbForms`).
+- **.NET Framework 4.8 projects:** the designer runs on .NET 10 and also opens the forms of a `net48` project on
+  the WinForms-NT package (`lib/net48`). It builds the project as it is, then loads the build on its own .NET:
+  winforms-nt, System.Drawing.Managed and the framework's assemblies are the designer's, a package's assemblies its
+  .NET build (`samples/NetFrameworkControls`). A project with several targets is designed for .NET 10 when it has
+  it, else for .NET Framework. New code names `Point`, `Size`, `Color` and the other System.Drawing structs bare:
+  `System.Drawing.Point` does not compile on .NET Framework with WinForms-NT (System.Drawing.dll has the alias `sdc`).
 - **For control vendors:** designers, smart tags, editors and input adorners on a public API (`docs/EXTENDING.md`,
   `samples/ThirdPartyControl`).
 

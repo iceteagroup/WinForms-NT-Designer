@@ -162,7 +162,7 @@ public sealed partial class DocumentHost : IDisposable
         DesignerFile file;
         try
         {
-            file = DesignerFile.Open(path, Path.GetDirectoryName(_project.ProjectPath)!, _project.Current?.Outputs.RootNamespace);
+            file = DesignerFile.Open(path, Path.GetDirectoryName(_project.ProjectPath)!, _project.Current?.Outputs.RootNamespace, _project.Current?.Outputs.IsNetFramework == true);
             if (_options.Host != HostKind.Standalone)
             {
                 // The IDE has the files' text.
