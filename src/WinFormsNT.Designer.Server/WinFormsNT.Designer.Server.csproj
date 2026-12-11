@@ -29,13 +29,19 @@
     <ProjectReference Include="../WinFormsNT.Designer.Designers/WinFormsNT.Designer.Designers.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The winforms-nt version the server runs, compared with the user's project (ProjectHost, WFD3002). -->
-    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-      <_Parameter1>WinFormsNTVersion</_Parameter1>
-      <_Parameter2>$(WinFormsNTVersion)</_Parameter2>
-    </AssemblyAttribute>
     <InternalsVisibleTo Include="WinFormsNT.Designer.Server.Tests" />
-    <!-- The winforms-nt package version (Versions.props), for the toolbox's provenance: its assembly says 1.0.0. -->
-    <AssemblyMetadata Include="WinFormsNTVersion" Value="$(WinFormsNTVersion)" />
   </ItemGroup>
+  <!--
+    The winforms-nt version the server runs, compared with the user's project (ProjectHost, WFD3002) and shown as the
+    toolbox's provenance (its assembly says 1.0.0): the version the restore resolved, since WinFormsNTVersion floats.
+  -->
+  <Target Name="WinFormsNTResolvedVersion" BeforeTargets="GetAssemblyAttributes">
+    <PropertyGroup>
+      <_WinFormsNTAssets Condition="Exists('$(ProjectAssetsFile)')">$([System.IO.File]::ReadAllText('$(ProjectAssetsFile)'))</_WinFormsNTAssets>
+      <_WinFormsNTResolved Condition="Exists('$(ProjectAssetsFile)')">$([System.Text.RegularExpressions.Regex]::Match($(_WinFormsNTAssets), '(?&lt;="WinFormsNT/)[^"/]+(?=")').Value)</_WinFormsNTResolved>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyMetadata Include="WinFormsNTVersion" Value="$(_WinFormsNTResolved)" />
+    </ItemGroup>
+  </Target>
 </Project>

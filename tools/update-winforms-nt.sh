@@ -85,9 +85,8 @@ rm -f "$ROOT"/packages/WinFormsNT*.nupkg "$ROOT"/packages/Managed.System.Drawing
 cp "$WORK"/out/WinFormsNT*."$VERSION".nupkg "$ROOT/packages/"
 if [ -f "$SDM_PKG" ]; then cp "$SDM_PKG" "$ROOT/packages/"; fi
 
+# The versions stay *-* (never pinned): the restore takes the newest package; only the SDM package id follows winforms-nt.
 sed -i.bak \
-  -e "s#<WinFormsNTVersion>.*</WinFormsNTVersion>#<WinFormsNTVersion>$VERSION</WinFormsNTVersion>#" \
-  -e "s#<SdmVersion>.*</SdmVersion>#<SdmVersion>$SDM_VERSION</SdmVersion>#" \
   -e "s#<SdmPackageId>.*</SdmPackageId>#<SdmPackageId>$SDM_ID</SdmPackageId>#" \
   "$ROOT/Versions.props"
 rm -f "$ROOT/Versions.props.bak"
