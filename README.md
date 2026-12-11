@@ -11,32 +11,32 @@ Studio.
   drag a splitter and a list view's column edges; open a tree's nodes.
 - **In the property grid:** editors for the usual types, with pickers for images, image indexes and keys, data
   sources and list view groups; Modifiers and GenerateMember per component; Language and Localizable on a form
-  (each language's `.resx` keeps only its differences).
+  (each language's .resx keeps only its differences).
 - **Inherited forms:** base-class components are shown and, where their access allows, changed; the derived file
   holds only the differences.
-- **In the IDE** (`hosts/visualstudio`, `hosts/vscode`, `hosts/rider`; each has a README): options that apply at
+- **In the IDE** (hosts/visualstudio, hosts/vscode, hosts/rider; each has a README): options that apply at
   once (grid size, snapping, log level and file, build configuration); read-only designers while debugging; the
   designer's problems in Visual Studio's Error List and VS Code's Problems view; **Restart the designer** after a
   server stopped, with the unsaved changes kept; the selected control's bounds in the status bar; a rename that
   reaches the form's other partial files.
-- **Visual Basic:** VB forms (`Form1.vb` with `Form1.Designer.vb`) in `.vbproj` projects open, edit and save as
-  Visual Studio writes them, with events as `Handles` clauses (`samples/VbForms`).
-- **For control vendors:** designers, smart tags, editors and input adorners on a public API (`docs/EXTENDING.md`,
-  `samples/ThirdPartyControl`).
+- **Visual Basic:** VB forms (Form1.vb with Form1.Designer.vb) in .vbproj projects open, edit and save as
+  Visual Studio writes them, with events as Handles clauses (samples/VbForms).
+- **For control vendors:** designers, smart tags, editors and input adorners on a public API (docs/EXTENDING.md,
+  samples/ThirdPartyControl).
 
 ## Copilot (MCP)
 
-With the setting `winformsNT.designer.mcp` (VS Code, on by default) or "Serve the MCP tools" (Rider), the designer serves MCP tools
+With the setting winformsNT.designer.mcp (VS Code, on by default) or "Serve the MCP tools" (Rider), the designer serves MCP tools
 that let GitHub Copilot's agent mode see an open form (its outline, properties and a picture of it) and change it the
 way the designer does: add controls, set properties, wire events, align, undo, save. VS Code 1.101 and later finds the
 tools by itself; in Rider, Tools > WinForms NT Designer > Copy MCP Configuration gives the JSON for the MCP client.
 
 ## Dependencies
 
-winforms-nt and System.Drawing.Managed are NuGet packages in `packages/` (see `packages/README.md`). Projects opt in
-with `<ReferencesWinFormsNT>true</ReferencesWinFormsNT>`; `UseWindowsForms` is never set. To move to another
-winforms-nt commit: `tools/update-winforms-nt.sh [ref]` (versions live in `Versions.props`). `samples/` are user-style
-projects (they import only `Versions.props`), built by the tests, not part of the solution.
+winforms-nt and System.Drawing.Managed are NuGet packages in packages/ (see packages/README.md). Projects opt in
+with &lt;ReferencesWinFormsNT&gt;true&lt;/ReferencesWinFormsNT&gt;; UseWindowsForms is never set. To move to another
+winforms-nt commit: tools/update-winforms-nt.sh \[ref\] (versions live in Versions.props). samples/ are user-style
+projects (they import only Versions.props), built by the tests, not part of the solution.
 
 ## Build and test
 
@@ -62,12 +62,12 @@ dotnet src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.d
 dotnet src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.dll --project samples/Corpus/Corpus.csproj
 ```
 
-Serialization edits are checked against golden files (`tests/WinFormsNT.Designer.Serialization.Tests/Golden`); after
-an intended change, `UPDATE_GOLDEN=1 dotnet test tests/WinFormsNT.Designer.Serialization.Tests` and review the diff.
-After changing a protocol contract: `dotnet run --project tools/ProtocolGen`, then `tools/shared-hash.sh`, and increment
-`ProtocolInfo.Version`. The public API (`src/WinFormsNT.Designer.Api`) is declared in `PublicAPI.Unshipped.txt`.
+Serialization edits are checked against golden files (tests/WinFormsNT.Designer.Serialization.Tests/Golden); after
+an intended change, UPDATE\_GOLDEN=1 dotnet test tests/WinFormsNT.Designer.Serialization.Tests and review the diff.
+After changing a protocol contract: dotnet run --project tools/ProtocolGen, then tools/shared-hash.sh, and increment
+ProtocolInfo.Version. The public API (src/WinFormsNT.Designer.Api) is declared in PublicAPI.Unshipped.txt.
 
-The designer core uses no P/Invoke, Win32, or stock `System.Windows.Forms` / `PresentationFramework` references
-(enforced by `tests/WinFormsNT.Designer.Architecture.Tests`). The server binds to `127.0.0.1` only and requires a
+The designer core uses no P/Invoke, Win32, or stock System.Windows.Forms / PresentationFramework references
+(enforced by tests/WinFormsNT.Designer.Architecture.Tests). The server binds to 127.0.0.1 only and requires a
 host-supplied token.
 
