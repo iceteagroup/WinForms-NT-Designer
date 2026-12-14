@@ -438,7 +438,11 @@ public sealed partial class DocumentHost
                     return;
                 }
 
-                FinishTypeEditor(editorId, document.Id, componentId, property, value, !service.Cancelled && !Equals(value, original));
+                // A modal editor's dialog that did not end with OK changed nothing, whatever value the editor returns:
+                // the Font dialog returns the font it substituted for one not installed (Selawik on Linux) even
+                // on Cancel, which would write that font.
+                bool dialogCancelled = service.Dialog is { DialogResult: not DialogResult.OK };
+                FinishTypeEditor(editorId, document.Id, componentId, property, dialogCancelled ? null : value, !service.Cancelled && !dialogCancelled && !Equals(value, original));
             }
             catch (Exception ex)
             {

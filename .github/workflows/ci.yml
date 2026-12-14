@@ -50,8 +50,10 @@ jobs:
         run: dotnet build WinFormsNT.Designer.slnx -c Release
 
       # Includes FixtureTests.GeneratedFiles_AreUpToDate: shared/protocol-ts matches tools/ProtocolGen's output.
+      # The server tests alone take about half an hour on a hosted runner (the first CI run stopped at the old
+      # 30-minute limit with them still running); a hung test is stopped by --blame-hang-timeout, not by this limit.
       - name: Test
-        timeout-minutes: 30
+        timeout-minutes: 75
         run: dotnet test WinFormsNT.Designer.slnx -c Release --no-build --logger "trx" --blame-hang-timeout 3m --blame-hang-dump-type none
 
       # Performance regression check (plan: fail on a 20% regression): on a branch other than main, build main
