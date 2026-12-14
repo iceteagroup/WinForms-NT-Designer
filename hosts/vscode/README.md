@@ -52,7 +52,7 @@ listens and whenever the theme changes; the client maps them to its panels (`sha
 
 ## Requirements
 
-- The .NET 10 SDK (`dotnet`, found on the PATH, through `DOTNET_ROOT` or in its default installation folder).
+- The .NET SDK (`dotnet`, found on the PATH, through `DOTNET_ROOT` or in its default installation folder).
 - **Linux only: `python3`** (any 3.x, standard library only; most distributions have it). It keeps an editor's dialog
   (a collection editor, a color picker) above VS Code's window under X11 or XWayland
   (`resources/native-dialog-x11.py`). Without it the dialog still works but opens as a separate window, and the extension

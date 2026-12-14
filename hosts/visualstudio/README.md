@@ -17,7 +17,7 @@ Studio (`ServerManager.cs`, `Messages.cs`, `LogQueue.cs`, `RestartPlan.cs`, `Edi
 (`tests/FakeServer`) in place of `dotnet`; a `using Microsoft.VisualStudio` in one of those files breaks its build.
 
 Install `hosts/visualstudio/winforms-nt-designer.vsix` (double-click it, or `VSIXInstaller.exe`). The server runs with
-the `dotnet` of `DOTNET_ROOT`, else the PATH, else `%ProgramFiles%\dotnet` (.NET 10), and builds each project in its
+the `dotnet` of `DOTNET_ROOT`, else the PATH, else `%ProgramFiles%\dotnet`, and builds each project in its
 active configuration.
 
 Use: double-click a form's `.cs` in Solution Explorer (or View Designer, Shift+F7, or Open With... > WinForms NT

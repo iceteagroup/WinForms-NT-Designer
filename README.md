@@ -1,7 +1,17 @@
-# winforms-nt-designer
+# WinForms-NT Designer
 
-Visual form designer for winforms-nt: a .NET designer server, a web client, and adapters for VS Code, Rider and Visual
-Studio.
+**Downloads (Visual Studio, VS Code, Rider): [winforms-nt.org](https://winforms-nt.org)**
+
+The visual form designer for [WinForms-NT](https://github.com/iceteagroup/WinForms-NT), the Windows Forms that runs on
+Windows, macOS, Linux, Android, iOS and in the browser. Open a form in **Visual Studio**, **VS Code** or **Rider**, on
+Windows, Linux or macOS, and design it as in Visual Studio's Windows Forms designer: the designer writes the same
+`InitializeComponent` code, in C# or Visual Basic.
+
+![The designer in Visual Studio: the toolbox, the form, the outline and the property grid](docs/images/visual-studio-designer.png)
+
+| VS Code | Rider |
+|---|---|
+| ![The designer in VS Code](docs/images/vs-code-designer.png) | ![The designer in Rider](docs/images/rider-designer.png) |
 
 ## What you get
 
@@ -21,8 +31,8 @@ Studio.
   reaches the form's other partial files.
 - **Visual Basic:** VB forms (Form1.vb with Form1.Designer.vb) in .vbproj projects open, edit and save as
   Visual Studio writes them, with events as Handles clauses (samples/VbForms).
-- **For control vendors:** designers, smart tags, editors and input adorners on a public API (docs/EXTENDING.md,
-  samples/ThirdPartyControl).
+- **For control vendors:** designers, smart tags, editors and input adorners on a public API, shipped as a NuGet
+  package ([below](#extending-the-designer-the-winforms-ntdesignerextensibility-package)).
 
 ## Copilot (MCP)
 
@@ -31,41 +41,78 @@ that let GitHub Copilot's agent mode see an open form (its outline, properties a
 way the designer does: add controls, set properties, wire events, align, undo, save. VS Code 1.101 and later finds the
 tools by itself; in Rider, Tools > WinForms NT Designer > Copy MCP Configuration gives the JSON for the MCP client.
 
-## Dependencies
+## Extending the designer: the WinForms-NT.Designer.Extensibility package
 
-winforms-nt and System.Drawing.Managed are NuGet packages in packages/ (see packages/README.md). Projects opt in
-with &lt;ReferencesWinFormsNT&gt;true&lt;/ReferencesWinFormsNT&gt;; UseWindowsForms is never set. To move to another
-winforms-nt commit: tools/update-winforms-nt.sh \[ref\] (versions live in Versions.props). samples/ are user-style
-projects (they import only Versions.props), built by the tests, not part of the solution.
+Control vendors give their controls designers, smart tags, property editors and input adorners with the NuGet
+package `WinForms-NT.Designer.Extensibility`, built from
+[src/WinFormsNT.Designer.Extensibility](src/WinFormsNT.Designer.Extensibility). The designers go in a
+separate design assembly that applications never ship, and the control names its designer by type name:
 
-## Build and test
+```csharp
+// Vendor.Gauges.dll, the control
+[Designer("Vendor.Gauges.Design.DialDesigner, Vendor.Gauges.Design")]
+public class Dial : Control { ... }
+
+// Vendor.Gauges.Design.dll, the design assembly (references WinForms-NT.Designer.Extensibility)
+public class DialDesigner : ControlDesigner
+{
+    public override IReadOnlyList<DesignerActionList> ActionLists => [new DialActions((Dial)Control)];
+}
+```
+
+![A vendor control's smart tag](docs/images/visual-studio-smart-tag.png)
+
+- The package's own page: [src/WinFormsNT.Designer.Extensibility/README.md](src/WinFormsNT.Designer.Extensibility/README.md).
+- The guide (design assemblies, where the designer finds them, API levels, packing):
+  [docs/EXTENDING.md](docs/EXTENDING.md).
+- A complete vendor sample: [samples/ThirdPartyControl](samples/ThirdPartyControl).
+- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand); `dotnet pack
+  src/WinFormsNT.Designer.Extensibility -c Release` builds it locally.
+
+## Building
+
+The designer is a .NET server (`src/`), a web client written in TypeScript (`shared/`) and one host per IDE
+(`hosts/visualstudio`, `hosts/vscode`, `hosts/rider`, each with its own README). WinForms-NT and System.Drawing.Managed
+come as NuGet packages from `packages/` ([packages/README.md](packages/README.md)); projects opt in with
+`<ReferencesWinFormsNT>true</ReferencesWinFormsNT>` and never set UseWindowsForms. To move to another WinForms-NT
+commit, run `tools/update-winforms-nt.sh [ref]` (the versions are in Versions.props).
 
 ```bash
-# web client and protocol types (build before the server: dotnet build copies web-client/dist into wwwroot)
-cd shared && npm ci && npm test && npm run build && cd ..
+# the web client and protocol types first: dotnet build copies web-client/dist into wwwroot
+(cd shared && npm ci && npm test && npm run build)
 dotnet build WinFormsNT.Designer.slnx -c Release
 dotnet test  WinFormsNT.Designer.slnx -c Release
-# the full run also sweeps the corpus's editors (over a minute; skipped without the variable)
-EDITOR_SWEEP=1 dotnet test WinFormsNT.Designer.slnx -c Release
+EDITOR_SWEEP=1 dotnet test WinFormsNT.Designer.slnx -c Release   # also sweeps the corpus's editors (over a minute)
 tools/shared-hash.sh --check
-# the hosts' own suites, without an IDE (each against a stand-in server)
+```
+
+The hosts' own tests run without an IDE, each against a stand-in server; the end-to-end tests use Playwright:
+
+```bash
 dotnet test hosts/visualstudio/tests                 # net472, Windows only
 (cd hosts/vscode && npm ci && npm run test:unit)
 (cd hosts/rider && ./gradlew test)                   # JDK 21
-# end-to-end (Playwright)
-cd tests/e2e && npm ci && npx playwright test
-# run the server by hand; --samples allows sample documents (open the printed URL with ?open=sample:basic before #token)
+(cd tests/e2e && npm ci && npx playwright test)
+```
+
+Run the server by hand and open the URL it prints (`--samples` allows the built-in sample documents: add
+`?open=sample:basic` before `#token`):
+
+```bash
 dotnet src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.dll --port 0 --samples
-# with a project: ?open=type:CustomControls.Gauge previews one of its controls; project/build rebuilds and reloads
+# a project: ?open=type:CustomControls.Gauge previews one of its controls; project/build rebuilds and reloads
 dotnet src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.dll --samples --project samples/CustomControls/CustomControls.csproj
 # a form from source: ?open=LoginForm.cs (a .cs or .Designer.cs path in the project's folder)
 dotnet src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.dll --project samples/Corpus/Corpus.csproj
 ```
 
-Serialization edits are checked against golden files (tests/WinFormsNT.Designer.Serialization.Tests/Golden); after
-an intended change, UPDATE\_GOLDEN=1 dotnet test tests/WinFormsNT.Designer.Serialization.Tests and review the diff.
-After changing a protocol contract: dotnet run --project tools/ProtocolGen, then tools/shared-hash.sh, and increment
-ProtocolInfo.Version. The public API (src/WinFormsNT.Designer.Extensibility) is declared in PublicAPI.Unshipped.txt.
+`samples/` holds user-style projects (they import only Versions.props), built by the tests and not part of the
+solution.
+
+**Golden files.** Serialization edits are checked against tests/WinFormsNT.Designer.Serialization.Tests/Golden; after
+an intended change, run `UPDATE_GOLDEN=1 dotnet test tests/WinFormsNT.Designer.Serialization.Tests` and review the
+diff. **Protocol changes:** `dotnet run --project tools/ProtocolGen`, then `tools/shared-hash.sh`, and increment
+ProtocolInfo.Version. **Public API:** src/WinFormsNT.Designer.Extensibility is declared in PublicAPI.Unshipped.txt.
 
 The designer core uses no P/Invoke, Win32, or stock System.Windows.Forms / PresentationFramework references
 (enforced by tests/WinFormsNT.Designer.Architecture.Tests). The server binds to 127.0.0.1 only and requires a
@@ -78,9 +125,23 @@ host-supplied token.
 | SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
 | WinForms-NT | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
 | WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
-| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [lucapivato/MAUI-NT](https://github.com/lucapivato/MAUI-NT) |
+| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [iceteagroup/MAUI-NT](https://github.com/iceteagroup/MAUI-NT) |
 
-Tools: the visual designers [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) and
-[WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer), and the PDF viewers
-[WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) and
-[WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer).
+Tools for each framework:
+
+| | WinForms-NT | WPF-NT | MAUI-NT |
+|---|---|---|---|
+| Visual designer | **WinForms-NT-Designer** (this repository) | [WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer) | [MAUI-NT-Designer](https://github.com/iceteagroup/MAUI-NT-Designer) |
+| PDF viewer | [WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) | [WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer) | [MAUI-NT.PdfViewer](https://github.com/iceteagroup/MAUI-NT.PdfViewer) |
+
+Benchmarks of the drawing engine: [SDM-Benchmarks](https://github.com/iceteagroup/SDM-Benchmarks).
+
+## Authors
+
+Created by **Gianluca Pivato** ([Ice Tea Group](https://iceteagroup.com)), developed together with **Claude**
+(Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
+
+## License
+
+MIT, Copyright (c) Ice Tea Group LLC: see [LICENSE](LICENSE). Third-party code and assets: see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

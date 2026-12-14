@@ -74,7 +74,7 @@ vitest, vite, Playwright, pngjs); the web client bundle contains no third-party 
 
 ## winforms-nt (binary packages)
 
-- Origin: https://github.com/lucapivato/winforms-nt, branch `main`, commit `c3e2675` (`Versions.props`, `packages/README.md`)
+- Origin: https://github.com/iceteagroup/WinForms-NT (commit `c3e2675` of `main` before the repository moved to iceteagroup) (`Versions.props`, `packages/README.md`)
 - License: MIT (Ice Tea Group LLC file headers); it contains source code from dotnet/winforms (below)
 - Files: `packages/WinFormsNT.*.nupkg`
 
