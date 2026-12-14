@@ -31,7 +31,7 @@ namespace WinFormsNT.Designer.VisualStudio
 
         [Category("Copilot")]
         [DisplayName("Register with Copilot")]
-        [Description("Writes the running designer servers into the solution's .vs\\mcp.json, which Copilot reads (the user's own servers there are kept).")]
+        [Description("Adds the designer's MCP launcher (winforms-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). The launcher reaches the designer the user works in; the entry holds no port or token.")]
         [DefaultValue(true)]
         public bool RegisterWithCopilot { get; set; } = true;
 

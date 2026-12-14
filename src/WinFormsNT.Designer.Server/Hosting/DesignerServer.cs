@@ -32,6 +32,7 @@ public sealed class DesignerServer : IAsyncDisposable
     private readonly ServerOptions _options;
     private ProjectHost? _project;
     private Action<DesignAssemblyLocation>? _designAssemblyFound;
+    private McpDiscoveryFile? _discovery;
 
     private DesignerServer(WebApplication app, SessionToken token, FileLoggerProvider? fileLogger, ServerOptions options)
     {
@@ -170,18 +171,31 @@ public sealed class DesignerServer : IAsyncDisposable
         await _app.StartAsync(cancellationToken).ConfigureAwait(false);
         string address = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
         Port = new Uri(address).Port;
+        if (_options.Mcp && _options.McpDiscoveryRoot is { } root)
+        {
+            _discovery = new McpDiscoveryFile(root, this, _token, _options, _app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("WinFormsNT.Designer.Server.Mcp"));
+            _discovery.Start();
+        }
     }
+
+    /// <summary>The MCP endpoint's discovery file (null without one).</summary>
+    internal McpDiscoveryFile? Discovery => _discovery;
 
     /// <summary>How long a page that is shown may leave a write untaken (<see cref="RpcConnection.WriteDeadline"/>); the tests shorten it.</summary>
     internal TimeSpan WriteDeadline { get; set; } = TimeSpan.FromSeconds(30);
 
-    public Task StopAsync(CancellationToken cancellationToken = default) => _app.StopAsync(cancellationToken);
+    public Task StopAsync(CancellationToken cancellationToken = default)
+    {
+        _discovery?.Dispose();
+        return _app.StopAsync(cancellationToken);
+    }
 
     public Task WaitForShutdownAsync(CancellationToken cancellationToken) => Microsoft.Extensions.Hosting.HostingAbstractionsHostExtensions.WaitForShutdownAsync(_app, cancellationToken);
 
     public async ValueTask DisposeAsync()
     {
         ComponentDesigners.DesignAssemblyFound -= _designAssemblyFound;
+        _discovery?.Dispose();
         await _app.DisposeAsync().ConfigureAwait(false);
         _project?.Dispose();
         _fileLogger?.Dispose();

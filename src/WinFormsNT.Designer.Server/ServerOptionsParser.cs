@@ -27,7 +27,11 @@ public static class ServerOptionsParser
           --no-browser                          Standalone: do not open a browser.
           --client-root <dir>                   Serve the web client from this folder (development).
           --samples                             Allow sample:<name> documents, /debug/pixels and /debug/editorParts (tests).
-          --mcp                                 Serve the MCP endpoint at /mcp (Copilot; bearer token).
+          --mcp                                 Serve the MCP endpoint at /mcp (Copilot; bearer token), with a
+                                                discovery file in ~/.nt-designer/winforms for the launcher
+                                                (winforms-nt-designer-mcp). Under an IDE host it also adds the
+                                                launcher to the user config of every agent found.
+          --no-mcp-register                     With --mcp: do not write the launcher into the agents' configs.
           --frame-compression <auto|none|lz4>   LZ4 for frames (default: auto, large frames only).
           --dialogs <streamed|native>           Editor dialogs: streamed into the page, or windows of the system
                                                 (Win32, macOS, X11), for a server on the user's desktop (default:
@@ -57,7 +61,7 @@ public static class ServerOptionsParser
                 return Fail($"Unexpected argument '{arg}'.");
             }
 
-            if (arg is "--no-browser" or "--samples" or "--mcp")
+            if (arg is "--no-browser" or "--samples" or "--mcp" or "--no-mcp-register")
             {
                 if (!seen.Add(arg[2..]))
                 {
@@ -68,6 +72,7 @@ public static class ServerOptionsParser
                 {
                     "--samples" => options with { Samples = true },
                     "--mcp" => options with { Mcp = true },
+                    "--no-mcp-register" => options with { McpRegister = false },
                     _ => options with { NoBrowser = true },
                 };
                 continue;

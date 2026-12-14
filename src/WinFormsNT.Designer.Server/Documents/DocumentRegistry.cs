@@ -72,7 +72,12 @@ public sealed class DocumentRegistry
             _recent.Insert(0, id);
             _activeAt[id] = DateTimeOffset.UtcNow;
         }
+
+        Activated?.Invoke(id);
     }
+
+    /// <summary>Raised after the user activated a document (the MCP discovery file records when).</summary>
+    public event Action<int>? Activated;
 
     /// <summary>When the user last worked in the document's view (UTC), or null (MCP: which designer the user is in).</summary>
     public DateTimeOffset? ActiveAt(int id)

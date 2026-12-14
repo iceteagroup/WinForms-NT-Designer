@@ -1,0 +1,200 @@
+// Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
+
+using System.Text.Json.Nodes;
+using WinFormsNT.Designer.McpLauncher;
+
+namespace WinFormsNT.Designer.Server.Tests;
+
+/// <summary>
+///  The MCP launcher (winforms-nt-designer-mcp): the server's discovery file, the stdio proxy that forwards an agent's
+///  requests to the designer the user works in, and the agents' config entries it writes.
+/// </summary>
+public sealed class McpLauncherTests : FormServerTests
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("nt-designer-").FullName;
+
+    private protected override bool Mcp => true;
+
+    private protected override string? McpDiscoveryRoot => _root;
+
+    [Fact]
+    public async Task TheServerWritesItsDiscoveryFile_AndTheLauncherForwardsToTheFormTheUserWorksIn()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        {
+            _server.Discovery!.Write();
+            ServerEntry entry = Assert.Single(Discovery.Read(_root));
+            Assert.Equal(Environment.ProcessId, entry.ProcessId);
+            Assert.Equal($"http://127.0.0.1:{_server.Port}/mcp", entry.Endpoint.ToString());
+            Assert.Equal(Token, entry.Token);
+            Assert.NotNull(entry.ActiveAt);
+            Assert.Equal(Path.GetDirectoryName(Path.GetFullPath(_sample.ProjectPath)), entry.Folder);
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(_server.Discovery.Path));
+            }
+
+            Dictionary<int, JsonNode> replies = await RunProxyAsync(
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""",
+                """{"jsonrpc":"2.0","method":"notifications/initialized"}""",
+                """{"jsonrpc":"2.0","id":2,"method":"tools/list"}""",
+                """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"winforms_get_context","arguments":{}}}""",
+                """{"jsonrpc":"2.0","id":4,"method":"ping"}""");
+
+            Assert.Equal("winforms-nt-designer", replies[1]["result"]!["serverInfo"]!["name"]!.GetValue<string>());
+            Assert.Contains("get_context", replies[1]["result"]!["instructions"]!.GetValue<string>(), StringComparison.Ordinal);
+            Assert.Contains(replies[2]["result"]!["tools"]!.AsArray(), t => t!["name"]!.GetValue<string>() == "winforms_get_context");
+            string context = replies[3]["result"]!["content"]![0]!["text"]!.GetValue<string>();
+            Assert.Contains("LoginForm", context, StringComparison.Ordinal);
+            Assert.Contains($"\"document\":{documentId}", context.Replace(" ", "", StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.NotNull(replies[4]["result"]);
+
+            // The tools listed are kept for an agent that starts while no designer runs.
+            Assert.True(File.Exists(Path.Combine(Discovery.Folder(_root), "tools.json")));
+
+            // The file goes when the server stops.
+            _server.Discovery.Dispose();
+            Assert.Empty(Discovery.Read(_root));
+            Assert.False(File.Exists(_server.Discovery.Path));
+        }
+    }
+
+    [Fact]
+    public async Task WithNoDesignerRunning_TheLauncherStillAnswers()
+    {
+        _server.Discovery!.Dispose();
+        Dictionary<int, JsonNode> replies = await RunProxyAsync(
+            """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}""",
+            """{"jsonrpc":"2.0","id":2,"method":"tools/list"}""",
+            """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"winforms_get_context","arguments":{}}}""",
+            """{"jsonrpc":"2.0","id":4,"method":"resources/templates/list"}""");
+        Assert.Equal("2025-06-18", replies[1]["result"]!["protocolVersion"]!.GetValue<string>());
+        Assert.True(replies[1]["result"]!["capabilities"]!["tools"]!["listChanged"]!.GetValue<bool>());
+        Assert.Empty(replies[2]["result"]!["tools"]!.AsArray());
+        Assert.True(replies[3]["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal(StdioProxy.NotRunning, replies[3]["result"]!["content"]![0]!["text"]!.GetValue<string>());
+        Assert.Equal(-32601, replies[4]["error"]!["code"]!.GetValue<int>());
+
+        // A cached list from an earlier session is listed.
+        await File.WriteAllTextAsync(Path.Combine(Discovery.Folder(_root), "tools.json"), """{"tools":[{"name":"winforms_get_context","inputSchema":{"type":"object"}}]}""");
+        replies = await RunProxyAsync("""{"jsonrpc":"2.0","id":5,"method":"tools/list"}""");
+        Assert.Equal("winforms_get_context", replies[5]["result"]!["tools"]![0]!["name"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void TheLauncherPicksTheServerOfTheAgentsFolder_ElseTheOneTheUserWorkedInLast()
+    {
+        DateTimeOffset t = DateTimeOffset.UtcNow;
+        ServerEntry Entry(int pid, string folder, int minutesAgo) =>
+            new(pid, new Uri($"http://127.0.0.1:{5000 + pid}/mcp"), "token", "1", "vs", null, Path.Combine(_root, folder), t.AddHours(-1), t.AddMinutes(-minutesAgo));
+        ServerEntry[] servers = [Entry(1, "shop", 30), Entry(2, "crm", 5), Entry(3, "shop", 10)];
+
+        Assert.Equal(2, Discovery.Pick(servers, null)!.ProcessId);
+        Assert.Equal(2, Discovery.Pick(servers, Path.Combine(_root, "elsewhere"))!.ProcessId);
+        Assert.Equal(3, Discovery.Pick(servers, Path.Combine(_root, "shop", "src"))!.ProcessId);
+        Assert.Equal(3, Discovery.Pick(servers, Path.Combine(_root, "shop"))!.ProcessId);
+        Assert.Equal(2, Discovery.Pick(servers, Path.Combine(_root, "shopping"))!.ProcessId);
+        Assert.Null(Discovery.Pick([], null));
+    }
+
+    [Fact]
+    public void TheFilesOfServersThatAreGone_AreSkippedAndRemoved()
+    {
+        _server.Discovery!.Dispose();
+        int gone = FindUnusedProcessId();
+        Discovery.Write(_root, new ServerEntry(gone, new Uri("http://127.0.0.1:1/mcp"), "token", null, null, null, null, DateTimeOffset.UtcNow, null));
+        Assert.Empty(Discovery.Read(_root));
+        Assert.False(File.Exists(Path.Combine(Discovery.Folder(_root), $"{gone}.json")));
+    }
+
+    [Fact]
+    public void TheConfigEntries_AreAddedBesideTheOthers_Once_AndRemoved()
+    {
+        LauncherCommand command = new("/usr/bin/dotnet", ["/home/u/.nt-designer/winforms/launcher/winforms-nt-designer-mcp.dll"]);
+
+        // JSON: the other servers and settings stay; a second write changes nothing; remove takes only ours.
+        string claude = """{ "numStartups": 3, "mcpServers": { "other": { "command": "x" } } }""";
+        string written = AgentConfigs.Json(claude, Format.ClaudeCode, command, remove: false)!;
+        JsonNode config = JsonNode.Parse(written)!;
+        Assert.Equal(3, config["numStartups"]!.GetValue<int>());
+        Assert.Equal("x", config["mcpServers"]!["other"]!["command"]!.GetValue<string>());
+        JsonNode ours = config["mcpServers"]!["winforms-nt-designer"]!;
+        Assert.Equal(("stdio", "/usr/bin/dotnet"), (ours["type"]!.GetValue<string>(), ours["command"]!.GetValue<string>()));
+        Assert.Same(written, AgentConfigs.Json(written, Format.ClaudeCode, command, remove: false));
+        JsonNode removed = JsonNode.Parse(AgentConfigs.Json(written, Format.ClaudeCode, command, remove: true)!)!;
+        Assert.Null(removed["mcpServers"]!["winforms-nt-designer"]);
+        Assert.NotNull(removed["mcpServers"]!["other"]);
+
+        // Each agent's own shape.
+        Assert.Equal("local", JsonNode.Parse(AgentConfigs.Json(null, Format.Copilot, command, false)!)!["mcpServers"]!["winforms-nt-designer"]!["type"]!.GetValue<string>());
+        Assert.NotNull(JsonNode.Parse(AgentConfigs.Json("// comment\n{}", Format.VisualStudio, command, false)!)!["servers"]!["winforms-nt-designer"]);
+
+        // TOML (Codex): our table is replaced in place of the old one, the others stay.
+        string toml = "model = \"o4\"\n\n[mcp_servers.winforms-nt-designer]\ncommand = \"old\"\n\n[mcp_servers.winforms-nt-designer.env]\nA = \"1\"\n\n[mcp_servers.other]\ncommand = \"x\"\n";
+        string codex = AgentConfigs.Toml(toml, command, remove: false)!;
+        Assert.Equal(
+            "model = \"o4\"\n\n[mcp_servers.other]\ncommand = \"x\"\n\n[mcp_servers.winforms-nt-designer]\ncommand = \"/usr/bin/dotnet\"\nargs = [\"/home/u/.nt-designer/winforms/launcher/winforms-nt-designer-mcp.dll\"]\n",
+            codex);
+        Assert.Equal(codex, AgentConfigs.Toml(codex, command, remove: false));
+        Assert.Equal("model = \"o4\"\n\n[mcp_servers.other]\ncommand = \"x\"\n", AgentConfigs.Toml(codex, command, remove: true));
+        Assert.Equal("[mcp_servers.winforms-nt-designer]\ncommand = \"C:\\\\dotnet\\\\dotnet.exe\"\nargs = []\n", AgentConfigs.Toml(null, new LauncherCommand(@"C:\dotnet\dotnet.exe", []), remove: false));
+    }
+
+    [Fact]
+    public void InstallWritesOnlyTheAgentsThatAreInstalled()
+    {
+        string home = Directory.CreateTempSubdirectory("nt-home-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(home, ".cursor"));
+            File.WriteAllText(Path.Combine(home, ".claude.json"), "{}");
+            List<string> report = AgentConfigs.Apply(AgentConfigs.Known(home, null), new LauncherCommand("dotnet", ["l.dll"]), remove: false);
+            Assert.Equal(2, report.Count);
+            Assert.True(File.Exists(Path.Combine(home, ".cursor", "mcp.json")));
+            Assert.Contains("winforms-nt-designer", File.ReadAllText(Path.Combine(home, ".claude.json")), StringComparison.Ordinal);
+            Assert.False(Directory.Exists(Path.Combine(home, ".codex")));
+            Assert.False(Directory.Exists(Path.Combine(home, ".copilot")));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    public override async Task DisposeAsync()
+    {
+        await base.DisposeAsync();
+        Directory.Delete(_root, recursive: true);
+    }
+
+    private async Task<Dictionary<int, JsonNode>> RunProxyAsync(params string[] lines)
+    {
+        using StringReader input = new(string.Join("\n", lines) + "\n");
+        await using StringWriter output = new();
+        await new StdioProxy(input, output, _root, workingFolder: null).RunAsync(CancellationToken.None);
+        Dictionary<int, JsonNode> replies = [];
+        foreach (string line in output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            JsonNode reply = JsonNode.Parse(line)!;
+            if (reply["id"] is JsonNode id)
+            {
+                replies[id.GetValue<int>()] = reply;
+            }
+        }
+
+        return replies;
+    }
+
+    private static int FindUnusedProcessId()
+    {
+        HashSet<int> used = [.. System.Diagnostics.Process.GetProcesses().Select(p => p.Id)];
+        int id = 999_983;
+        while (used.Contains(id))
+        {
+            id--;
+        }
+
+        return id;
+    }
+}

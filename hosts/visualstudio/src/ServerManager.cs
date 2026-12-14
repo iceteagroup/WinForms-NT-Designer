@@ -22,10 +22,12 @@ namespace WinFormsNT.Designer.VisualStudio
 
         /// <param name="logLevel">One of the server's levels (<see cref="Messages.LogLevel"/>); anything else is the default.</param>
         /// <param name="logFile">A path <see cref="Messages.LogFile"/> accepted, or null for no log file.</param>
-        public StartOptions(string configuration, bool mcp = false, string? logLevel = null, string? logFile = null)
+        /// <param name="register">With <paramref name="mcp"/>: the server adds the MCP launcher to the agents' user configs.</param>
+        public StartOptions(string configuration, bool mcp = false, string? logLevel = null, string? logFile = null, bool register = true)
         {
             Configuration = configuration;
             Mcp = mcp;
+            Register = register;
             LogLevel = Messages.LogLevel(logLevel) ?? DefaultLogLevel;
             LogFile = string.IsNullOrWhiteSpace(logFile) ? null : logFile;
         }
@@ -33,6 +35,13 @@ namespace WinFormsNT.Designer.VisualStudio
         public string Configuration { get; }
 
         public bool Mcp { get; }
+
+        /// <summary>
+        ///  The server writes the MCP launcher (winforms-nt-designer-mcp) into the user config of every agent found,
+        ///  Visual Studio's %USERPROFILE%\.mcp.json among them; off passes <c>--no-mcp-register</c>. Not part of a
+        ///  server's identity: a change applies to the next server started.
+        /// </summary>
+        public bool Register { get; }
 
         /// <summary>trace, debug, information, warning, error or none (the server's <c>--log-level</c>).</summary>
         public string LogLevel { get; }
@@ -47,7 +56,7 @@ namespace WinFormsNT.Designer.VisualStudio
         /// </summary>
         public string Arguments(string serverDll, string project, int parentProcessId)
             => $"\"{serverDll}\" --host vs --port 0 --project \"{project}\" --configuration \"{Configuration}\" --parent-pid {parentProcessId} --dialogs native"
-                + (Mcp ? " --mcp" : "")
+                + (Mcp ? " --mcp" + (Register ? "" : " --no-mcp-register") : "")
                 + (LogLevel != DefaultLogLevel ? " --log-level " + LogLevel : "")
                 + (LogFile != null ? $" --log \"{LogFile}\"" : "");
 

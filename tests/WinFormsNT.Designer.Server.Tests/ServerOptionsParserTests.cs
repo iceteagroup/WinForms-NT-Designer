@@ -184,6 +184,8 @@ public class ServerOptionsParserTests
     {
         Assert.False(new ServerOptions().Mcp);
         Assert.True(ServerOptionsParser.Parse(["--mcp"]).Options!.Mcp);
+        Assert.True(new ServerOptions().McpRegister);
+        Assert.False(ServerOptionsParser.Parse(["--mcp", "--no-mcp-register"]).Options!.McpRegister);
         Assert.False(ServerOptionsParser.Parse(["--mcp", "--mcp"]).Succeeded);
     }
 

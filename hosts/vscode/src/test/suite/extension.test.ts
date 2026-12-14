@@ -50,10 +50,11 @@ describe("WinForms NT Designer", () => {
     const contributes = (extension.packageJSON as { contributes: { mcpServerDefinitionProviders: { id: string }[] } }).contributes;
     assert.deepStrictEqual(contributes.mcpServerDefinitionProviders.map((p) => p.id), [mcpProviderId]);
     assert.strictEqual(vscode.workspace.getConfiguration("winformsNT.designer").get<boolean>("mcp"), true);
-    assert.deepStrictEqual(mcpDefinition({ project: "/work/App/App.csproj", port: 5123, token: "abc" }), {
-      label: "WinForms NT Designer (App)",
-      url: "http://127.0.0.1:5123/mcp",
-      headers: { Authorization: "Bearer abc" },
+    // The launcher next to the server, run by the server's dotnet: no port or token in the definition.
+    assert.deepStrictEqual(mcpDefinition("/usr/bin/dotnet", "/ext/server/winforms-nt-designer.dll"), {
+      label: "WinForms NT Designer",
+      command: "/usr/bin/dotnet",
+      args: [join("/ext/server", "winforms-nt-designer-mcp.dll")],
     });
   });
 

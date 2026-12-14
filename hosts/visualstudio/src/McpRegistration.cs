@@ -1,6 +1,6 @@
-// Registers the running designer servers with Copilot (Phase 12): Visual Studio's Copilot reads the MCP servers
-// of <solution>\.vs\mcp.json (a folder that stays out of source control), so each server started with --mcp is written
-// there with its port and bearer token, and removed when it stops or the solution closes.
+// Removes the per-solution entries of earlier versions from <solution>\.vs\mcp.json. Copilot now reaches the designer
+// through the MCP launcher, which the designer server writes into %USERPROFILE%\.mcp.json (read for every solution):
+// an entry here as well would list every tool twice.
 using System;
 using System.IO;
 using System.Linq;
@@ -12,16 +12,12 @@ namespace WinFormsNT.Designer.VisualStudio
 {
     internal sealed class McpRegistration
     {
-        private readonly ServerManager _servers;
-        private readonly Func<bool> _enabled;
         private readonly Action<string> _log;
         private readonly object _gate = new object();
         private string? _solutionFolder;
 
-        public McpRegistration(ServerManager servers, Func<bool> enabled, Action<string> log)
+        public McpRegistration(ServerManager servers, Action<string> log)
         {
-            _servers = servers;
-            _enabled = enabled;
             _log = log;
             servers.Changed += (_, _) => Task.Run(Update);
         }
@@ -47,7 +43,7 @@ namespace WinFormsNT.Designer.VisualStudio
         {
             if (_solutionFolder is string folder)
             {
-                Write(folder, _enabled() ? _servers.Running().Where(s => s.Mcp).ToArray() : Array.Empty<RunningServer>());
+                Write(folder, Array.Empty<RunningServer>());
             }
         }
 

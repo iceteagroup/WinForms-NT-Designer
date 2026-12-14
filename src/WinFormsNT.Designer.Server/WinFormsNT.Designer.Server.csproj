@@ -27,6 +27,8 @@
     <ProjectReference Include="../WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
     <ProjectReference Include="../WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
     <ProjectReference Include="../WinFormsNT.Designer.Designers/WinFormsNT.Designer.Designers.csproj" />
+    <!-- The MCP launcher ships next to the server (the hosts run its install); the server writes its discovery files. -->
+    <ProjectReference Include="../WinFormsNT.Designer.McpLauncher/WinFormsNT.Designer.McpLauncher.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="WinFormsNT.Designer.Server.Tests" />

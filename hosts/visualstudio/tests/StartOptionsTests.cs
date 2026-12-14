@@ -105,6 +105,8 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
                 @"""C:\x\server.dll"" --host vs --port 0 --project ""C:\My Apps\App.csproj"" --configuration ""Release"" --parent-pid 42 --dialogs native --mcp --log-level debug --log ""C:\My Logs\d.App.log""",
                 new StartOptions("Release", mcp: true, "Debug", @"C:\My Logs\d.App.log").Arguments(@"C:\x\server.dll", @"C:\My Apps\App.csproj", 42));
             Assert.EndsWith(" --parent-pid 42 --dialogs native --log-level none", new StartOptions("Debug", logLevel: "none").Arguments("s", "p", 42));
+            Assert.EndsWith(" --dialogs native --mcp --no-mcp-register", new StartOptions("Debug", mcp: true, register: false).Arguments("s", "p", 42));
+            Assert.EndsWith(" --dialogs native", new StartOptions("Debug", mcp: false, register: false).Arguments("s", "p", 42));
         }
 
         [Fact]

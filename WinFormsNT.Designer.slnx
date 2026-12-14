@@ -3,6 +3,7 @@
     <Project Path="src/WinFormsNT.Designer.Protocol/WinFormsNT.Designer.Protocol.csproj" />
     <Project Path="src/WinFormsNT.Designer.Core/WinFormsNT.Designer.Core.csproj" />
     <Project Path="src/WinFormsNT.Designer.Serialization/WinFormsNT.Designer.Serialization.csproj" />
+    <Project Path="src/WinFormsNT.Designer.McpLauncher/WinFormsNT.Designer.McpLauncher.csproj" />
     <Project Path="src/WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
     <Project Path="src/WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
     <Project Path="src/WinFormsNT.Designer.Api.Analyzers/WinFormsNT.Designer.Api.Analyzers.csproj" />

@@ -30,19 +30,21 @@ public abstract class FormServerTests : IAsyncLifetime
     /// <summary>Whether the server serves the MCP endpoint (<c>--mcp</c>).</summary>
     private protected virtual bool Mcp => false;
 
+    private protected virtual string? McpDiscoveryRoot => null;
+
     /// <summary>Changes to the web server's limits (none unless a test class needs a stricter server).</summary>
     private protected virtual Action<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions>? Kestrel => null;
 
     public async Task InitializeAsync()
     {
         _sample = CreateSample();
-        _server = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None, Host = Host, Mcp = Mcp, Kestrel = Kestrel }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
+        _server = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None, Host = Host, Mcp = Mcp, McpDiscoveryRoot = McpDiscoveryRoot, Kestrel = Kestrel }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
         await _server.StartAsync();
         await _server.Project!.Initialized;
         Assert.Equal(ExpectsBuild, _server.Project.Current is not null);
     }
 
-    public async Task DisposeAsync()
+    public virtual async Task DisposeAsync()
     {
         await _server.DisposeAsync();
         _sample.Dispose();

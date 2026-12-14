@@ -146,7 +146,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       applying.trigger();
     }),
     // Copilot (MCP): the running servers, when winformsNT.designer.mcp is on (VS Code 1.101 and later).
-    ...registerMcp(servers, (context.extension.packageJSON as { version: string }).version),
+    ...registerMcp(() => findDotNet() ?? "dotnet", serverDll, (context.extension.packageJSON as { version: string }).version),
     // Forms in the Explorer: a badge on the .cs files that open in the designer.
     (() => {
       const decorations = new FormDecorationProvider();

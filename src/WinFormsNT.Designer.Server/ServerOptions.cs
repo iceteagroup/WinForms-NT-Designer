@@ -63,6 +63,18 @@ public sealed record ServerOptions
     public bool Mcp { get; init; }
 
     /// <summary>
+    ///  Where the MCP endpoint's discovery file is written (the root, <c>~/.nt-designer</c>; null writes none): the
+    ///  launcher finds the server through it. The server sets it with <see cref="Mcp"/>; the tests use their own.
+    /// </summary>
+    public string? McpDiscoveryRoot { get; init; }
+
+    /// <summary>
+    ///  Under an IDE host, with <see cref="Mcp"/>: add the MCP launcher to the user config of every agent found
+    ///  (<c>--no-mcp-register</c> turns it off).
+    /// </summary>
+    public bool McpRegister { get; init; } = true;
+
+    /// <summary>
     ///  Editor dialogs open as windows of the operating system (<c>--dialogs native</c>), not as streamed
     ///  surfaces. For a server on the user's desktop only: a remote server's windows would open where nobody sees them.
     /// </summary>

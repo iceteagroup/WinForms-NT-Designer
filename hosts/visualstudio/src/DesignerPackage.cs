@@ -127,7 +127,7 @@ namespace WinFormsNT.Designer.VisualStudio
                 _options.Applied += (_, _) => OnOptionsApplied();
             });
             Servers = new ServerManager(Path.Combine(folder, "server", "winforms-nt-designer.dll"), Log, () => _options.ServeMcp, () => _options.StartTimeoutSeconds);
-            _mcp = new McpRegistration(Servers, () => _options.RegisterWithCopilot, Log);
+            _mcp = new McpRegistration(Servers, Log);
             Servers.ServerExited += OnServerExited;
             Step("editor", () => RegisterEditorFactory(new DesignerEditorFactory(this)));
             try
@@ -240,7 +240,7 @@ namespace WinFormsNT.Designer.VisualStudio
             }
 
             _refusedLogFile = refused;
-            return new StartOptions(ConfigurationOf(project), _options.ServeMcp, _options.LogLevel.ToString(), logFile);
+            return new StartOptions(ConfigurationOf(project), _options.ServeMcp, _options.LogLevel.ToString(), logFile, _options.RegisterWithCopilot);
         }
 
         /// <summary>

@@ -48,6 +48,10 @@ public static class Program
         }
 
         ServerOptions options = result.Options!;
+        if (options.Mcp && options.McpDiscoveryRoot is null)
+        {
+            options = options with { McpDiscoveryRoot = McpLauncher.Discovery.DefaultRoot };
+        }
         IHostAdapter? adapter = HostAdapters.Create(options.Host, options, OpenBrowser, out string? unavailable);
         if (adapter is null)
         {
@@ -88,6 +92,11 @@ public static class Program
             _ = WatchParentAsync(parentId, lifetime, logger);
         }
 
+        if (options.Mcp && options.McpRegister && options.Host != HostKind.Standalone && options.McpDiscoveryRoot is { } root)
+        {
+            _ = Task.Run(() => RegisterWithAgents(root, logger));
+        }
+
         await adapter.OnListeningAsync(server.ClientUrl, lifetime.ApplicationStopping).ConfigureAwait(false);
         logger.LogInformation("Listening on 127.0.0.1:{Port} (host {Host}).", server.Port, options.Host);
         await server.WaitForShutdownAsync(CancellationToken.None).ConfigureAwait(false);
@@ -105,6 +114,25 @@ public static class Program
         catch (OperationCanceledException)
         {
             // Stopping anyway.
+        }
+    }
+
+    // The launcher's entry in every agent's user config (written once, refreshed after an update; never repo files).
+    private static void RegisterWithAgents(string root, ILogger logger)
+    {
+        try
+        {
+            McpLauncher.LauncherCommand command = McpLauncher.AgentConfigs.InstallLauncher(root);
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string? localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } l ? l : null;
+            foreach (string line in McpLauncher.AgentConfigs.Apply(McpLauncher.AgentConfigs.Known(home, localAppData), command, remove: false))
+            {
+                logger.LogInformation("MCP: {Line}", line);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("MCP: the launcher could not be installed in {Root} ({Message}).", root, e.Message);
         }
     }
 
