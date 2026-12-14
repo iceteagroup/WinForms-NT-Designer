@@ -2,7 +2,7 @@
   "name": "winforms-nt-designer",
   "displayName": "WinForms NT Designer",
   "description": "A visual designer for WinForms NT forms (.cs with .Designer.cs, .vb with .Designer.vb).",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "publisher": "icetea",
   "icon": "media/icon.png",
   "license": "MIT",

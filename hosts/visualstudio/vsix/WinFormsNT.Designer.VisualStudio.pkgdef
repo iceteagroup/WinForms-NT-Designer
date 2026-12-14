@@ -2,7 +2,7 @@
 ; are those of src/Guids.cs; the attributes on DesignerPackage say the same.
 
 [$RootKey$\Packages\{13ec476a-d555-45ec-a4f9-170f5976c188}]
-@="WinFormsNT.Designer.VisualStudio.DesignerPackage, WinFormsNT.Designer.VisualStudio, Version=0.1.0.0, Culture=neutral, PublicKeyToken=null"
+@="WinFormsNT.Designer.VisualStudio.DesignerPackage, WinFormsNT.Designer.VisualStudio, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"
 "InprocServer32"="$WinDir$\SYSTEM32\MSCOREE.DLL"
 "Class"="WinFormsNT.Designer.VisualStudio.DesignerPackage"
 "CodeBase"="$PackageFolder$\WinFormsNT.Designer.VisualStudio.dll"

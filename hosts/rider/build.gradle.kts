@@ -10,7 +10,7 @@ plugins {
 
 group = "com.winformsnt"
 // CI gives each build its own version (an IDE may keep an installed plugin of the same version).
-version = System.getenv("GITHUB_RUN_NUMBER")?.let { "0.1.$it" } ?: "0.1.0"
+version = System.getenv("GITHUB_RUN_NUMBER")?.let { "1.0.$it" } ?: "1.0.0"
 
 repositories {
     mavenCentral()

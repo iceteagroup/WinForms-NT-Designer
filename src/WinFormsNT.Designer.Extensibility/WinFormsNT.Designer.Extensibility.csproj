@@ -11,7 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
     <PackageId>WinForms-NT.Designer.Extensibility</PackageId>
-    <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 0.1.0-preview.1. -->
+    <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 1.0.0-preview.1. -->
     <Version Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</Version>
     <Authors>Ice Tea Group</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

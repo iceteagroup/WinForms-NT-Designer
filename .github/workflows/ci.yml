@@ -95,8 +95,8 @@ jobs:
           npm run compile
           xvfb-run -a node ./out/test/runTests.js
           dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
-          # Each build gets its own version (0.1.<run>): VS Code keeps an installed extension of the same version.
-          npm version "0.1.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          # Each build gets its own version (1.0.<run>): VS Code keeps an installed extension of the same version.
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
           npm run package
 
       - name: Upload the VSIX
@@ -137,7 +137,7 @@ jobs:
         run: |
           dotnet build hosts/visualstudio -c Release --nologo
           dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server --nologo
-          python3 hosts/visualstudio/pack-vsix.py --version "0.1.${{ github.run_number }}"
+          python3 hosts/visualstudio/pack-vsix.py --version "1.0.${{ github.run_number }}"
           python3 hosts/visualstudio/test_pack_vsix.py
 
       # The Visual Studio host's tests: net472, so Windows only. They compile the host's
