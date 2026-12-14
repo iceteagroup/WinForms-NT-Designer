@@ -17,6 +17,7 @@ internal sealed class McpDiscoveryFile(string root, DesignerServer server, Sessi
     private readonly object _gate = new();
     private readonly DateTimeOffset _startedAt = DateTimeOffset.UtcNow;
     private Timer? _timer;
+    private int _pending;
     private bool _disposed;
 
     public string Path => System.IO.Path.Combine(McpLauncher.Discovery.Folder(root), $"{Environment.ProcessId}.json");
@@ -28,13 +29,21 @@ internal sealed class McpDiscoveryFile(string root, DesignerServer server, Sessi
         Write();
     }
 
-    private void OnActivated(int id) => _timer?.Change(Throttle, Timeout.InfiniteTimeSpan);
+    // At most one write a second while the user works (not one after they stop).
+    private void OnActivated(int id)
+    {
+        if (Interlocked.Exchange(ref _pending, 1) == 0)
+        {
+            _timer?.Change(Throttle, Timeout.InfiniteTimeSpan);
+        }
+    }
 
     /// <summary>Writes the file now (the tests; the timer).</summary>
     internal void Write()
     {
         lock (_gate)
         {
+            Interlocked.Exchange(ref _pending, 0);
             if (_disposed)
             {
                 return;
