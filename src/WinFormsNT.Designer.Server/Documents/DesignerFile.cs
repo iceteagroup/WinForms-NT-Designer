@@ -573,6 +573,54 @@ public sealed class DesignerFile
 
     public bool CanRedo => _redo.Count > 0;
 
+    /// <summary>The number of steps that can be undone (the MCP tools' batches mark where theirs begin).</summary>
+    public int UndoDepth => _undo.Count;
+
+    /// <summary>The description of the step <see cref="Undo"/> would revert, or null.</summary>
+    public string? UndoDescription => _undo.TryPeek(out Transaction? top) ? top.Description : null;
+
+    /// <summary>
+    ///  Folds the steps made since the history was <paramref name="depth"/> deep into one step, so that one undo
+    ///  reverts them all (an MCP batch: several properties, one undo step). Returns whether there was a step to fold.
+    /// </summary>
+    public bool MergeUndo(int depth, string description)
+    {
+        if (_undo.Count <= depth)
+        {
+            return false;
+        }
+
+        List<Transaction> steps = [];
+        while (_undo.Count > depth)
+        {
+            steps.Add(_undo.Pop());
+        }
+
+        steps.Reverse();
+        List<(SideFile File, string? Before, string? After)> sides = [];
+        foreach (Transaction step in steps)
+        {
+            foreach ((SideFile file, string? before, string? after) in step.Sides)
+            {
+                int at = sides.FindIndex(s => ReferenceEquals(s.File, file));
+                if (at < 0)
+                {
+                    sides.Add((file, before, after));
+                }
+                else
+                {
+                    sides[at] = (file, sides[at].Before, after);
+                }
+            }
+        }
+
+        _undo.Push(new Transaction(description, steps[0].Before, steps[^1].After, sides));
+        return true;
+    }
+
+    /// <summary>Forgets the steps that could be redone (a batch that was rolled back is not offered again).</summary>
+    public void ClearRedo() => _redo.Clear();
+
     /// <summary>The text the file has on disk, as far as the designer knows (as opened, or as last saved).</summary>
     public string SavedText { get; private set; }
 

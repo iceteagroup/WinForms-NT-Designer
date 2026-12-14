@@ -58,6 +58,9 @@ public sealed class McpDesigner : IDisposable
         }
     }
 
+    /// <summary>When the user last worked in the document's designer, or null.</summary>
+    public DateTimeOffset? ActiveAt(int documentId) => _registry.ActiveAt(documentId);
+
     /// <summary>The document a tool acts on: the one it names, or else the active designer.</summary>
     public int Resolve(int? documentId)
     {
@@ -139,6 +142,36 @@ public sealed class McpDesigner : IDisposable
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    ///  Runs the requests of one tool call as one undo step that applies whole or not at all: the steps the requests
+    ///  make are folded into one named <paramref name="description"/>; when a request fails, the steps already made
+    ///  are undone and forgotten, and the error is thrown.
+    /// </summary>
+    public async Task<T> BatchAsync<T>(int documentId, string description, Func<Task<T>> body)
+    {
+        DesignDocument document = Document(documentId) ?? throw new McpDesignerException($"Document {documentId} is not open in a designer.");
+        DesignerFile file = document.File!;
+        int depth = await _ui.InvokeAsync(() => file.UndoDepth).ConfigureAwait(false);
+        T result;
+        try
+        {
+            result = await body().ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            if (await _ui.InvokeAsync(() => file.MergeUndo(depth, description)).ConfigureAwait(false))
+            {
+                await RequestAsync(RpcMethods.Undo, new DocumentRef(documentId), documentId, default).ConfigureAwait(false);
+                await _ui.InvokeAsync(file.ClearRedo).ConfigureAwait(false);
+            }
+
+            throw;
+        }
+
+        await _ui.InvokeAsync(() => file.MergeUndo(depth, description)).ConfigureAwait(false);
+        return result;
     }
 
     /// <summary>The surface as a PNG: the form as the designer draws it (device pixels of the last present).</summary>

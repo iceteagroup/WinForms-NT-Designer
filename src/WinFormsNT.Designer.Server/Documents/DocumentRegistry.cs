@@ -18,6 +18,8 @@ public sealed class DocumentRegistry
     /// <summary>The documents the user worked in, the most recent first (<c>document/activate</c>).</summary>
     private readonly List<int> _recent = [];
 
+    private readonly Dictionary<int, DateTimeOffset> _activeAt = [];
+
     public int NextId() => Interlocked.Increment(ref _lastId);
 
     /// <summary>The editors opened from an attached view: the session that holds them, the view, and their frames' acknowledgement.</summary>
@@ -68,6 +70,16 @@ public sealed class DocumentRegistry
         {
             _recent.Remove(id);
             _recent.Insert(0, id);
+            _activeAt[id] = DateTimeOffset.UtcNow;
+        }
+    }
+
+    /// <summary>When the user last worked in the document's view (UTC), or null (MCP: which designer the user is in).</summary>
+    public DateTimeOffset? ActiveAt(int id)
+    {
+        lock (_recent)
+        {
+            return _activeAt.TryGetValue(id, out DateTimeOffset at) ? at : null;
         }
     }
 
@@ -88,6 +100,7 @@ public sealed class DocumentRegistry
         lock (_recent)
         {
             _recent.Remove(id);
+            _activeAt.Remove(id);
         }
 
         lock (_views)

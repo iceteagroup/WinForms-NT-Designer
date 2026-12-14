@@ -15,19 +15,28 @@ using WinFormsNT.Designer.Server.Documents;
 namespace WinFormsNT.Designer.Server.Mcp;
 
 /// <summary>
-///  The MCP tools of the designer. The names are shared with the wpf-nt designer. Reads
-///  describe the open forms; writes are the designer's own edits (one undo step each), never source text or pixels.
+///  The MCP tools of the designer. They follow the NT designers' shared tool contract (the wpf-nt and maui-nt
+///  designers serve the same tools, arguments and results under their own prefix), so one agent instruction works for
+///  all three: <c>document</c> is optional and means the designer the user is working in at the time of the call;
+///  elements are named by <c>element</c>/<c>elements</c>; every write is one undo step, applied whole or not at all.
+///  Reads describe the open forms; writes are the designer's own edits, never source text or pixels.
 /// </summary>
 [McpServerToolType]
 public sealed class DesignerTools(McpDesigner designer)
 {
+    /// <summary>The designer's name in results (<c>get_context</c>), as the other NT designers give theirs.</summary>
+    public const string DesignerName = "winforms";
+
     /// <summary>What the server tells the model about its tools (the MCP initialize result's instructions).</summary>
     public const string Instructions =
         "These tools are the WinForms designer: they see and change the forms the user has open in it. "
         + "Change a form (add, remove, move, rename controls, set properties, wire events) with these tools, never by editing its .Designer.cs file: "
         + "the designer writes InitializeComponent itself, as Visual Studio does, and the IDE shows its changes; an edit to that file by hand races the designer's. "
-        + "The tools act on the designer the user is working in when they are given no documentId; winforms_list_documents lists the open ones. "
-        + "Check a layout with winforms_render or winforms_get_outline after changing it. Event handler bodies are written in the form's own .cs file.";
+        + "Leave out document to act on the form the user is working in now: it follows the user when they switch to another form mid-conversation, and every result names the form it acted on. "
+        + "When the user says this, these, here or the selected control, call winforms_get_context first: it gives the active form and the selection. "
+        + "If other NT designers (wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
+        + "Every write is one undo step and is applied whole or not at all; winforms_invoke_command undo takes it back. "
+        + "Check a layout with winforms_render or winforms_get_outline after changing it. Event handler bodies are written in the form's own .cs file. Nothing is saved until winforms_save.";
 
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web)
     {
@@ -35,33 +44,100 @@ public sealed class DesignerTools(McpDesigner designer)
         WriteIndented = false,
     };
 
-    /// <summary>What every tool says of its documentId.</summary>
-    private const string DocumentHelp = "The document (from winforms_list_documents); omit it for the designer the user is working in (the active one).";
+    /// <summary>What every tool says of its document.</summary>
+    private const string DocumentHelp = "The document id (from winforms_list_documents); omit it for the form the user is working in now.";
 
-    // ---- Read ----
+    private const string ElementHelp = "The component's name (the form's own name for the form).";
 
-    [McpServerTool(Name = "winforms_list_documents", ReadOnly = true, Idempotent = true)]
-    [Description("Lists the forms and user controls open in the WinForms designer: their documentId, designer file, root component, whether they have unsaved changes, and which one is active (the one the user is working in, which the other tools act on when they are given no documentId).")]
-    public string ListDocuments()
+    // ---- Context ----
+
+    [McpServerTool(Name = "winforms_get_context", Title = "What the user is working on", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("What the user is working on now: the active form (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected controls with their type, bounds and text. Call it first when the user says this, these, here or the selected control.")]
+    public async Task<string> GetContext()
     {
-        int? active = designer.Active?.Id;
-        return Json(designer.Documents.Select(d => new
+        IReadOnlyList<DesignDocument> documents = designer.Documents;
+        if (designer.Active is not { } active)
         {
-            documentId = d.Id,
-            active = d.Id == active ? true : (bool?)null,
+            return Json(new { designer = DesignerName, document = (object?)null, openDocuments = 0, hint = "No form is open in the WinForms designer." });
+        }
+
+        IReadOnlyList<string> selected = active.Selection;
+        string? primary = active.PrimarySelection;
+        object[] selection = active.File?.Design is null ? [] : await designer.ReadAsync(active.Id, (_, design) =>
+            selected.Select(id => design.Find(id) is { } component ? Describe(design, component, id, id == primary) : null).OfType<object>().ToArray()).ConfigureAwait(false);
+        return Json(new
+        {
+            designer = DesignerName,
+            document = Document(active),
+            selection,
+            openDocuments = documents.Count,
+        });
+    }
+
+    private static object Describe(LoadedDesign design, IComponent component, string name, bool primary) => component is Control control
+        ? new
+        {
+            element = name,
+            type = control.GetType().FullName,
+            bounds = control == design.Root ? null : new { x = control.Left, y = control.Top, width = control.Width, height = control.Height },
+            parent = control == design.Root || control.Parent is null ? null : DesignGeometry.Name(design, control.Parent),
+            text = string.IsNullOrEmpty(control.Text) ? null : control.Text,
+            primary = primary ? true : (bool?)null,
+        }
+        : new { element = name, type = component.GetType().FullName, bounds = (object?)null, parent = (string?)null, text = (string?)null, primary = primary ? true : (bool?)null };
+
+    private object Document(DesignDocument d) => new
+    {
+        document = d.Id,
+        active = d.Id == designer.Active?.Id ? true : (bool?)null,
+        activeAt = designer.ActiveAt(d.Id),
+        path = d.File!.DesignerPath,
+        root = d.File.Editor.Code.ClassName,
+        rootType = d.File.Design?.RootType.FullName,
+        unsaved = d.File.IsDirty,
+        readOnly = d.ReadOnlyReason,
+    };
+
+    /// <summary>The document a write acted on, for its result: the agent sees when the user switched forms.</summary>
+    private object Where(int doc)
+    {
+        DesignerFile? file = designer.Document(doc)?.File;
+        return new { document = doc, root = file?.Editor.Code.ClassName, path = file?.DesignerPath };
+    }
+
+    [McpServerTool(Name = "winforms_list_documents", Title = "List open forms", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Lists the forms and user controls open in the WinForms designer: their document id, designer file, root component, whether they have unsaved changes, their selection, and which one is active (the one the user is working in, which the other tools act on when they are given no document).")]
+    public string ListDocuments() => Json(new
+    {
+        documents = designer.Documents.Select(d => new
+        {
+            document = d.Id,
+            active = d.Id == designer.Active?.Id ? true : (bool?)null,
+            activeAt = designer.ActiveAt(d.Id),
             path = d.File!.DesignerPath,
             root = d.File.Editor.Code.ClassName,
             rootType = d.File.Design?.RootType.FullName,
-            dirty = d.File.IsDirty,
-            selection = d.Selection,
-        }));
+            unsaved = d.File.IsDirty,
+            selection = d.Selection.Count > 0 ? d.Selection : null,
+        }),
+    });
+
+    [McpServerTool(Name = "winforms_set_selection", Title = "Select controls", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Selects controls in the user's designer (the first is the primary selection), to show the user what you mean or what you changed. Not an edit: nothing is written and nothing is added to undo.")]
+    public async Task<string> SetSelection([Description("The components to select; empty to clear the selection.")] string[] elements, [Description(DocumentHelp)] int? document = null)
+    {
+        int doc = designer.Resolve(document);
+        await designer.RequestAsync(RpcMethods.SelectionSet, new SelectionSetParams(doc, elements, elements.FirstOrDefault()), doc, default).ConfigureAwait(false);
+        return Json(new { selected = elements, at = Where(doc) });
     }
 
-    [McpServerTool(Name = "winforms_get_outline", ReadOnly = true, Idempotent = true)]
+    // ---- Read ----
+
+    [McpServerTool(Name = "winforms_get_outline", Title = "Get the component tree", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The component tree of a form: each control's name, type, bounds in its parent's client area (x, y, width, height), Dock, Anchor, Visible and children (front of the z-order first), and the non-visual components of the tray.")]
-    public async Task<string> GetOutline([Description(DocumentHelp)] int? documentId = null)
+    public async Task<string> GetOutline([Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
+        int doc = designer.Resolve(document);
         return await designer.ReadAsync(doc, (_, design) =>
         {
             object Node(Control control, string name)
@@ -106,20 +182,20 @@ public sealed class DesignerTools(McpDesigner designer)
                 .Where(c => DesignGeometry.InTray(c) && c != design.Root && DesignGeometry.Name(design, c) is not null
                     && TypeDescriptor.GetAttributes(c)[typeof(DesignTimeVisibleAttribute)] is not DesignTimeVisibleAttribute { Visible: false })
                 .Select(c => new { name = DesignGeometry.Name(design, c), type = c.GetType().FullName })];
-            return Json(new { root, tray });
+            return Json(new { document = doc, root, tray });
         }).ConfigureAwait(false);
     }
 
-    [McpServerTool(Name = "winforms_get_properties", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "winforms_get_properties", Title = "Get properties", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The properties of a component as the property grid shows them: name, type, value (the text winforms_set_properties takes), whether it is the default, read-only, the allowed values of enums and lists, and sub-properties (Font.Size). Extender properties are named like 'ToolTip@toolTip1'.")]
     public async Task<string> GetProperties(
-        [Description("The component's name (the form's own name for the form).")] string componentId,
+        [Description(ElementHelp)] string element,
         [Description("Only properties whose name contains this text (case-insensitive); empty for all.")] string? filter = null,
         [Description("Only properties that differ from their default (the ones written in the designer file).")] bool changedOnly = false,
-        [Description(DocumentHelp)] int? documentId = null)
+        [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
-        PropertyListResult? result = await designer.RequestAsync<ComponentsRef, PropertyListResult>(RpcMethods.PropertyList, new ComponentsRef(doc, [componentId]), doc, default).ConfigureAwait(false);
+        int doc = designer.Resolve(document);
+        PropertyListResult? result = await designer.RequestAsync<ComponentsRef, PropertyListResult>(RpcMethods.PropertyList, new ComponentsRef(doc, [element]), doc, default).ConfigureAwait(false);
         IEnumerable<PropertyItem> items = result?.Properties ?? [];
         if (!string.IsNullOrEmpty(filter))
         {
@@ -131,7 +207,7 @@ public sealed class DesignerTools(McpDesigner designer)
             items = items.Where(p => !p.IsDefault);
         }
 
-        return Json(items.Select(Property));
+        return Json(new { element, properties = items.Select(Property) });
     }
 
     private static object Property(PropertyItem p) => new
@@ -151,58 +227,84 @@ public sealed class DesignerTools(McpDesigner designer)
         properties = p.Children is { Count: > 0 } children ? children.Select(Property) : null,
     };
 
-    [McpServerTool(Name = "winforms_list_events", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "winforms_list_events", Title = "List events", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The events of a component: their names, the handler wired to each, and the form's methods that could handle it.")]
-    public async Task<string> ListEvents([Description("The component's name.")] string componentId, [Description(DocumentHelp)] int? documentId = null)
+    public async Task<string> ListEvents([Description(ElementHelp)] string element, [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
-        EventListResult? result = await designer.RequestAsync<ComponentRef, EventListResult>(RpcMethods.EventList, new ComponentRef(doc, componentId), doc, default).ConfigureAwait(false);
-        return Json((result?.Events ?? []).Select(e => new { name = e.Name, category = e.Category, handler = e.Handler, compatible = e.Compatible.Count > 0 ? e.Compatible : null }));
+        int doc = designer.Resolve(document);
+        EventListResult? result = await designer.RequestAsync<ComponentRef, EventListResult>(RpcMethods.EventList, new ComponentRef(doc, element), doc, default).ConfigureAwait(false);
+        return Json(new { element, events = (result?.Events ?? []).Select(e => new { name = e.Name, category = e.Category, handler = e.Handler, compatible = e.Compatible.Count > 0 ? e.Compatible : null }) });
     }
 
-    [McpServerTool(Name = "winforms_render", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "winforms_render", Title = "Render the form", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("A picture of the form as the designer draws it (PNG). Use it to check a layout after changing it.")]
-    public async Task<CallToolResult> Render([Description(DocumentHelp)] int? documentId = null)
+    public async Task<CallToolResult> Render([Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
+        int doc = designer.Resolve(document);
         byte[] png = await designer.RenderAsync(doc).ConfigureAwait(false);
         return new CallToolResult { Content = [ImageContentBlock.FromBytes(png, "image/png")] };
     }
 
-    [McpServerTool(Name = "winforms_get_source", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "winforms_get_source", Title = "Get the designer code", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The designer file's text (InitializeComponent) as the designer has it now, unsaved changes included. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.")]
-    public async Task<string> GetSource([Description(DocumentHelp)] int? documentId = null)
+    public async Task<string> GetSource([Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
+        int doc = designer.Resolve(document);
         DocumentSourceResult? result = await designer.RequestAsync<DocumentRef, DocumentSourceResult>(RpcMethods.DocumentSource, new DocumentRef(doc), doc, default).ConfigureAwait(false);
         return result?.Text ?? "";
     }
 
-    [McpServerTool(Name = "winforms_list_toolbox", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = "winforms_list_toolbox", Title = "List the toolbox", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("The controls and components that can be added to the form (winforms_add_component): id, name, full type name and category.")]
-    public async Task<string> ListToolbox([Description("Only items whose name contains this text; empty for all.")] string? filter = null, [Description(DocumentHelp)] int? documentId = null)
+    public async Task<string> ListToolbox([Description("Only items whose name contains this text; empty for all.")] string? filter = null, [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
+        int doc = designer.Resolve(document);
         ToolboxListResult? result = await designer.RequestAsync<DocumentRef, ToolboxListResult>(RpcMethods.ToolboxList, new DocumentRef(doc), doc, default).ConfigureAwait(false);
-        return Json((result?.Categories ?? []).SelectMany(c => c.Items.Select(i => (Category: c.Name, Item: i)))
-            .Where(e => string.IsNullOrEmpty(filter) || e.Item.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase) || (e.Item.FullName ?? e.Item.Id).Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .Select(e => new { id = e.Item.Id, name = e.Item.DisplayName, type = e.Item.FullName, category = e.Category }));
+        return Json(new
+        {
+            items = (result?.Categories ?? []).SelectMany(c => c.Items.Select(i => (Category: c.Name, Item: i)))
+                .Where(e => string.IsNullOrEmpty(filter) || e.Item.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase) || (e.Item.FullName ?? e.Item.Id).Contains(filter, StringComparison.OrdinalIgnoreCase))
+                .Select(e => new { id = e.Item.Id, name = e.Item.DisplayName, type = e.Item.FullName, category = e.Category }),
+        });
+    }
+
+    [McpServerTool(Name = "winforms_list_commands", Title = "List designer commands", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The commands winforms_invoke_command runs: the designer's own (undo, redo, alignment, same size, spacing, centering, z-order, lock) and the smart-tag actions of a component (DataGridView's Add Column, TableLayoutPanel's Add Row...).")]
+    public async Task<string> ListCommands(
+        [Description("The component whose smart-tag actions to list; omit for the primary selection's.")] string? element = null,
+        [Description(DocumentHelp)] int? document = null)
+    {
+        int doc = designer.Resolve(document);
+        CommandListResult? list = await designer.RequestAsync<DocumentRef, CommandListResult>(RpcMethods.CommandList, new DocumentRef(doc), doc, default).ConfigureAwait(false);
+        string? target = string.IsNullOrEmpty(element) ? designer.Document(doc)?.PrimarySelection : element;
+        ActionItem[] actions = target is null ? [] : await ActionsAsync(doc, target).ConfigureAwait(false);
+        return Json(new
+        {
+            commands = (list?.Commands ?? []).Select(c => new { id = c.Id, label = c.Label.Replace("&", "", StringComparison.Ordinal), group = c.Group }),
+            actions = actions.Length == 0 ? null : new { element = target, items = actions.Select(a => new { id = a.Id, name = a.DisplayName, kind = a.Kind == ActionItemKind.Property ? "property" : "method", value = a.Property?.ValueText }) },
+        });
+    }
+
+    private async Task<ActionItem[]> ActionsAsync(int doc, string element)
+    {
+        ActionListResult? actions = await designer.RequestAsync<ComponentRef, ActionListResult>(RpcMethods.ActionList, new ComponentRef(doc, element), doc, default).ConfigureAwait(false);
+        return [.. (actions?.Items ?? []).Where(a => a.Kind is ActionItemKind.Method or ActionItemKind.Property)];
     }
 
     // ---- Write ----
 
-    [McpServerTool(Name = "winforms_add_component", Destructive = false)]
+    [McpServerTool(Name = "winforms_add_component", Title = "Add a control", Destructive = false, OpenWorld = false)]
     [Description("Adds a control or component from the toolbox (one undo step). The designer names it (button1, ...); rename it with winforms_set_properties Name. Returns the new name.")]
     public async Task<string> AddComponent(
         [Description("The toolbox item: its id, full type name (System.Windows.Forms.Button) or name (Button).")] string type,
-        [Description("The container to add it to (a Panel, GroupBox, TabPage...); empty for the form.")] string? parentId = null,
+        [Description("The container to add it to (a Panel, GroupBox, TabPage...); empty for the form.")] string? parent = null,
         [Description("x in the parent's client area; default 0.")] int? x = null,
         [Description("y in the parent's client area; default 0.")] int? y = null,
         [Description("Width; the control's default size when omitted.")] int? width = null,
         [Description("Height; the control's default size when omitted.")] int? height = null,
-        [Description(DocumentHelp)] int? documentId = null)
+        [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
+        int doc = designer.Resolve(document);
         ToolboxListResult? toolbox = await designer.RequestAsync<DocumentRef, ToolboxListResult>(RpcMethods.ToolboxList, new DocumentRef(doc), doc, default).ConfigureAwait(false);
         ToolboxItem[] items = [.. (toolbox?.Categories ?? []).SelectMany(c => c.Items)];
         ToolboxItem item = items.FirstOrDefault(i => i.Id == type || i.FullName == type)
@@ -210,57 +312,74 @@ public sealed class DesignerTools(McpDesigner designer)
             ?? throw new McpDesignerException($"No toolbox item {type}. winforms_list_toolbox lists them.");
 
         // The request takes surface coordinates: the parent's client area's origin on the surface, plus x and y.
-        Point origin = await designer.ReadAsync(doc, (document, design) =>
+        (Point origin, string parentName) = await designer.ReadAsync(doc, (document, design) =>
         {
-            Control parent = parentId is null or "" ? (Control)design.Root : design.Find(parentId) as Control ?? throw new McpDesignerException($"No control {parentId}.");
-            return DesignSnapLines.ClientBounds(parent, document.Form).Location;
+            Control container = parent is null or "" ? (Control)design.Root : design.Find(parent) as Control ?? throw new McpDesignerException($"No control {parent}.");
+            return (DesignSnapLines.ClientBounds(container, document.Form).Location, parent is null or "" ? design.Code.ClassName : parent);
         }).ConfigureAwait(false);
         DesignRect bounds = new(origin.X + (x ?? 0), origin.Y + (y ?? 0), width ?? 0, height ?? 0);
-        ComponentAddResult? result = await designer.RequestAsync<ComponentAddParams, ComponentAddResult>(RpcMethods.ComponentAdd, new ComponentAddParams(doc, item.Id, bounds, parentId is "" ? null : parentId), doc, default).ConfigureAwait(false);
-        return Json(new { added = result?.ComponentId, type = item.FullName ?? item.Id });
+        ComponentAddResult? result = await designer.RequestAsync<ComponentAddParams, ComponentAddResult>(RpcMethods.ComponentAdd, new ComponentAddParams(doc, item.Id, bounds, parent is "" ? null : parent), doc, default).ConfigureAwait(false);
+        return Json(new { element = result?.ComponentId, type = item.FullName ?? item.Id, parent = parentName, at = Where(doc) });
     }
 
-    [McpServerTool(Name = "winforms_set_properties", Destructive = false)]
-    [Description("Sets properties of a component, each one undo step, through the designer (validated, serialized as Visual Studio does, Localizable forms included). Values are the property grid's text: \"Hello\", \"10, 20\" (Point, Size), \"Segoe UI, 9pt, style=Bold\", \"Top, Left\" (flags), \"Fill\", \"True\", \"Red\" or \"#3366CC\"; sub-properties by path (\"Font.Size\": \"12\"). Location and Size move and resize. Returns the values the designer now shows.")]
+    [McpServerTool(Name = "winforms_set_properties", Title = "Set properties", Destructive = false, OpenWorld = false)]
+    [Description("Sets properties of a component through the designer (validated, serialized as Visual Studio does, Localizable forms included), all as one undo step: when one value is refused nothing is changed. Values are the property grid's text: \"Hello\", \"10, 20\" (Point, Size), \"Segoe UI, 9pt, style=Bold\", \"Top, Left\" (flags), \"Fill\", \"True\", \"Red\" or \"#3366CC\"; sub-properties by path (\"Font.Size\": \"12\"); null resets a property to its default. Location and Size move and resize. Returns the values the designer now shows.")]
     public async Task<string> SetProperties(
-        [Description("The component's name.")] string componentId,
-        [Description("Property names and their values as text, e.g. {\"Text\": \"OK\", \"Location\": \"12, 40\"}.")] Dictionary<string, string> properties,
-        [Description(DocumentHelp)] int? documentId = null)
+        [Description(ElementHelp)] string element,
+        [Description("Property names and their values as text, e.g. {\"Text\": \"OK\", \"Location\": \"12, 40\"}; null resets one.")] Dictionary<string, string?> values,
+        [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
-        if (properties.Count == 0)
+        int doc = designer.Resolve(document);
+        if (values.Count == 0)
         {
             throw new McpDesignerException("No properties to set.");
         }
 
-        string id = componentId;
-        foreach ((string name, string value) in properties)
+        string id = await designer.BatchAsync(doc, $"Set {string.Join(", ", values.Keys)} of {element}", async () =>
         {
-            try
+            string current = element;
+            foreach ((string name, string? value) in values)
             {
-                await designer.RequestAsync(RpcMethods.PropertySet, new PropertySetParams(doc, [id], name, JsonSerializer.SerializeToElement(value)), doc, default).ConfigureAwait(false);
-            }
-            catch (McpDesignerException ex)
-            {
-                throw new McpDesignerException($"{name}: {ex.Message}");
+                try
+                {
+                    if (value is null)
+                    {
+                        await designer.RequestAsync(RpcMethods.PropertyReset, new PropertyResetParams(doc, [current], name), doc, default).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await designer.RequestAsync(RpcMethods.PropertySet, new PropertySetParams(doc, [current], name, JsonSerializer.SerializeToElement(value)), doc, default).ConfigureAwait(false);
+                    }
+                }
+                catch (McpDesignerException ex)
+                {
+                    throw new McpDesignerException($"{name}: {ex.Message} Nothing was changed.");
+                }
+
+                // A new name names the component for the next properties.
+                if (name == "Name" && value is not null)
+                {
+                    current = value;
+                }
             }
 
-            // A new name names the component for the next properties.
-            if (name == "Name")
-            {
-                id = value;
-            }
-        }
+            return current;
+        }).ConfigureAwait(false);
 
-        PropertyListResult? result = await designer.RequestAsync<ComponentsRef, PropertyListResult>(RpcMethods.PropertyList, new ComponentsRef(doc, [id]), doc, default).ConfigureAwait(false);
+        return Json(new { element = id, values = await ShownAsync(doc, id, values.Keys).ConfigureAwait(false), at = Where(doc) });
+    }
+
+    /// <summary>The values the grid shows now for some properties of a component (after the designer's conversion).</summary>
+    private async Task<Dictionary<string, string>> ShownAsync(int doc, string element, IEnumerable<string> names)
+    {
+        PropertyListResult? result = await designer.RequestAsync<ComponentsRef, PropertyListResult>(RpcMethods.PropertyList, new ComponentsRef(doc, [element]), doc, default).ConfigureAwait(false);
         Dictionary<string, string> shown = [];
-        foreach (string name in properties.Keys)
+        foreach (string name in names)
         {
-            PropertyItem? item = Find(result?.Properties ?? [], name);
-            shown[name] = item?.ValueText ?? "";
+            shown[name] = Find(result?.Properties ?? [], name)?.ValueText ?? "";
         }
 
-        return Json(new { component = id, values = shown });
+        return shown;
     }
 
     private static PropertyItem? Find(IEnumerable<PropertyItem> items, string path)
@@ -281,79 +400,119 @@ public sealed class DesignerTools(McpDesigner designer)
         return null;
     }
 
-    [McpServerTool(Name = "winforms_reset_property", Destructive = false)]
-    [Description("Resets a property to its default (the grid's Reset; one undo step): its line leaves the designer file.")]
-    public async Task<string> ResetProperty([Description("The component's name.")] string componentId, [Description("The property.")] string name, [Description(DocumentHelp)] int? documentId = null)
-    {
-        int doc = designer.Resolve(documentId);
-        await designer.RequestAsync(RpcMethods.PropertyReset, new PropertyResetParams(doc, [componentId], name), doc, default).ConfigureAwait(false);
-        return Json(new { reset = name });
-    }
-
-    [McpServerTool(Name = "winforms_move", Destructive = false)]
-    [Description("Moves controls into another container, or changes their z-order in their own (one undo step); they keep their place on screen. To move a control within its parent, set its Location.")]
+    [McpServerTool(Name = "winforms_move", Title = "Move controls", Destructive = false, OpenWorld = false)]
+    [Description("Moves controls into another container, or changes their z-order in their own (one undo step); they keep their place on screen. To move a control within its parent, set its Location with winforms_set_properties.")]
     public async Task<string> Move(
-        [Description("The controls to move.")] string[] componentIds,
-        [Description("The container (the form's own name for the form).")] string parentId,
+        [Description("The controls to move.")] string[] elements,
+        [Description("The container (the form's own name for the form).")] string parent,
         [Description("The position in the container's Controls: 0 is the front of the z-order.")] int index = 0,
-        [Description(DocumentHelp)] int? documentId = null)
+        [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
-        await designer.RequestAsync(RpcMethods.ComponentMove, new ComponentMoveParams(doc, componentIds, parentId, index), doc, default).ConfigureAwait(false);
-        return Json(new { moved = componentIds, parent = parentId, index });
+        int doc = designer.Resolve(document);
+        await designer.RequestAsync(RpcMethods.ComponentMove, new ComponentMoveParams(doc, elements, parent, index), doc, default).ConfigureAwait(false);
+        return Json(new { moved = elements, parent, index, at = Where(doc) });
     }
 
-    [McpServerTool(Name = "winforms_delete", Destructive = true)]
-    [Description("Deletes components with their children (one undo step; winforms_invoke_command Undo restores them).")]
-    public async Task<string> Delete([Description("The components to delete.")] string[] componentIds, [Description(DocumentHelp)] int? documentId = null)
+    [McpServerTool(Name = "winforms_resize", Title = "Resize a control", Destructive = false, OpenWorld = false)]
+    [Description("Sets a control's width and/or height in pixels (its Size; one undo step). A side not given keeps its size. Returns the size the designer now shows.")]
+    public async Task<string> Resize(
+        [Description(ElementHelp)] string element,
+        [Description("The width in pixels (optional).")] int? width = null,
+        [Description("The height in pixels (optional).")] int? height = null,
+        [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
-        await designer.RequestAsync(RpcMethods.ComponentDelete, new ComponentsRef(doc, componentIds), doc, default).ConfigureAwait(false);
-        return Json(new { deleted = componentIds });
-    }
-
-    [McpServerTool(Name = "winforms_set_event", Destructive = false)]
-    [Description("Wires a handler to a component's event (one undo step). A new method is created in the form's code file as an empty stub; write its body there afterwards. Returns the method and where it is.")]
-    public async Task<string> SetEvent(
-        [Description("The component's name.")] string componentId,
-        [Description("The event (Click, TextChanged...); empty for the component's default event.")] string? eventName = null,
-        [Description("The method; empty for the default name (okButton_Click).")] string? handler = null,
-        [Description(DocumentHelp)] int? documentId = null)
-    {
-        int doc = designer.Resolve(documentId);
-        EventSetResult? result = await designer.RequestAsync<EventSetParams, EventSetResult>(RpcMethods.EventSet, new EventSetParams(doc, componentId, eventName ?? "", handler ?? ""), doc, default).ConfigureAwait(false);
-        return Json(new { handler = result?.Handler, path = result?.Path, line = result?.Line });
-    }
-
-    [McpServerTool(Name = "winforms_invoke_command", Destructive = false)]
-    [Description("Runs a designer command on components (selected first): alignment (Align Lefts...), same size, spacing, centering, Bring to Front, Send to Back, Lock Controls, Undo, Redo. Call with an unknown command to get the list.")]
-    public async Task<string> InvokeCommand(
-        [Description("The command's id or label (\"format.alignLeft\", \"Align Lefts\", \"Undo\").")] string command,
-        [Description("The components it acts on, the first one the reference (alignment); empty to keep the current selection.")] string[]? componentIds = null,
-        [Description(DocumentHelp)] int? documentId = null)
-    {
-        int doc = designer.Resolve(documentId);
-        CommandListResult? list = await designer.RequestAsync<DocumentRef, CommandListResult>(RpcMethods.CommandList, new DocumentRef(doc), doc, default).ConfigureAwait(false);
-        CommandInfo[] commands = [.. list?.Commands ?? []];
-        CommandInfo info = commands.FirstOrDefault(c => string.Equals(c.Id, command, StringComparison.OrdinalIgnoreCase))
-            ?? commands.FirstOrDefault(c => string.Equals(c.Label.Replace("&", "", StringComparison.Ordinal), command, StringComparison.OrdinalIgnoreCase))
-            ?? throw new McpDesignerException($"No command {command}. The commands: {string.Join(", ", commands.Select(c => $"{c.Id} ({c.Label})"))}.");
-        if (componentIds is { Length: > 0 })
+        int doc = designer.Resolve(document);
+        if (width is null && height is null)
         {
-            await designer.RequestAsync(RpcMethods.SelectionSet, new SelectionSetParams(doc, componentIds, componentIds[0]), doc, default).ConfigureAwait(false);
+            throw new McpDesignerException("Give width and/or height.");
         }
 
-        await designer.RequestAsync(RpcMethods.CommandInvoke, new CommandInvokeParams(doc, info.Id), doc, default).ConfigureAwait(false);
-        return Json(new { invoked = info.Id });
+        if (width < 0 || height < 0)
+        {
+            throw new McpDesignerException("A size cannot be negative.");
+        }
+
+        Size size = await designer.ReadAsync(doc, (_, design) => design.Find(element) is Control control ? control.Size : throw new McpDesignerException($"No control {element}.")).ConfigureAwait(false);
+        string value = $"{width ?? size.Width}, {height ?? size.Height}";
+        await designer.RequestAsync(RpcMethods.PropertySet, new PropertySetParams(doc, [element], "Size", JsonSerializer.SerializeToElement(value)), doc, default).ConfigureAwait(false);
+        return Json(new { element, values = await ShownAsync(doc, element, ["Size"]).ConfigureAwait(false), at = Where(doc) });
     }
 
-    [McpServerTool(Name = "winforms_save", Destructive = false, Idempotent = true)]
-    [Description("Saves the form's files (designer file, code file, .resx).")]
-    public async Task<string> Save([Description(DocumentHelp)] int? documentId = null)
+    [McpServerTool(Name = "winforms_delete", Title = "Delete components", Destructive = true, OpenWorld = false)]
+    [Description("Deletes components with their children (one undo step; winforms_invoke_command undo restores them).")]
+    public async Task<string> Delete([Description("The components to delete.")] string[] elements, [Description(DocumentHelp)] int? document = null)
     {
-        int doc = designer.Resolve(documentId);
+        int doc = designer.Resolve(document);
+        await designer.RequestAsync(RpcMethods.ComponentDelete, new ComponentsRef(doc, elements), doc, default).ConfigureAwait(false);
+        return Json(new { deleted = elements, at = Where(doc) });
+    }
+
+    [McpServerTool(Name = "winforms_set_event", Title = "Wire an event", Destructive = false, OpenWorld = false)]
+    [Description("Wires a handler to a component's event (one undo step). A new method is created in the form's code file as an empty stub; write its body there afterwards. Returns the method and where it is.")]
+    public async Task<string> SetEvent(
+        [Description(ElementHelp)] string element,
+        [Description("The event (Click, TextChanged...); empty for the component's default event.")] string? @event = null,
+        [Description("The method; empty for the default name (okButton_Click).")] string? handler = null,
+        [Description(DocumentHelp)] int? document = null)
+    {
+        int doc = designer.Resolve(document);
+        EventSetResult? result = await designer.RequestAsync<EventSetParams, EventSetResult>(RpcMethods.EventSet, new EventSetParams(doc, element, @event ?? "", handler ?? ""), doc, default).ConfigureAwait(false);
+        return Json(new { element, @event, handler = result?.Handler, path = result?.Path, line = result?.Line, at = Where(doc) });
+    }
+
+    [McpServerTool(Name = "winforms_invoke_command", Title = "Run a designer command", Destructive = false, OpenWorld = false)]
+    [Description("Runs a designer command (one undo step): undo, redo, alignment (Align Lefts...), same size, spacing, centering, Bring to Front, Send to Back, Lock Controls, or a smart-tag action of a component (Add Column, Dock in Parent Container...). winforms_list_commands lists them.")]
+    public async Task<string> InvokeCommand(
+        [Description("The command's id or label (\"format.alignLeft\", \"Align Lefts\", \"undo\"), or a smart-tag action's id or name.")] string command,
+        [Description("The components it acts on, the first one the reference (alignment) or the one whose action runs; empty to keep the current selection.")] string[]? elements = null,
+        [Description("For a smart-tag property (Dock, Multiline...): the value to set, as text.")] string? value = null,
+        [Description(DocumentHelp)] int? document = null)
+    {
+        int doc = designer.Resolve(document);
+        CommandListResult? list = await designer.RequestAsync<DocumentRef, CommandListResult>(RpcMethods.CommandList, new DocumentRef(doc), doc, default).ConfigureAwait(false);
+        CommandInfo[] commands = [.. list?.Commands ?? []];
+        CommandInfo? info = commands.FirstOrDefault(c => string.Equals(c.Id, command, StringComparison.OrdinalIgnoreCase))
+            ?? commands.FirstOrDefault(c => string.Equals(c.Label.Replace("&", "", StringComparison.Ordinal), command, StringComparison.OrdinalIgnoreCase))
+            ?? commands.FirstOrDefault(c => string.Equals(c.Id.Split('.')[^1], command, StringComparison.OrdinalIgnoreCase));
+        if (info is not null)
+        {
+            if (elements is { Length: > 0 })
+            {
+                await designer.RequestAsync(RpcMethods.SelectionSet, new SelectionSetParams(doc, elements, elements[0]), doc, default).ConfigureAwait(false);
+            }
+
+            await designer.RequestAsync(RpcMethods.CommandInvoke, new CommandInvokeParams(doc, info.Id), doc, default).ConfigureAwait(false);
+            return Json(new { invoked = info.Id, at = Where(doc) });
+        }
+
+        // A smart-tag action of the component named, or of the primary selection.
+        string? target = elements is { Length: > 0 } ? elements[0] : designer.Document(doc)?.PrimarySelection;
+        ActionItem[] actions = target is null ? [] : await ActionsAsync(doc, target).ConfigureAwait(false);
+        ActionItem? action = actions.FirstOrDefault(a => string.Equals(a.Id, command, StringComparison.OrdinalIgnoreCase))
+            ?? actions.FirstOrDefault(a => string.Equals(a.DisplayName.Replace("&", "", StringComparison.Ordinal), command, StringComparison.OrdinalIgnoreCase));
+        if (action is null)
+        {
+            string available = string.Join(", ", commands.Select(c => $"{c.Id} ({c.Label.Replace("&", "", StringComparison.Ordinal)})"));
+            string ofTarget = actions.Length == 0 ? "" : $" {target}'s smart-tag actions: {string.Join(", ", actions.Select(a => a.DisplayName))}.";
+            throw new McpDesignerException($"No command {command}. The commands: {available}.{ofTarget} winforms_list_commands lists them.");
+        }
+
+        if (action.Kind == ActionItemKind.Property && value is null)
+        {
+            throw new McpDesignerException($"{action.DisplayName} is a smart-tag property: give its value.");
+        }
+
+        await designer.RequestAsync(RpcMethods.ActionInvoke, new ActionInvokeParams(doc, target!, action.Id) { Value = value is null ? null : JsonSerializer.SerializeToElement(value) }, doc, default).ConfigureAwait(false);
+        return Json(new { invoked = action.DisplayName, element = target, at = Where(doc) });
+    }
+
+    [McpServerTool(Name = "winforms_save", Title = "Save the form", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Saves the form's files (designer file, code file, .resx). The other tools only change the open form; nothing reaches the disk until this.")]
+    public async Task<string> Save([Description(DocumentHelp)] int? document = null)
+    {
+        int doc = designer.Resolve(document);
         await designer.RequestAsync(RpcMethods.DocumentSave, new DocumentRef(doc), doc, default).ConfigureAwait(false);
-        return Json(new { saved = designer.Document(doc)?.File?.DesignerPath });
+        return Json(new { saved = designer.Document(doc)?.File?.DesignerPath, at = Where(doc) });
     }
 
     private static string Json(object value) => JsonSerializer.Serialize(value, s_json);

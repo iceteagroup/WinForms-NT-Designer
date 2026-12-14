@@ -19,8 +19,9 @@ public sealed class McpTests : FormServerTests
     private static readonly string[] s_tools =
     [
         "winforms_list_documents", "winforms_get_outline", "winforms_get_properties", "winforms_list_events", "winforms_render",
-        "winforms_get_source", "winforms_list_toolbox", "winforms_add_component", "winforms_set_properties", "winforms_reset_property",
+        "winforms_get_source", "winforms_list_toolbox", "winforms_add_component", "winforms_set_properties", "winforms_resize",
         "winforms_move", "winforms_delete", "winforms_set_event", "winforms_invoke_command", "winforms_save",
+        "winforms_get_context", "winforms_set_selection", "winforms_list_commands",
     ];
 
     private protected override bool Mcp => true;
@@ -84,68 +85,83 @@ public sealed class McpTests : FormServerTests
         await using (McpClient client = await ConnectAsync())
         {
             JsonElement documents = await CallJsonAsync(client, "winforms_list_documents", []);
-            JsonElement document = Assert.Single(documents.EnumerateArray());
-            Assert.Equal(documentId, document.GetProperty("documentId").GetInt32());
+            JsonElement document = Assert.Single(documents.GetProperty("documents").EnumerateArray());
+            Assert.Equal(documentId, document.GetProperty("document").GetInt32());
             Assert.Equal(root, document.GetProperty("root").GetString());
 
             // The outline: names, types, bounds in the parent.
-            JsonElement outline = await CallJsonAsync(client, "winforms_get_outline", new() { ["documentId"] = documentId });
+            JsonElement outline = await CallJsonAsync(client, "winforms_get_outline", new() { ["document"] = documentId });
             JsonElement ok = outline.GetProperty("root").GetProperty("children").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "okButton");
             Assert.Equal("System.Windows.Forms.Button", ok.GetProperty("type").GetString());
             Assert.True(ok.GetProperty("bounds").GetProperty("width").GetInt32() > 0);
 
             // Add a button, name it and give it a text: the designer writes the code (golden).
-            JsonElement added = await CallJsonAsync(client, "winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "Button", ["x"] = 12, ["y"] = 100, ["width"] = 90, ["height"] = 26 });
-            string name = added.GetProperty("added").GetString()!;
+            JsonElement added = await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "Button", ["x"] = 12, ["y"] = 100, ["width"] = 90, ["height"] = 26 });
+            string name = added.GetProperty("element").GetString()!;
             JsonElement set = await CallJsonAsync(client, "winforms_set_properties", new()
             {
-                ["documentId"] = documentId,
-                ["componentId"] = name,
-                ["properties"] = new Dictionary<string, string> { ["Name"] = "helpButton", ["Text"] = "Help", ["BackColor"] = "Red" },
+                ["document"] = documentId,
+                ["element"] = name,
+                ["values"] = new Dictionary<string, string?> { ["Name"] = "helpButton", ["Text"] = "Help", ["BackColor"] = "Red" },
             });
-            Assert.Equal("helpButton", set.GetProperty("component").GetString());
+            Assert.Equal("helpButton", set.GetProperty("element").GetString());
             Assert.Equal("Help", set.GetProperty("values").GetProperty("Text").GetString());
-            JsonElement properties = await CallJsonAsync(client, "winforms_get_properties", new() { ["documentId"] = documentId, ["componentId"] = "helpButton", ["filter"] = "Location" });
-            Assert.Equal("12, 100", properties.EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Location").GetProperty("value").GetString());
+            JsonElement properties = await CallJsonAsync(client, "winforms_get_properties", new() { ["document"] = documentId, ["element"] = "helpButton", ["filter"] = "Location" });
+            Assert.Equal("12, 100", properties.GetProperty("properties").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Location").GetProperty("value").GetString());
 
-            CallToolResult source = await client.CallToolAsync("winforms_get_source", new Dictionary<string, object?> { ["documentId"] = documentId });
+            CallToolResult source = await client.CallToolAsync("winforms_get_source", new Dictionary<string, object?> { ["document"] = documentId });
             Assert.Equal(Text(documentId), Assert.IsType<TextContentBlock>(Assert.Single(source.Content)).Text);
             await AssertGoldenAsync("Mcp_AddAndSet", documentId);
 
             // The picture of the form.
-            CallToolResult render = await client.CallToolAsync("winforms_render", new Dictionary<string, object?> { ["documentId"] = documentId });
+            CallToolResult render = await client.CallToolAsync("winforms_render", new Dictionary<string, object?> { ["document"] = documentId });
             ImageContentBlock image = Assert.IsType<ImageContentBlock>(Assert.Single(render.Content));
             Assert.Equal("image/png", image.MimeType);
             Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], image.DecodedData.ToArray()[..4]);
 
-            // Mistakes come back as errors the model can read.
+            // Mistakes come back as errors the model can read; a batch with a refused value changes nothing.
+            string before = Text(documentId);
             Assert.Contains("NoSuchProperty", await CallErrorAsync(client, "winforms_set_properties", new()
             {
-                ["documentId"] = documentId,
-                ["componentId"] = "helpButton",
-                ["properties"] = new Dictionary<string, string> { ["NoSuchProperty"] = "1" },
+                ["document"] = documentId,
+                ["element"] = "helpButton",
+                ["values"] = new Dictionary<string, string?> { ["Text"] = "Changed", ["NoSuchProperty"] = "1" },
             }));
-            Assert.Contains("winforms_list_toolbox", await CallErrorAsync(client, "winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "NoSuchControl" }));
-            Assert.Contains("not open", await CallErrorAsync(client, "winforms_get_outline", new() { ["documentId"] = 9999 }));
+            Assert.Equal(before, Text(documentId));
+            Assert.Contains("winforms_list_toolbox", await CallErrorAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "NoSuchControl" }));
+            Assert.Contains("not open", await CallErrorAsync(client, "winforms_get_outline", new() { ["document"] = 9999 }));
 
-            // Each edit is a step of the designer's undo history: the owner's Undo takes back the color, then the text.
-            // (A color, not a font: the default font's name differs by platform, and the golden file must not.)
+            // A call is one step of the designer's undo history: the owner's Undo takes back the name, text and color
+            // together, then the tool's undo takes back the button. (A color, not a font: the default font's name differs
+            // by platform, and the golden file must not.)
             await CallAsync(owner, "undo", new { documentId });
-            Assert.DoesNotContain("this.helpButton.BackColor", Text(documentId), StringComparison.Ordinal);
-            await CallJsonAsync(client, "winforms_invoke_command", new() { ["documentId"] = documentId, ["command"] = "Undo" });
+            Assert.DoesNotContain("helpButton", Text(documentId), StringComparison.Ordinal);
             Assert.DoesNotContain("\"Help\"", Text(documentId), StringComparison.Ordinal);
+            Assert.Contains($"this.{name} = new System.Windows.Forms.Button();", Text(documentId), StringComparison.Ordinal);
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["document"] = documentId, ["command"] = "undo" });
+            Assert.DoesNotContain($"this.{name} =", Text(documentId), StringComparison.Ordinal);
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["document"] = documentId, ["command"] = "redo" });
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["document"] = documentId, ["command"] = "redo" });
+            Assert.Contains("this.helpButton.BackColor", Text(documentId), StringComparison.Ordinal);
+
+            // null resets a property; resize keeps the side not given.
+            JsonElement reset = await CallJsonAsync(client, "winforms_set_properties", new() { ["document"] = documentId, ["element"] = "helpButton", ["values"] = new Dictionary<string, string?> { ["BackColor"] = null } });
+            Assert.DoesNotContain("this.helpButton.BackColor", Text(documentId), StringComparison.Ordinal);
+            Assert.Equal(documentId, reset.GetProperty("at").GetProperty("document").GetInt32());
+            JsonElement resized = await CallJsonAsync(client, "winforms_resize", new() { ["document"] = documentId, ["element"] = "helpButton", ["width"] = 120 });
+            Assert.Equal("120, 26", resized.GetProperty("values").GetProperty("Size").GetString());
 
             // Delete, and an event handler with its stub.
-            await CallJsonAsync(client, "winforms_delete", new() { ["documentId"] = documentId, ["componentIds"] = new[] { "helpButton" } });
+            await CallJsonAsync(client, "winforms_delete", new() { ["document"] = documentId, ["elements"] = new[] { "helpButton" } });
             Assert.DoesNotContain("helpButton", Text(documentId), StringComparison.Ordinal);
-            JsonElement handler = await CallJsonAsync(client, "winforms_set_event", new() { ["documentId"] = documentId, ["componentId"] = "cancelButton", ["eventName"] = "Click" });
+            JsonElement handler = await CallJsonAsync(client, "winforms_set_event", new() { ["document"] = documentId, ["element"] = "cancelButton", ["event"] = "Click" });
             Assert.Equal("cancelButton_Click", handler.GetProperty("handler").GetString());
             Assert.Contains("this.cancelButton.Click += new System.EventHandler(this.cancelButton_Click);", Text(documentId), StringComparison.Ordinal);
 
             // Saved only when asked.
             string designerPath = Path.Combine(_sample.Directory, "LoginForm.Designer.cs");
             Assert.DoesNotContain("cancelButton_Click", File.ReadAllText(designerPath), StringComparison.Ordinal);
-            await CallJsonAsync(client, "winforms_save", new() { ["documentId"] = documentId });
+            await CallJsonAsync(client, "winforms_save", new() { ["document"] = documentId });
             Assert.Contains("cancelButton_Click", File.ReadAllText(designerPath), StringComparison.Ordinal);
             Assert.Contains("private void cancelButton_Click(object sender, EventArgs e)", File.ReadAllText(Path.Combine(_sample.Directory, "LoginForm.cs")), StringComparison.Ordinal);
         }
@@ -167,8 +183,8 @@ public sealed class McpTests : FormServerTests
             async Task<int> Active()
             {
                 JsonElement documents = await CallJsonAsync(client, "winforms_list_documents", []);
-                JsonElement active = Assert.Single(documents.EnumerateArray(), d => d.TryGetProperty("active", out JsonElement a) && a.GetBoolean());
-                return active.GetProperty("documentId").GetInt32();
+                JsonElement active = Assert.Single(documents.GetProperty("documents").EnumerateArray(), d => d.TryGetProperty("active", out JsonElement a) && a.GetBoolean());
+                return active.GetProperty("document").GetInt32();
             }
 
             async Task<string> RootOfTheActive() => (await CallJsonAsync(client, "winforms_get_outline", [])).GetProperty("root").GetProperty("name").GetString()!;
@@ -186,7 +202,7 @@ public sealed class McpTests : FormServerTests
 
             Assert.Equal(loginId, await Active());
             Assert.Equal("LoginForm", await RootOfTheActive());
-            string added = (await CallJsonAsync(client, "winforms_add_component", new() { ["type"] = "Label", ["x"] = 10, ["y"] = 10 })).GetProperty("added").GetString()!;
+            string added = (await CallJsonAsync(client, "winforms_add_component", new() { ["type"] = "Label", ["x"] = 10, ["y"] = 10 })).GetProperty("element").GetString()!;
             Assert.Contains($"this.{added} = new System.Windows.Forms.Label();", Text(loginId), StringComparison.Ordinal);
             Assert.DoesNotContain($"this.{added} =", Text(aboutId), StringComparison.Ordinal);
 
@@ -201,7 +217,7 @@ public sealed class McpTests : FormServerTests
             Assert.Equal(aboutId, await Active());
 
             // A document named still wins.
-            Assert.Equal("LoginForm", (await CallJsonAsync(client, "winforms_get_outline", new() { ["documentId"] = loginId })).GetProperty("root").GetProperty("name").GetString());
+            Assert.Equal("LoginForm", (await CallJsonAsync(client, "winforms_get_outline", new() { ["document"] = loginId })).GetProperty("root").GetProperty("name").GetString());
         }
     }
 
@@ -212,12 +228,12 @@ public sealed class McpTests : FormServerTests
         await using (owner)
         await using (McpClient client = await ConnectAsync())
         {
-            JsonElement toolbox = await CallJsonAsync(client, "winforms_list_toolbox", new() { ["documentId"] = documentId, ["filter"] = "GroupBox" });
-            Assert.Contains(toolbox.EnumerateArray(), i => i.GetProperty("type").GetString() == "System.Windows.Forms.GroupBox");
+            JsonElement toolbox = await CallJsonAsync(client, "winforms_list_toolbox", new() { ["document"] = documentId, ["filter"] = "GroupBox" });
+            Assert.Contains(toolbox.GetProperty("items").EnumerateArray(), i => i.GetProperty("type").GetString() == "System.Windows.Forms.GroupBox");
 
-            string group = (await CallJsonAsync(client, "winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "System.Windows.Forms.GroupBox", ["x"] = 200, ["y"] = 10, ["width"] = 120, ["height"] = 80 })).GetProperty("added").GetString()!;
-            string check = (await CallJsonAsync(client, "winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "CheckBox", ["parentId"] = group, ["x"] = 8, ["y"] = 20 })).GetProperty("added").GetString()!;
-            JsonElement outline = await CallJsonAsync(client, "winforms_get_outline", new() { ["documentId"] = documentId });
+            string group = (await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "System.Windows.Forms.GroupBox", ["x"] = 200, ["y"] = 10, ["width"] = 120, ["height"] = 80 })).GetProperty("element").GetString()!;
+            string check = (await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "CheckBox", ["parent"] = group, ["x"] = 8, ["y"] = 20 })).GetProperty("element").GetString()!;
+            JsonElement outline = await CallJsonAsync(client, "winforms_get_outline", new() { ["document"] = documentId });
             JsonElement groupNode = outline.GetProperty("root").GetProperty("children").EnumerateArray().Single(c => c.GetProperty("name").GetString() == group);
             JsonElement checkNode = Assert.Single(groupNode.GetProperty("children").EnumerateArray());
             Assert.Equal(check, checkNode.GetProperty("name").GetString());
@@ -225,14 +241,49 @@ public sealed class McpTests : FormServerTests
             Assert.Equal(20, checkNode.GetProperty("bounds").GetProperty("y").GetInt32());
 
             // Out of the group again, then aligned with okButton's left edge (okButton first: the reference).
-            await CallJsonAsync(client, "winforms_move", new() { ["documentId"] = documentId, ["componentIds"] = new[] { check }, ["parentId"] = "LoginForm" });
-            await CallJsonAsync(client, "winforms_invoke_command", new() { ["documentId"] = documentId, ["command"] = "Align Lefts", ["componentIds"] = new[] { "okButton", check } });
-            outline = await CallJsonAsync(client, "winforms_get_outline", new() { ["documentId"] = documentId });
+            await CallJsonAsync(client, "winforms_move", new() { ["document"] = documentId, ["elements"] = new[] { check }, ["parent"] = "LoginForm" });
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["document"] = documentId, ["command"] = "Align Lefts", ["elements"] = new[] { "okButton", check } });
+            outline = await CallJsonAsync(client, "winforms_get_outline", new() { ["document"] = documentId });
             JsonElement[] children = [.. outline.GetProperty("root").GetProperty("children").EnumerateArray()];
             Assert.Equal(
                 children.Single(c => c.GetProperty("name").GetString() == "okButton").GetProperty("bounds").GetProperty("x").GetInt32(),
                 children.Single(c => c.GetProperty("name").GetString() == check).GetProperty("bounds").GetProperty("x").GetInt32());
-            Assert.Contains("No command", await CallErrorAsync(client, "winforms_invoke_command", new() { ["documentId"] = documentId, ["command"] = "Explode" }));
+            Assert.Contains("No command", await CallErrorAsync(client, "winforms_invoke_command", new() { ["document"] = documentId, ["command"] = "Explode" }));
+        }
+    }
+
+    /// <summary>
+    ///  What the user means by "this": the context names the active form and its selection, set_selection shows the
+    ///  user a control, and smart-tag actions are listed and run like the designer's commands.
+    /// </summary>
+    [Fact]
+    public async Task TheContext_GivesTheActiveFormAndItsSelection_AndSmartTagsRun()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        await using (McpClient client = await ConnectAsync())
+        {
+            await CallJsonAsync(client, "winforms_set_selection", new() { ["elements"] = new[] { "okButton", "cancelButton" } });
+            JsonElement context = await CallJsonAsync(client, "winforms_get_context", []);
+            Assert.Equal("winforms", context.GetProperty("designer").GetString());
+            Assert.Equal(documentId, context.GetProperty("document").GetProperty("document").GetInt32());
+            Assert.Equal("LoginForm", context.GetProperty("document").GetProperty("root").GetString());
+            Assert.True(context.GetProperty("document").TryGetProperty("activeAt", out _));
+            JsonElement[] selection = [.. context.GetProperty("selection").EnumerateArray()];
+            Assert.Equal(["okButton", "cancelButton"], selection.Select(e => e.GetProperty("element").GetString()));
+            Assert.True(selection[0].GetProperty("primary").GetBoolean());
+            Assert.Equal("System.Windows.Forms.Button", selection[0].GetProperty("type").GetString());
+            Assert.True(selection[0].GetProperty("bounds").GetProperty("width").GetInt32() > 0);
+
+            // The commands, and the smart-tag actions of a panel: Dock in Parent Container, as one undo step.
+            string panel = (await CallJsonAsync(client, "winforms_add_component", new() { ["type"] = "Panel", ["x"] = 200, ["y"] = 120, ["width"] = 60, ["height"] = 40 })).GetProperty("element").GetString()!;
+            JsonElement commands = await CallJsonAsync(client, "winforms_list_commands", new() { ["element"] = panel });
+            Assert.Contains(commands.GetProperty("commands").EnumerateArray(), c => c.GetProperty("label").GetString() == "Align Lefts");
+            Assert.Contains(commands.GetProperty("actions").GetProperty("items").EnumerateArray(), a => a.GetProperty("name").GetString() == "Dock in Parent Container");
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["command"] = "Dock in Parent Container", ["elements"] = new[] { panel } });
+            Assert.Contains($"this.{panel}.Dock = System.Windows.Forms.DockStyle.Fill;", Text(documentId), StringComparison.Ordinal);
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["command"] = "undo" });
+            Assert.DoesNotContain($"this.{panel}.Dock", Text(documentId), StringComparison.Ordinal);
         }
     }
 
@@ -248,21 +299,21 @@ public sealed class McpTests : FormServerTests
             string text = Text(documentId);
             Assert.Contains("Read-only while debugging", await CallErrorAsync(client, "winforms_set_properties", new()
             {
-                ["documentId"] = documentId,
-                ["componentId"] = "okButton",
-                ["properties"] = new Dictionary<string, string> { ["Text"] = "Go" },
+                ["document"] = documentId,
+                ["element"] = "okButton",
+                ["values"] = new Dictionary<string, string?> { ["Text"] = "Go" },
             }), StringComparison.Ordinal);
-            Assert.Contains("Read-only while debugging", await CallErrorAsync(client, "winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "Button", ["x"] = 12, ["y"] = 100 }), StringComparison.Ordinal);
-            Assert.Contains("Read-only while debugging", await CallErrorAsync(client, "winforms_invoke_command", new() { ["documentId"] = documentId, ["command"] = "Delete", ["componentIds"] = new[] { "okButton" } }), StringComparison.Ordinal);
+            Assert.Contains("Read-only while debugging", await CallErrorAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "Button", ["x"] = 12, ["y"] = 100 }), StringComparison.Ordinal);
+            Assert.Contains("Read-only while debugging", await CallErrorAsync(client, "winforms_invoke_command", new() { ["document"] = documentId, ["command"] = "Delete", ["elements"] = new[] { "okButton" } }), StringComparison.Ordinal);
             Assert.Equal(text, Text(documentId));
-            Assert.NotEmpty((await CallJsonAsync(client, "winforms_get_properties", new() { ["documentId"] = documentId, ["componentId"] = "okButton", ["filter"] = "Text" })).EnumerateArray());
+            Assert.NotEmpty((await CallJsonAsync(client, "winforms_get_properties", new() { ["document"] = documentId, ["element"] = "okButton", ["filter"] = "Text" })).GetProperty("properties").EnumerateArray());
 
             await CallAsync(owner, "document/setReadOnly", new { documentId, readOnly = false });
             await CallJsonAsync(client, "winforms_set_properties", new()
             {
-                ["documentId"] = documentId,
-                ["componentId"] = "okButton",
-                ["properties"] = new Dictionary<string, string> { ["Text"] = "Go" },
+                ["document"] = documentId,
+                ["element"] = "okButton",
+                ["values"] = new Dictionary<string, string?> { ["Text"] = "Go" },
             });
             Assert.Contains("this.okButton.Text = " + '"' + "Go" + '"' + ";", Text(documentId), StringComparison.Ordinal);
         }
@@ -319,10 +370,10 @@ public sealed class McpHostedTests : FormServerTests
                 Assert.False(result.IsError ?? false, $"{tool}: {string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text))}");
             }
 
-            await Call("winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "Button", ["x"] = 12, ["y"] = 100 });
-            await Call("winforms_set_properties", new() { ["documentId"] = documentId, ["componentId"] = "button1", ["properties"] = new Dictionary<string, string> { ["Name"] = "helpButton", ["Text"] = "Help", ["Size"] = "90, 26" } });
-            await Call("winforms_add_component", new() { ["documentId"] = documentId, ["type"] = "Label", ["x"] = 120, ["y"] = 104 });
-            await Call("winforms_set_event", new() { ["documentId"] = documentId, ["componentId"] = "helpButton", ["eventName"] = "Click" });
+            await Call("winforms_add_component", new() { ["document"] = documentId, ["type"] = "Button", ["x"] = 12, ["y"] = 100 });
+            await Call("winforms_set_properties", new() { ["document"] = documentId, ["element"] = "button1", ["values"] = new Dictionary<string, string?> { ["Name"] = "helpButton", ["Text"] = "Help", ["Size"] = "90, 26" } });
+            await Call("winforms_add_component", new() { ["document"] = documentId, ["type"] = "Label", ["x"] = 120, ["y"] = 104 });
+            await Call("winforms_set_event", new() { ["document"] = documentId, ["element"] = "helpButton", ["event"] = "Click" });
 
             // The owner (the IDE's page) gets the notifications: drained with a request, then applied in order.
             await CallAsync(owner, "document/source", new { documentId });
