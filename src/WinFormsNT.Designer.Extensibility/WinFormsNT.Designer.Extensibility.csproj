@@ -17,6 +17,8 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>winforms-nt;designer;winforms;extensibility</PackageTags>
     <RepositoryUrl>https://github.com/iceteagroup/WinForms-NT-Designer</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/iceteagroup/WinForms-NT-Designer</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Description>Write designers, smart tags, property editors and adorners for winforms-nt controls (the WinForms-NT designer's extensibility API).</Description>
   </PropertyGroup>
   <!--
@@ -43,5 +45,6 @@
     <ProjectReference Include="../WinFormsNT.Designer.Extensibility.Analyzers/WinFormsNT.Designer.Extensibility.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="../WinFormsNT.Designer.Extensibility.Analyzers/bin/$(Configuration)/netstandard2.0/WinFormsNT.Designer.Extensibility.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="build/WinForms-NT.Designer.Extensibility.props" Pack="true" PackagePath="build" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
