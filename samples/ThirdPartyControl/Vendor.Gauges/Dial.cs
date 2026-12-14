@@ -30,7 +30,7 @@ namespace Vendor.Gauges
         }
 
         /// <summary>The dial's color. Its editor (a swatch strip) is in Vendor.Gauges.Design, named by string.</summary>
-        [Editor("Vendor.Gauges.Design.AccentEditor, Vendor.Gauges.Design", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api")]
+        [Editor("Vendor.Gauges.Design.AccentEditor, Vendor.Gauges.Design", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility")]
         [DefaultValue(typeof(Color), "SteelBlue")]
         public Color Accent
         {

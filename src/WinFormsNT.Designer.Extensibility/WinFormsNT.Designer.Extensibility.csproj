@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public extensibility API (Phase 6): designers, smart tags, editors and adorners are written
+    against it in .Design assemblies. Every built-in designer uses it too (WinFormsNT.Designer.Designers). Public API
+    analyzers keep the surface deliberate (PublicAPI.Shipped.txt, PublicAPI.Unshipped.txt); every public member is
+    documented. It grants no InternalsVisibleTo (an architecture test checks).
+  -->
+  <PropertyGroup>
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+    <RootNamespace>WinFormsNT.Design</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <PackageId>WinForms-NT.Designer.Extensibility</PackageId>
+    <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 0.1.0-preview.1. -->
+    <Version Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</Version>
+    <Authors>Ice Tea Group</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>winforms-nt;designer;winforms;extensibility</PackageTags>
+    <RepositoryUrl>https://github.com/iceteagroup/WinForms-NT-Designer</RepositoryUrl>
+    <Description>Write designers, smart tags, property editors and adorners for winforms-nt controls (the WinForms-NT designer's extensibility API).</Description>
+  </PropertyGroup>
+  <!--
+    winforms-nt and System.Drawing.Managed (Directory.Build.targets) are no dependencies of the package, as in the WPF NT
+    and MAUI NT designers' packages: the package would pin a winforms-nt build. A design assembly gets winforms-nt from
+    its control's winforms-nt reference.
+  -->
+  <ItemDefinitionGroup>
+    <PackageReference>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <!--
+    The vendor analyzer travels in the package (analyzers/dotnet/cs), with the props file that shows it the
+    WinFormsNTDesignerApiLevel property. The reference only builds it first: it is no dependency of the package and
+    does not run on this project.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.Extensibility.Analyzers/WinFormsNT.Designer.Extensibility.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../WinFormsNT.Designer.Extensibility.Analyzers/bin/$(Configuration)/netstandard2.0/WinFormsNT.Designer.Extensibility.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="build/WinForms-NT.Designer.Extensibility.props" Pack="true" PackagePath="build" />
+  </ItemGroup>
+</Project>

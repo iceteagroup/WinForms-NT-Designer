@@ -38,13 +38,13 @@ vitest, vite, Playwright, pngjs); the web client bundle contains no third-party 
 
 - Origin: https://github.com/dotnet/roslyn (PublicApiAnalyzers), package version 5.6.0
 - License: MIT, Copyright (c) .NET Foundation and Contributors
-- Use: checks the public API of `src/WinFormsNT.Designer.Api` against `PublicAPI.*.txt` at build time; not shipped.
+- Use: checks the public API of `src/WinFormsNT.Designer.Extensibility` against `PublicAPI.*.txt` at build time; not shipped.
 
 ## Microsoft.CodeAnalysis.CSharp (Roslyn) 4.14.0, for the vendor analyzer (NuGet package, build time only)
 
 - Origin: https://github.com/dotnet/roslyn, package version 4.14.0 (with Microsoft.CodeAnalysis.Common)
 - License: MIT, Copyright (c) .NET Foundation and Contributors
-- Use: `src/WinFormsNT.Designer.Api.Analyzers` is compiled against it (an older version than the designer's, so that
+- Use: `src/WinFormsNT.Designer.Extensibility.Analyzers` is compiled against it (an older version than the designer's, so that
   vendors' compilers load the analyzer); the compiler provides it, it is not shipped.
 
 ## Microsoft.CodeAnalysis.CSharp.Analyzer.Testing, Microsoft.CodeAnalysis.CSharp.Workspaces (NuGet packages, tests only)
@@ -53,7 +53,7 @@ vitest, vite, Playwright, pngjs); the web client bundle contains no third-party 
   https://github.com/dotnet/roslyn (Workspaces, package version 4.14.0), with their dependencies (among them NuGet's
   client libraries, DiffPlex and System.Security.Cryptography.Pkcs, pinned to 9.0.23)
 - License: MIT, Copyright (c) .NET Foundation and Contributors (DiffPlex: Apache-2.0; NuGet's libraries: Apache-2.0)
-- Use: `tests/WinFormsNT.Designer.Api.Analyzers.Tests` runs the vendor analyzer on test sources; not shipped.
+- Use: `tests/WinFormsNT.Designer.Extensibility.Analyzers.Tests` runs the vendor analyzer on test sources; not shipped.
 
 ## Microsoft.Web.WebView2 (NuGet package, redistributed in the Visual Studio extension)
 

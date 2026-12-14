@@ -13,7 +13,7 @@ namespace WinFormsNT.Designer.Architecture.Tests;
 /// </summary>
 public sealed partial class VendorAnalyzerTests
 {
-    private const string Analyzers = "WinFormsNT.Designer.Api.Analyzers";
+    private const string Analyzers = "WinFormsNT.Designer.Extensibility.Analyzers";
 
     [GeneratedRegex(@"<ProjectReference\b")]
     private static partial Regex ProjectReference();

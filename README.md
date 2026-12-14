@@ -65,7 +65,7 @@ dotnet src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.d
 Serialization edits are checked against golden files (tests/WinFormsNT.Designer.Serialization.Tests/Golden); after
 an intended change, UPDATE\_GOLDEN=1 dotnet test tests/WinFormsNT.Designer.Serialization.Tests and review the diff.
 After changing a protocol contract: dotnet run --project tools/ProtocolGen, then tools/shared-hash.sh, and increment
-ProtocolInfo.Version. The public API (src/WinFormsNT.Designer.Api) is declared in PublicAPI.Unshipped.txt.
+ProtocolInfo.Version. The public API (src/WinFormsNT.Designer.Extensibility) is declared in PublicAPI.Unshipped.txt.
 
 The designer core uses no P/Invoke, Win32, or stock System.Windows.Forms / PresentationFramework references
 (enforced by tests/WinFormsNT.Designer.Architecture.Tests). The server binds to 127.0.0.1 only and requires a

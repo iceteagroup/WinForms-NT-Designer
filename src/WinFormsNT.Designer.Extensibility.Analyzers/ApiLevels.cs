@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis;
 namespace WinFormsNT.Design.Analyzers;
 
 /// <summary>
-///  The API level each type and member of WinFormsNT.Designer.Api came with (docs/EXTENDING.md, "Since API level 2").
+///  The API level each type and member of WinFormsNT.Designer.Extensibility came with (docs/EXTENDING.md, "Since API level 2").
 ///  What is not listed is of level 1. The analyzer does not reference the API, so the names are written here; its tests
 ///  check them against the API assembly, with a list of every member of level 1 (a member that is in neither fails
 ///  them). A new level adds its names here.
@@ -17,7 +17,7 @@ internal static class ApiLevels
     public const string Namespace = "WinFormsNT.Design";
 
     /// <summary>The API's assembly.</summary>
-    public const string Assembly = "WinFormsNT.Designer.Api";
+    public const string Assembly = "WinFormsNT.Designer.Extensibility";
 
     /// <summary>The highest level this analyzer knows.</summary>
     public const int Highest = 2;

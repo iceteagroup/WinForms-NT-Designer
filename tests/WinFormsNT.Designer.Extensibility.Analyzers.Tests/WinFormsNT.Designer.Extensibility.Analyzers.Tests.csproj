@@ -9,8 +9,8 @@
     <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/WinFormsNT.Designer.Api.Analyzers/WinFormsNT.Designer.Api.Analyzers.csproj" />
-    <ProjectReference Include="../../src/WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Extensibility.Analyzers/WinFormsNT.Designer.Extensibility.Analyzers.csproj" />
+    <ProjectReference Include="../../src/WinFormsNT.Designer.Extensibility/WinFormsNT.Designer.Extensibility.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" />

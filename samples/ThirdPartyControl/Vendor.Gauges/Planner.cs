@@ -21,7 +21,7 @@ namespace Vendor.Gauges
 
         /// <summary>The day, as yyyy-MM-dd, or empty.</summary>
         [DefaultValue("")]
-        [Editor("Vendor.Gauges.Design.DueEditor, Vendor.Gauges.Design", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api")]
+        [Editor("Vendor.Gauges.Design.DueEditor, Vendor.Gauges.Design", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility")]
         public string Due
         {
             get => _due;

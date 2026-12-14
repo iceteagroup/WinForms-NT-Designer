@@ -5,10 +5,10 @@ using System.IO.Compression;
 using WinFormsNT.Design.Analyzers;
 using WinFormsNT.Designer.Tests.Shared;
 
-namespace WinFormsNT.Designer.Api.Analyzers.Tests;
+namespace WinFormsNT.Designer.Extensibility.Analyzers.Tests;
 
 /// <summary>
-///  The analyzer where a vendor meets it: in the WinFormsNT.Designer.Api package, and in
+///  The analyzer where a vendor meets it: in the WinForms-NT.Designer.Extensibility package, and in
 ///  a build of the sample's design assembly, which it has nothing to say about.
 /// </summary>
 public sealed class PackageAndSampleTests
@@ -27,23 +27,27 @@ public sealed class PackageAndSampleTests
         try
         {
             // The API and the analyzer are built (this project references both): packing packs what is there.
-            string project = Path.Combine(SampleProject.RepoRoot, "src", "WinFormsNT.Designer.Api", "WinFormsNT.Designer.Api.csproj");
+            string project = Path.Combine(SampleProject.RepoRoot, "src", "WinFormsNT.Designer.Extensibility", "WinFormsNT.Designer.Extensibility.csproj");
             (int exitCode, string log) = DotNet(SampleProject.RepoRoot, "pack", project, "-c", Configuration, "--no-build", "-o", feed, $"-p:Version={version}");
             Assert.True(exitCode == 0, log);
 
-            using (ZipArchive package = ZipFile.OpenRead(Directory.EnumerateFiles(feed, "WinFormsNT.Designer.Api.*.nupkg").Single()))
+            using (ZipArchive package = ZipFile.OpenRead(Directory.EnumerateFiles(feed, "WinForms-NT.Designer.Extensibility.*.nupkg").Single()))
             {
                 string[] entries = [.. package.Entries.Select(e => e.FullName)];
 
                 // analyzers/dotnet/cs is where NuGet looks for a C# analyzer; build/<package id>.props is imported by the
                 // referencing project and shows the analyzer the WinFormsNTDesignerApiLevel property.
-                Assert.Contains("analyzers/dotnet/cs/WinFormsNT.Designer.Api.Analyzers.dll", entries);
-                Assert.Contains("build/WinFormsNT.Designer.Api.props", entries);
-                Assert.Contains("lib/net10.0/WinFormsNT.Designer.Api.dll", entries);
+                Assert.Contains("analyzers/dotnet/cs/WinFormsNT.Designer.Extensibility.Analyzers.dll", entries);
+                Assert.Contains("build/WinForms-NT.Designer.Extensibility.props", entries);
+                Assert.Contains("lib/net10.0/WinFormsNT.Designer.Extensibility.dll", entries);
 
                 // The analyzer is no dependency of the package and not part of the API's lib folder.
                 using StreamReader nuspec = new(package.Entries.Single(e => e.FullName.EndsWith(".nuspec", StringComparison.Ordinal)).Open());
-                Assert.DoesNotContain("WinFormsNT.Designer.Api.Analyzers", nuspec.ReadToEnd(), StringComparison.Ordinal);
+                string metadata = nuspec.ReadToEnd();
+                Assert.DoesNotContain("WinFormsNT.Designer.Extensibility.Analyzers", metadata, StringComparison.Ordinal);
+
+                // Nor is winforms-nt: the design assembly gets it from its control's reference.
+                Assert.DoesNotContain("<dependency ", metadata, StringComparison.Ordinal);
                 Assert.DoesNotContain(entries, e => e.StartsWith("lib/", StringComparison.Ordinal) && e.Contains("Analyzers", StringComparison.Ordinal));
             }
 
@@ -64,7 +68,7 @@ public sealed class PackageAndSampleTests
                       <package pattern="Managed.System.Drawing" />
                     </packageSource>
                     <packageSource key="designer-api">
-                      <package pattern="WinFormsNT.Designer.Api" />
+                      <package pattern="WinForms-NT.Designer.Extensibility" />
                     </packageSource>
                     <packageSource key="nuget.org">
                       <package pattern="*" />
@@ -80,7 +84,8 @@ public sealed class PackageAndSampleTests
                     <WinFormsNTDesignerApiLevel>1</WinFormsNTDesignerApiLevel>
                   </PropertyGroup>
                   <ItemGroup>
-                    <PackageReference Include="WinFormsNT.Designer.Api" Version="{version}" />
+                    <PackageReference Include="WinForms-NT.Designer.Extensibility" Version="{version}" />
+                    <PackageReference Include="WinFormsNT" Version="*-*" />
                     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
                   </ItemGroup>
                 </Project>
