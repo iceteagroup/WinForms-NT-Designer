@@ -32,6 +32,8 @@ public static class ServerOptionsParser
                                                 (winforms-nt-designer-mcp). Under an IDE host it also adds the
                                                 launcher to the user config of every agent found.
           --no-mcp-register                     With --mcp: do not write the launcher into the agents' configs.
+          --no-mcp-headless                     With --mcp: open_document never opens a form in a standalone
+                                                server alone (headless); it only asks an IDE's designer.
           --frame-compression <auto|none|lz4>   LZ4 for frames (default: auto, large frames only).
           --dialogs <streamed|native>           Editor dialogs: streamed into the page, or windows of the system
                                                 (Win32, macOS, X11), for a server on the user's desktop (default:
@@ -61,7 +63,7 @@ public static class ServerOptionsParser
                 return Fail($"Unexpected argument '{arg}'.");
             }
 
-            if (arg is "--no-browser" or "--samples" or "--mcp" or "--no-mcp-register")
+            if (arg is "--no-browser" or "--samples" or "--mcp" or "--no-mcp-register" or "--no-mcp-headless")
             {
                 if (!seen.Add(arg[2..]))
                 {
@@ -73,6 +75,7 @@ public static class ServerOptionsParser
                     "--samples" => options with { Samples = true },
                     "--mcp" => options with { Mcp = true },
                     "--no-mcp-register" => options with { McpRegister = false },
+                    "--no-mcp-headless" => options with { McpHeadless = false },
                     _ => options with { NoBrowser = true },
                 };
                 continue;

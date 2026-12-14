@@ -22,6 +22,7 @@ public sealed class McpTests : FormServerTests
         "winforms_get_source", "winforms_list_toolbox", "winforms_add_component", "winforms_set_properties", "winforms_resize",
         "winforms_move", "winforms_delete", "winforms_set_event", "winforms_invoke_command", "winforms_save",
         "winforms_get_context", "winforms_set_selection", "winforms_list_commands", "winforms_apply", "winforms_check",
+        "winforms_open_document", "winforms_set_preview",
     ];
 
     private protected override bool Mcp => true;
@@ -384,6 +385,79 @@ public sealed class McpTests : FormServerTests
                 ["values"] = new Dictionary<string, string?> { ["Text"] = "Go" },
             });
             Assert.Contains("this.okButton.Text = " + '"' + "Go" + '"' + ";", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task OpenDocument_OpensAFormHeadlessInAStandaloneServer_AndTheToolsActOnIt()
+    {
+        await using McpClient client = await ConnectAsync();
+        Assert.Contains("does not exist", await CallErrorAsync(client, "winforms_open_document", new() { ["path"] = "NoSuchForm.cs" }));
+        Assert.Contains("not a form's code file", await CallErrorAsync(client, "winforms_open_document", new() { ["path"] = "Corpus.csproj" }));
+
+        JsonElement opened = await CallJsonAsync(client, "winforms_open_document", new() { ["path"] = "LoginForm.cs" });
+        Assert.Equal("headless", opened.GetProperty("shownIn").GetString());
+        int documentId = opened.GetProperty("document").GetInt32();
+        Assert.Equal(documentId, (await CallJsonAsync(client, "winforms_get_context", [])).GetProperty("document").GetProperty("document").GetInt32());
+
+        // The tools act on it without a document; set_tab_order numbers the listed controls of each parent from 0.
+        JsonElement applied = await CallJsonAsync(client, "winforms_apply", new()
+        {
+            ["operations"] = new object[] { new { op = "set_tab_order", elements = new[] { "okButton", "cancelButton", "userTextBox", "passwordTextBox" } } },
+        });
+        Assert.Equal(4, applied.GetProperty("results")[0].GetProperty("order").GetArrayLength());
+        string text = Text(documentId);
+        Assert.Contains("this.okButton.TabIndex = 0;", text, StringComparison.Ordinal);
+        Assert.Contains("this.passwordTextBox.TabIndex = 3;", text, StringComparison.Ordinal);
+        Assert.Contains("listed twice", await CallErrorAsync(client, "winforms_apply", new() { ["operations"] = new object[] { new { op = "set_tab_order", elements = new[] { "okButton", "okButton" } } } }));
+
+        // Opened again: made active, not opened twice.
+        JsonElement again = await CallJsonAsync(client, "winforms_open_document", new() { ["path"] = Path.Combine(_sample.Directory, "LoginForm.Designer.cs") });
+        Assert.Equal(documentId, again.GetProperty("document").GetInt32());
+        Assert.True(again.GetProperty("alreadyOpen").GetBoolean());
+    }
+
+    [Fact]
+    public async Task OpenDocument_AsksTheIdesPage_WhenADesignerIsOpenInAnIde()
+    {
+        TestClient page = await TestClient.ConnectAsync(_server.Port, Token);
+        await page.RequestAsync(TestClient.InitializeJson.Replace("\"standalone\"", "\"vscode\"", StringComparison.Ordinal));
+        await CallAsync(page, "document/open", new { path = "LoginForm.cs" });
+        await using (page)
+        await using (McpClient client = await ConnectAsync())
+        {
+            // The page passes it to its IDE, whose designer opens the form (here: the page itself).
+            Task<string> call = Task.Run(async () =>
+            {
+                CallToolResult result = await client.CallToolAsync("winforms_open_document", new Dictionary<string, object?> { ["path"] = "AboutForm.cs" });
+                return string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text));
+            });
+            JsonElement asked = await page.WaitForNotificationAsync("designer/openDocument", TimeSpan.FromSeconds(30));
+            Assert.Equal(Path.Combine(_sample.Directory, "AboutForm.cs"), Params(asked).GetProperty("path").GetString());
+            await CallAsync(page, "document/open", new { path = Params(asked).GetProperty("path").GetString() });
+            JsonElement opened = JsonDocument.Parse(await call).RootElement;
+            Assert.Equal("ide", opened.GetProperty("shownIn").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task SetPreview_DrawsTheFormsWithATheme_AndShowsOrHidesHiddenControls()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        await using (McpClient client = await ConnectAsync())
+        {
+            JsonElement read = await CallJsonAsync(client, "winforms_set_preview", []);
+            Assert.Equal("system", read.GetProperty("theme").GetString());
+            Assert.True(read.GetProperty("showHidden").GetBoolean());
+            string[] themes = [.. read.GetProperty("themes").EnumerateArray().Select(t => t.GetString()!)];
+            string other = themes.First(t => t != "system");
+            JsonElement set = await CallJsonAsync(client, "winforms_set_preview", new() { ["theme"] = other, ["showHidden"] = false });
+            Assert.Equal(other, set.GetProperty("theme").GetString());
+            Assert.False(set.GetProperty("showHidden").GetBoolean());
+            Assert.Contains("is not a theme", await CallErrorAsync(client, "winforms_set_preview", new() { ["theme"] = "neon" }));
+            await CallJsonAsync(client, "winforms_set_preview", new() { ["theme"] = "system", ["showHidden"] = true });
+            Assert.Equal(documentId, set.GetProperty("at").GetProperty("document").GetInt32());
         }
     }
 }

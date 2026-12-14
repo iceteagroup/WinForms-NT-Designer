@@ -1332,6 +1332,13 @@ export const messageFixtures = [
     } satisfies P.OutlineChangedParams,
   },
   {
+    key: "designer/openDocument.params",
+    file: "messages/designer-openDocument.params.json",
+    value: {
+      "path": "/repo/Forms/OrderForm.cs"
+    } satisfies P.DesignerOpenDocumentParams,
+  },
+  {
     key: "document/readOnlyChanged.params",
     file: "messages/document-readOnlyChanged.params.json",
     value: {

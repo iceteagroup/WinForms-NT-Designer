@@ -1,5 +1,6 @@
 // Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
 
+using WinFormsNT.Designer.Protocol.JsonRpc;
 using System.ComponentModel;
 using System.Drawing;
 using System.Text.Json;
@@ -24,7 +25,8 @@ public sealed partial class DesignerTools
         + "add {type, parent?, x?, y?, width?, height?, ref?, values?} (values are set on the new control, \"Name\" renames it), "
         + "set {element, values} (null resets a property), "
         + "move {elements, parent, index?}, resize {element, width?, height?}, delete {elements}, "
-        + "set_event {element, event?, handler?}, command {command, elements?, value?} (alignment, z-order, smart-tag actions; not undo or redo). "
+        + "set_event {element, event?, handler?}, command {command, elements?, value?} (alignment, z-order, smart-tag actions; not undo or redo), "
+        + "set_tab_order {elements} (the tab order: each control's TabIndex becomes its place among the listed controls of the same parent, from 0). "
         + "An add with \"ref\": \"ok\" lets later operations name the new control \"$ok\" (in element, elements and parent). "
         + "When one operation is refused nothing is changed, and the error names it. "
         + "Returns each operation's result and the problems winforms_check finds afterwards.";
@@ -179,8 +181,36 @@ public sealed partial class DesignerTools
                 return Strip(JsonNode.Parse(await InvokeCommand(command, elements, Str("value"), doc).ConfigureAwait(false))!, "command");
             }
 
+            case "set_tab_order":
+            {
+                string[] elements = Elements();
+                if (elements.Distinct(StringComparer.Ordinal).Count() != elements.Length)
+                {
+                    throw new McpDesignerException("A control is listed twice.");
+                }
+
+                Dictionary<string, string> parents = await designer.ReadAsync(doc, (_, design) => elements.ToDictionary(
+                    e => e,
+                    e => design.Find(e) is Control { Parent: { } parent } control && control != design.Root
+                        ? DesignGeometry.Name(design, parent) ?? ""
+                        : throw new McpDesignerException(design.Find(e) is null ? $"No component named {e}." : $"{e} has no tab index (it is not a control on the form).")))
+                    .ConfigureAwait(false);
+                var order = new JsonArray();
+                foreach (IGrouping<string, string> siblings in elements.GroupBy(e => parents[e]))
+                {
+                    int index = 0;
+                    foreach (string element in siblings)
+                    {
+                        await SetProperties(element, new Dictionary<string, string?> { ["TabIndex"] = (index++).ToString(System.Globalization.CultureInfo.InvariantCulture) }, doc).ConfigureAwait(false);
+                        order.Add(new JsonObject { ["element"] = element, ["parent"] = siblings.Key, ["tabIndex"] = index - 1 });
+                    }
+                }
+
+                return new JsonObject { ["op"] = "set_tab_order", ["order"] = order };
+            }
+
             default:
-                throw new McpDesignerException("\"op\" must be add, set, move, resize, delete, set_event or command.");
+                throw new McpDesignerException("\"op\" must be add, set, move, resize, delete, set_event, command or set_tab_order.");
         }
 
         static JsonNode Strip(JsonNode node, string op)
@@ -189,6 +219,44 @@ public sealed partial class DesignerTools
             node["op"] = op;
             return node;
         }
+    }
+
+    [McpServerTool(Name = "winforms_set_preview", Title = "Set the preview", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("How the forms are shown, without changing the source: the winforms-nt theme every designed form is drawn with (system, the default, or one of the built-in themes), and whether controls whose Visible is false are shown (as Visual Studio does) or hidden. With no arguments it only reads. Returns the settings and the choices.")]
+    public async Task<string> SetPreview(
+        [Description("The theme the forms are drawn with: system or a built-in theme's name (optional).")] string? theme = null,
+        [Description("Show the controls whose Visible is false (optional).")] bool? showHidden = null,
+        [Description(DocumentHelp)] int? document = null)
+    {
+        int doc = designer.Resolve(document);
+        async Task<IReadOnlyList<CommandState>> StatesAsync()
+            => (await designer.RequestAsync<DocumentRef, CommandStatusResult>(RpcMethods.CommandStatus, new DocumentRef(doc), doc, default).ConfigureAwait(false))?.States ?? [];
+        IReadOnlyList<CommandState> states = await StatesAsync().ConfigureAwait(false);
+        string[] themes = [.. states.Where(s => s.Id.StartsWith(DocumentHost.ThemeCommandPrefix, StringComparison.Ordinal)).Select(s => s.Id[DocumentHost.ThemeCommandPrefix.Length..])];
+        if (theme is not null)
+        {
+            string? chosen = themes.FirstOrDefault(t => t.Equals(theme.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (chosen is null)
+            {
+                throw new McpDesignerException($"'{theme}' is not a theme: {string.Join(", ", themes)}.");
+            }
+
+            await designer.RequestAsync(RpcMethods.CommandInvoke, new CommandInvokeParams(doc, DocumentHost.ThemeCommandPrefix + chosen), doc, default).ConfigureAwait(false);
+        }
+
+        if (showHidden is { } show && states.FirstOrDefault(s => s.Id == DocumentHost.ShowHiddenCommand) is { } hidden && hidden.Checked != show)
+        {
+            await designer.RequestAsync(RpcMethods.CommandInvoke, new CommandInvokeParams(doc, DocumentHost.ShowHiddenCommand), doc, default).ConfigureAwait(false);
+        }
+
+        states = await StatesAsync().ConfigureAwait(false);
+        return Json(new
+        {
+            theme = states.Where(s => s.Checked && s.Id.StartsWith(DocumentHost.ThemeCommandPrefix, StringComparison.Ordinal)).Select(s => s.Id[DocumentHost.ThemeCommandPrefix.Length..]).FirstOrDefault() ?? "system",
+            showHidden = states.FirstOrDefault(s => s.Id == DocumentHost.ShowHiddenCommand)?.Checked ?? true,
+            themes,
+            at = Where(doc),
+        });
     }
 
     [McpServerTool(Name = "winforms_check", Title = "Check the form", ReadOnly = true, Idempotent = true, OpenWorld = false)]

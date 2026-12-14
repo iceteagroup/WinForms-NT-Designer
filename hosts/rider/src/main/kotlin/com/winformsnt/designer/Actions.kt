@@ -22,7 +22,12 @@ class OpenDesignerAction : AnAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val selected = e.getData(CommonDataKeys.VIRTUAL_FILE) ?: return
-        val form = (selected as? DesignerVirtualFile)?.form ?: selected
+        open(project, (selected as? DesignerVirtualFile)?.form ?: selected)
+    }
+
+    companion object {
+    /** Opens a form's designer tab, or shows the one already open (the action, and an agent's open_document). */
+    fun open(project: com.intellij.openapi.project.Project, form: com.intellij.openapi.vfs.VirtualFile) {
         val manager = FileEditorManager.getInstance(project)
         val open = manager.openFiles.filterIsInstance<DesignerVirtualFile>().firstOrNull { it.form == form }
         try {
@@ -44,6 +49,7 @@ class OpenDesignerAction : AnAction() {
             com.intellij.openapi.diagnostic.Logger.getInstance("WinFormsNT.Designer").warn("WinForms NT Designer: opening ${form.path} failed", e)
             com.intellij.openapi.ui.Messages.showErrorDialog(project, "The designer could not open ${form.name}:\n$e\n\nHelp > Show Log has the details (search for WinForms NT Designer).", "WinForms NT Designer")
         }
+    }
     }
 }
 

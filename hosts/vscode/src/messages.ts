@@ -26,6 +26,8 @@ export type ToHostMessage =
   | { type: "ready"; documentId: number }
   | { type: "sourceChanged"; path: string; edits: TextEditDto[] }
   | { type: "openFile"; path: string; line?: number; column?: number }
+  /** An agent's open_document (MCP): the form's file in this designer. */
+  | { type: "openDesigner"; path: string }
   | { type: "toolWindow"; panel: "toolbox" | "properties" | "outline" }
   | { type: "tool"; itemId: string | null }
   | { type: "addTool"; itemId: string }
@@ -97,6 +99,8 @@ function isValid(m: Record<string, unknown>): boolean {
       return typeof m["path"] === "string" && Array.isArray(m["edits"]) && m["edits"].every(isEdit);
     case "openFile":
       return typeof m["path"] === "string" && (m["line"] === undefined || isInt(m["line"])) && (m["column"] === undefined || isInt(m["column"]));
+    case "openDesigner":
+      return typeof m["path"] === "string" && m["path"] !== "";
     case "toolWindow":
       return m["panel"] === "toolbox" || m["panel"] === "properties" || m["panel"] === "outline";
     case "tool":

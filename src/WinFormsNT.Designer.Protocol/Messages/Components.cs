@@ -108,6 +108,9 @@ public sealed record PropertyOpenEditorParams(int DocumentId, IReadOnlyList<stri
     public int? DropDownWidth { get; init; }
 }
 
+/// <summary><c>designer/openDocument</c>: the IDE is asked to open the form's file in its designer (an agent's open_document).</summary>
+public sealed record DesignerOpenDocumentParams(string Path);
+
 /// <summary><c>editor/shown</c>: an editor a view opened with <c>InOwner</c> shows in this page.</summary>
 public sealed record EditorShownParams(int DocumentId, int EditorDocumentId, DesignSize Size, string ComponentId, string Property);
 

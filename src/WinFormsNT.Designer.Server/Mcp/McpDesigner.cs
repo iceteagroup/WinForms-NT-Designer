@@ -29,6 +29,7 @@ public sealed class McpDesigner : IDisposable
     private readonly UiThread _ui;
     private readonly ILogger _logger;
     private readonly RpcSession _session;
+    private readonly ServerOptions _options;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _nextId;
     private bool _initialized;
@@ -38,6 +39,7 @@ public sealed class McpDesigner : IDisposable
         _registry = registry;
         _ui = ui;
         _logger = logger;
+        _options = options;
         _session = new RpcSession(logger) { Peer = new NullPeer() };
         _ = new DocumentHost(_session, ui, registry, options, logger, project);
     }
@@ -69,7 +71,7 @@ public sealed class McpDesigner : IDisposable
             return id;
         }
 
-        return Active?.Id ?? throw new McpDesignerException("No form is open in the WinForms designer. Open a form in the designer first (a .cs file of a form, Open in Designer).");
+        return Active?.Id ?? throw new McpDesignerException("No form is open in the WinForms designer. Open one with winforms_open_document (the form's .cs file), or ask the user to open it in the designer.");
     }
 
     /// <summary>Sends a protocol request for an open document (attaching to it first) and returns its result.</summary>
@@ -99,7 +101,7 @@ public sealed class McpDesigner : IDisposable
                 throw new McpDesignerException($"Document {documentId} is not open in a designer. winforms_list_documents lists the open ones.");
             }
 
-            if (!_registry.IsAttached(documentId, _session))
+            if (_registry.Owner(documentId) != _session && !_registry.IsAttached(documentId, _session))
             {
                 await SendAsync(RpcMethods.DocumentAttach, ProtocolJson.ToElement(new DocumentRef(documentId)), cancellationToken).ConfigureAwait(false);
             }
@@ -124,6 +126,99 @@ public sealed class McpDesigner : IDisposable
         }
 
         return message.Result?.Clone();
+    }
+
+    /// <summary>How long open_document waits for the IDE's designer to open the form.</summary>
+    internal static TimeSpan IdeOpenTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    ///  open_document: a form in the IDE's designer (<c>designer/openDocument</c> to the page of an open designer,
+    ///  which passes it to its IDE), waited for until the designer opened it; in a standalone server with no designer
+    ///  page, opened by the tools' own session (headless). Returns the document and where it is shown.
+    /// </summary>
+    public async Task<(DesignDocument Document, string ShownIn, bool AlreadyOpen)> OpenAsync(string path, CancellationToken cancellationToken)
+    {
+        string full = Path.GetFullPath(path, _options.ProjectPath is { } project ? Path.GetDirectoryName(Path.GetFullPath(project))! : Environment.CurrentDirectory);
+        if (!File.Exists(full))
+        {
+            throw new McpDesignerException($"{full} does not exist.");
+        }
+
+        if (!full.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && !full.EndsWith(".vb", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new McpDesignerException($"{Path.GetFileName(full)} is not a form's code file: give the form's .cs (or .vb) file, or its .Designer.cs.");
+        }
+
+        // A page of an IDE's designer (the user's last first), which passes the request to its IDE.
+        RpcSession? page = _registry.Recent().Concat(Documents.Select(d => d.Id))
+            .Select(_registry.Owner)
+            .FirstOrDefault(s => s is not null && s != _session && s.Client is { Host: not HostName.Standalone });
+        if (Find(full) is { } open)
+        {
+            if (page is not null)
+            {
+                await page.NotifyAsync(RpcMethods.DesignerOpenDocument, new DesignerOpenDocumentParams(full), cancellationToken).ConfigureAwait(false);
+            }
+
+            _registry.Activate(open.Id);
+            return (open, _registry.Owner(open.Id) == _session ? "headless" : "ide", true);
+        }
+
+        if (page is not null)
+        {
+            await page.NotifyAsync(RpcMethods.DesignerOpenDocument, new DesignerOpenDocumentParams(full), cancellationToken).ConfigureAwait(false);
+            DateTime until = DateTime.UtcNow + IdeOpenTimeout;
+            while (DateTime.UtcNow < until)
+            {
+                if (Find(full) is { } shown)
+                {
+                    _registry.Activate(shown.Id);
+                    return (shown, "ide", false);
+                }
+
+                await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+            }
+
+            throw new McpDesignerException($"The IDE was asked to open {Path.GetFileName(full)} in the designer, but its designer did not open it within {IdeOpenTimeout.TotalSeconds:0} seconds. Its tab may show why; an IDE extension from before open_document does not open forms for agents.");
+        }
+
+        if (_options.Host != HostKind.Standalone)
+        {
+            throw new McpDesignerException($"No designer is open in the IDE to open {Path.GetFileName(full)} from. Ask the user to open the form (or any form) in the designer.");
+        }
+
+        if (!_options.McpHeadless)
+        {
+            throw new McpDesignerException($"This server does not open forms on its own (--no-mcp-headless). Ask the user to open {Path.GetFileName(full)} in the designer.");
+        }
+
+        DocumentOpenResult? opened;
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!_initialized)
+            {
+                await SendAsync(RpcMethods.SessionInitialize, ProtocolJson.ToElement(new InitializeParams(ProtocolInfo.Version, 1, ThemeKind.Light, HostName.Standalone)), cancellationToken).ConfigureAwait(false);
+                _initialized = true;
+            }
+
+            JsonElement? result = await SendAsync(RpcMethods.DocumentOpen, ProtocolJson.ToElement(new DocumentOpenParams(full)), cancellationToken).ConfigureAwait(false);
+            opened = result is { } element ? (DocumentOpenResult?)ProtocolJson.Deserialize(element, typeof(DocumentOpenResult)) : null;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        DesignDocument document = opened is null ? throw new McpDesignerException($"{full} did not open.") : Document(opened.DocumentId) ?? throw new McpDesignerException($"{full} did not open as a form.");
+        _registry.Activate(document.Id);
+        return (document, "headless", false);
+    }
+
+    private DesignDocument? Find(string full)
+    {
+        StringComparison comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return Documents.FirstOrDefault(d => string.Equals(Path.GetFullPath(d.File!.DesignerPath), full, comparison) || (d.File.CodePath is { } code && string.Equals(Path.GetFullPath(code), full, comparison)));
     }
 
     /// <summary>An open designed document, or null.</summary>

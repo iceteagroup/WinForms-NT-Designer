@@ -65,6 +65,8 @@ function isToHost(data: unknown): data is ToHost {
       return isInt(m["documentId"]) && typeof m["isDirty"] === "boolean";
     case "openFile":
       return typeof m["path"] === "string" && (m["line"] === undefined || isInt(m["line"])) && (m["column"] === undefined || isInt(m["column"]));
+    case "openDesigner":
+      return typeof m["path"] === "string" && m["path"] !== "";
     case "tool":
       return typeof m["itemId"] === "string" || m["itemId"] === null;
     case "toolWindow":
@@ -126,6 +128,7 @@ describe("the bridge's fixtures", () => {
       sourceChanged: true,
       dirtyChanged: true,
       openFile: true,
+      openDesigner: true,
       tool: true,
       toolWindow: true,
       addTool: true,
@@ -260,6 +263,9 @@ describe("the bridge's fixtures", () => {
     expect(sent.pop()).toEqual(changed);
     handlers.get("document/dirtyChanged")!({ documentId: 4, isDirty: true });
     expect(sent.pop()).toEqual(fixture("dirtyChanged"));
+    // An agent's open_document: the host opens the form in its designer.
+    handlers.get("designer/openDocument")!({ path: "/p/Form1.cs" });
+    expect(sent.pop()).toEqual(fixture("openDesigner"));
     link.openFile("/p/Form1.cs");
     expect(sent.pop()).toEqual(fixture("openFile"));
     link.openFile("/p/Form1.cs", 12);

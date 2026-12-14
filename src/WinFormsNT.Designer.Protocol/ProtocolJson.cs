@@ -63,6 +63,7 @@ namespace WinFormsNT.Designer.Protocol;
 [JsonSerializable(typeof(DocumentReloadParams))]
 [JsonSerializable(typeof(DocumentSourceResult))]
 [JsonSerializable(typeof(EditorShownParams))]
+[JsonSerializable(typeof(DesignerOpenDocumentParams))]
 [JsonSerializable(typeof(GuideListResult))]
 [JsonSerializable(typeof(GuideSetParams))]
 [JsonSerializable(typeof(GuideMoveParams))]

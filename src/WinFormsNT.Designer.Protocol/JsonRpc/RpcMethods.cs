@@ -97,6 +97,12 @@ public static class RpcMethods
     public const string EditorShown = "editor/shown";
     public const string OutlineChanged = "outline/changed";
 
+    /// <summary>
+    ///  <c>designer/openDocument</c> (notification to an IDE page): an agent's open_document (MCP) asks the IDE to open
+    ///  a form in its designer; the page passes it to its host (<c>openDesigner</c>).
+    /// </summary>
+    public const string DesignerOpenDocument = "designer/openDocument";
+
     // Protocol version 19: the IDE hosts' contracts, input adorners and editing.
 
     /// <summary>The client no longer waits for a request (client notification).</summary>
@@ -200,6 +206,7 @@ public static class RpcMethods
         Notification(EditorClosed, typeof(EditorClosedParams)),
         Notification(EditorShown, typeof(EditorShownParams)),
         Notification(OutlineChanged, typeof(OutlineChangedParams)),
+        Notification(DesignerOpenDocument, typeof(DesignerOpenDocumentParams)),
         Notification(DocumentReadOnlyChanged, typeof(DocumentReadOnlyParams)),
         Notification(DocumentLanguageChanged, typeof(DocumentLanguageChangedParams)),
         Notification(ProjectBuildProgress, typeof(ProjectBuildProgressParams)),

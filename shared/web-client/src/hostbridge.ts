@@ -24,6 +24,8 @@ export type ToHost =
   | { type: "sourceChanged"; documentId: number; path: string; edits: readonly TextEdit[] }
   | { type: "dirtyChanged"; documentId: number; isDirty: boolean }
   | { type: "openFile"; path: string; line?: number; column?: number }
+  /** An agent's open_document (the server's designer/openDocument): the host opens the form's file in its designer. */
+  | { type: "openDesigner"; path: string }
   /** A toolbox tool window chose an item (null: none): the host passes it to the active designer. */
   | { type: "tool"; itemId: string | null }
   /** The designer's toolbar asks for a panel the host shows as a tool window. */
@@ -431,6 +433,7 @@ export function connectHost(
       send({ type: "dirtyChanged", documentId, isDirty: p.isDirty });
     }
   });
+  client.on("designer/openDocument", (p) => send({ type: "openDesigner", path: p.path }));
   channel.listen((data) => {
     if (!isFromHost(data)) {
       return;

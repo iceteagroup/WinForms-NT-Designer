@@ -722,6 +722,10 @@ export interface OutlineChangedParams {
   documentId: number;
 }
 
+export interface DesignerOpenDocumentParams {
+  path: string;
+}
+
 export interface DocumentLanguageChangedParams {
   documentId: number;
   languages: string[];
@@ -811,6 +815,7 @@ export const RpcMethods = {
   editorClosed: "editor/closed",
   editorShown: "editor/shown",
   outlineChanged: "outline/changed",
+  designerOpenDocument: "designer/openDocument",
   requestCancel: "request/cancel",
   projectBuildState: "project/buildState",
   settingsChanged: "settings/changed",
@@ -903,6 +908,7 @@ export interface ServerNotifications {
   "editor/closed": EditorClosedParams;
   "editor/shown": EditorShownParams;
   "outline/changed": OutlineChangedParams;
+  "designer/openDocument": DesignerOpenDocumentParams;
   "document/readOnlyChanged": DocumentReadOnlyParams;
   "document/languageChanged": DocumentLanguageChangedParams;
   "project/buildProgress": ProjectBuildProgressParams;

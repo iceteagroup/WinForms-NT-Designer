@@ -432,6 +432,9 @@ namespace WinFormsNT.Designer.VisualStudio
                     }
 
                     break;
+                case "openDesigner":
+                    OpenDesigner((string)message!["path"]!);
+                    break;
                 case "toolWindow":
                     _package.ShowToolWindow((string)message!["panel"]!);
                     break;
@@ -733,6 +736,31 @@ namespace WinFormsNT.Designer.VisualStudio
             }
 
             return true;
+        }
+
+        /// <summary>
+        ///  An agent's open_document (MCP): the form in this designer, as Open in Designer opens it. False when the file
+        ///  is not in the project's folder: it is not opened.
+        /// </summary>
+        public bool OpenDesigner(string path)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (InProject(Messages.CodeFile(path)) is not string file)
+            {
+                return false;
+            }
+
+            try
+            {
+                VsShellUtilities.OpenDocumentWithSpecificEditor(_package, file, new Guid(Guids.EditorFactory), VSConstants.LOGVIEWID_Primary, out _, out _, out IVsWindowFrame frame);
+                frame?.Show();
+                return true;
+            }
+            catch (Exception e)
+            {
+                _package.Log($"{Path.GetFileName(file)} could not be opened in the designer: {e.Message}");
+                return false;
+            }
         }
 
         /// <summary>Saves the form's files (the .Designer.cs and .resx have no window of their own).</summary>

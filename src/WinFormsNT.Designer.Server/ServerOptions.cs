@@ -75,6 +75,13 @@ public sealed record ServerOptions
     public bool McpRegister { get; init; } = true;
 
     /// <summary>
+    ///  With <see cref="Mcp"/>: open_document may open a form in a standalone server alone (headless) when no IDE
+    ///  designer can show it (<c>--no-mcp-headless</c> turns it off). A server under an IDE never does: the IDE owns the
+    ///  files' text there.
+    /// </summary>
+    public bool McpHeadless { get; init; } = true;
+
+    /// <summary>
     ///  Editor dialogs open as windows of the operating system (<c>--dialogs native</c>), not as streamed
     ///  surfaces. For a server on the user's desktop only: a remote server's windows would open where nobody sees them.
     /// </summary>

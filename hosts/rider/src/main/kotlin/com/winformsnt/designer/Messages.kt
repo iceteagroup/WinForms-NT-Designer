@@ -17,6 +17,9 @@ sealed interface ClientMessage {
     object ViewReady : ClientMessage
     /** View Code or an event handler: open the file in the IDE's editor, at a line (1-based; 0 for none). */
     data class OpenFile(val path: String, val line: Int, val column: Int = 0) : ClientMessage
+
+    /** An agent's open_document (MCP): the form's file in the designer. */
+    data class OpenDesigner(val path: String) : ClientMessage
     /** A toolbox tool window chose an item (null: none), for the active designer. */
     data class Tool(val itemId: String?) : ClientMessage
 
@@ -92,6 +95,7 @@ object Messages {
             "addTool" -> m.string("itemId")?.let { ClientMessage.AddTool(it) }
             "toolDrag" -> ClientMessage.ToolDrag(m.string("itemId") ?: return null, m.string("phase")?.takeIf { it in setOf("move", "drop", "cancel") } ?: return null)
             "toolWindow" -> m.string("panel")?.takeIf { it in setOf("toolbox", "properties", "outline") }?.let { ClientMessage.ShowToolWindow(it) }
+            "openDesigner" -> m.string("path")?.takeIf { it.isNotEmpty() }?.let { ClientMessage.OpenDesigner(it) }
             "openFile" -> ClientMessage.OpenFile(
                 m.string("path") ?: return null,
                 if (m.has("line")) m.int("line") ?: return null else 0,

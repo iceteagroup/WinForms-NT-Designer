@@ -86,6 +86,17 @@ export async function openProjectFile(projectDirectory: string, file: string, li
   }
 }
 
+/**
+ * An agent's open_document (MCP): the form's file in the designer, only a file of the project. A .Designer.cs opens
+ * its form's .cs, as the designer opens forms by their code file.
+ */
+export async function openProjectDesigner(projectDirectory: string, file: string): Promise<void> {
+  const target = projectFile(projectDirectory, file.replace(/\.Designer\.(cs|vb)$/i, ".$1"));
+  if (target) {
+    await vscode.commands.executeCommand("vscode.openWith", vscode.Uri.file(target), viewType);
+  }
+}
+
 /** Whether the designer pages leave the toolbox, properties and outline to the tool windows (the setting toolWindows). */
 let toolWindowsShown = false;
 
@@ -314,6 +325,9 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
         } else if (message.type === "saveRequested") {
           // Ctrl+S in the designer: the form's documents are saved, as VS Code's Save would.
           await follower.saveForm();
+        } else if (message.type === "openDesigner") {
+          // An agent's open_document: the form in this designer, only a file of the project.
+          await openProjectDesigner(view.projectDirectory, message.path);
         } else if (message.type === "openFile") {
           // View Code and event handlers: a text editor beside the designer, only for the project's own files.
           await openProjectFile(view.projectDirectory, message.path, message.line, message.column);

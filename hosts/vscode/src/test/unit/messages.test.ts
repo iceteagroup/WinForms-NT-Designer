@@ -23,7 +23,7 @@ const fixtures = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "..",
 const typeOf = (fixture: Fixture): string => (fixture.message as { type: string }).type;
 
 /** The client's messages this host handles. */
-const handled = ["ready", "sourceChanged", "openFile", "toolWindow", "tool", "addTool", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "viewReady", "restart", "nativeDialog", "saveRequested"];
+const handled = ["ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "viewReady", "restart", "nativeDialog", "saveRequested"];
 
 /**
  * The client's messages this host has no use for: ignored, as a type it does not know. toolDrag: only Rider's toolbox

@@ -14,7 +14,7 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
     public class BridgeFixturesTests
     {
         /// <summary>The client's messages this host handles.</summary>
-        private static readonly string[] s_handled = { "ready", "sourceChanged", "openFile", "toolWindow", "tool", "addTool", "viewReady", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "noticeCleared", "restart", "nativeDialog", "saveRequested", "commandStates" };
+        private static readonly string[] s_handled = { "ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "viewReady", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "noticeCleared", "restart", "nativeDialog", "saveRequested", "commandStates" };
 
         /// <summary>The client's messages this host has no use for: ignored, as a type it does not know.</summary>
         private static readonly string[] s_ignored = { "dirtyChanged", "nativeDialogClosed", "toolDrag" };

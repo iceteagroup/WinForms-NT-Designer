@@ -34,8 +34,10 @@ public sealed partial class DesignerTools(McpDesigner designer)
         + "the designer writes InitializeComponent itself, as Visual Studio does, and the IDE shows its changes; an edit to that file by hand races the designer's. "
         + "Leave out document to act on the form the user is working in now: it follows the user when they switch to another form mid-conversation, and every result names the form it acted on. "
         + "When the user says this, these, here or the selected control, call winforms_get_context first: it gives the active form and the selection. "
+        + "To work on a form that is not open, open it with winforms_open_document. "
         + "If other NT designers (wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
-        + "Build or change a layout with winforms_apply: a list of operations in one call and one undo step, with $refs to the controls it adds. "
+        + "Build or change a layout with winforms_apply: a list of operations in one call and one undo step, with $refs to the controls it adds (set_tab_order sets the tab order). "
+        + "winforms_set_preview draws the forms with another theme without changing the source. "
         + "Every write is one undo step and is applied whole or not at all; winforms_invoke_command undo takes it back. "
         + "winforms_apply returns the problems winforms_check finds (overlaps, clipped text, controls outside their parent, designer errors): fix them, then look with winforms_render. Event handler bodies are written in the form's own .cs file. Nothing is saved until winforms_save.";
 
@@ -104,6 +106,26 @@ public sealed partial class DesignerTools(McpDesigner designer)
     {
         DesignerFile? file = designer.Document(doc)?.File;
         return new { document = doc, root = file?.Editor.Code.ClassName, path = file?.DesignerPath };
+    }
+
+    [McpServerTool(Name = "winforms_open_document", Title = "Open a form in the designer", Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Opens a form or user control in the designer and makes it the active document, so the other tools act on it: give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id.")]
+    public async Task<string> OpenDocument(
+        [Description("The form's .cs, .vb or .Designer.cs file.")] string path,
+        CancellationToken cancellationToken = default)
+    {
+        (DesignDocument d, string shownIn, bool alreadyOpen) = await designer.OpenAsync(path, cancellationToken).ConfigureAwait(false);
+        return Json(new
+        {
+            document = d.Id,
+            path = d.File!.DesignerPath,
+            root = d.File.Editor.Code.ClassName,
+            rootType = d.File.Design?.RootType.FullName,
+            shownIn,
+            alreadyOpen = alreadyOpen ? true : (bool?)null,
+            note = shownIn == "headless" ? "No IDE view shows this form: it is open in the designer server only. Save it with winforms_save; winforms_render shows it." : null,
+            problems = d.File.Design is null ? new[] { "The form did not load; winforms_check says why." } : null,
+        });
     }
 
     [McpServerTool(Name = "winforms_list_documents", Title = "List open forms", ReadOnly = true, Idempotent = true, OpenWorld = false)]

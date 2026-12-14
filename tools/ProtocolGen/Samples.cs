@@ -147,6 +147,7 @@ internal static class Samples
         [typeof(ProjectLoadedParams)] = new ProjectLoadedParams(4, "CustomControls", []),
         [typeof(EditorClosedParams)] = new EditorClosedParams(3, 7, Committed: true),
         [typeof(EditorShownParams)] = new EditorShownParams(3, 7, new DesignSize(452, 342), "label1", "Font"),
+        [typeof(DesignerOpenDocumentParams)] = new DesignerOpenDocumentParams("/repo/Forms/OrderForm.cs"),
         [typeof(GuideListResult)] = new GuideListResult(new DesignPoint(8, 31), [new Guide(SnapLineOrientation.Vertical, 120), new Guide(SnapLineOrientation.Horizontal, 48)]),
         [typeof(GuideSetParams)] = new GuideSetParams(3, [new Guide(SnapLineOrientation.Vertical, 120)]),
         [typeof(GuideMoveParams)] = new GuideMoveParams(3, new Guide(SnapLineOrientation.Vertical, 120), 160),

@@ -407,6 +407,7 @@ namespace WinFormsNT.Designer.VisualStudio
                 "sourceChanged" => Is(m, "path", JTokenType.String) && m["edits"] is JArray edits
                     && edits.All(e => e is JObject edit && IsInt(edit, "start") && IsInt(edit, "end") && Is(edit, "newText", JTokenType.String)),
                 "openFile" => Is(m, "path", JTokenType.String) && (m["line"] == null || IsInt(m, "line")) && (m["column"] == null || IsInt(m, "column")),
+                "openDesigner" => Is(m, "path", JTokenType.String) && ((string)m["path"]!).Length > 0,
                 "toolWindow" => Is(m, "panel", JTokenType.String) && s_panels.Contains((string)m["panel"]!),
                 "tool" => Is(m, "itemId", JTokenType.String) || Is(m, "itemId", JTokenType.Null),
                 "addTool" => Is(m, "itemId", JTokenType.String),

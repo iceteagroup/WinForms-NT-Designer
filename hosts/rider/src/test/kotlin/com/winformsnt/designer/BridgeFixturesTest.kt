@@ -20,7 +20,7 @@ class BridgeFixturesTest {
     }
 
     /** The client's messages this plugin handles. */
-    private val handled = setOf("ready", "sourceChanged", "openFile", "toolWindow", "tool", "addTool", "toolDrag", "viewReady", "timings", "selectionBounds", "buildProgress", "notice", "restart", "nativeDialog", "nativeDialogClosed", "saveRequested")
+    private val handled = setOf("ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "toolDrag", "viewReady", "timings", "selectionBounds", "buildProgress", "notice", "restart", "nativeDialog", "nativeDialogClosed", "saveRequested")
 
     /** The client's messages this plugin has no use for: ignored, as a type it does not know. */
     private val ignored = setOf("commandStates", "dirtyChanged", "noticeCleared")
@@ -101,6 +101,7 @@ class BridgeFixturesTest {
             m.getAsJsonArray("edits").map { it.asJsonObject }.map { TextEdit(it.get("start").asInt, it.get("end").asInt, it.get("newText").asString) },
         )
         "openFile" -> ClientMessage.OpenFile(m.get("path").asString, m.get("line")?.asInt ?: 0, m.get("column")?.asInt ?: 0)
+        "openDesigner" -> ClientMessage.OpenDesigner(m.get("path").asString)
         "toolWindow" -> ClientMessage.ShowToolWindow(m.get("panel").asString)
         "tool" -> ClientMessage.Tool(m.get("itemId").takeUnless { it.isJsonNull }?.asString)
         "addTool" -> ClientMessage.AddTool(m.get("itemId").asString)

@@ -238,6 +238,7 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
                 // a read-only file), the changes that wait together as one.
                 is ClientMessage.SourceChanged -> if (!project.isDisposed) changes.add(message)
                 is ClientMessage.OpenFile -> ApplicationManager.getApplication().invokeLater { if (server != null) openFile(message) }
+                is ClientMessage.OpenDesigner -> ApplicationManager.getApplication().invokeLater { if (server != null) openDesigner(message) }
                 is ClientMessage.ShowToolWindow -> ApplicationManager.getApplication().invokeLater {
                     if (server == null) return@invokeLater
                     val id = mapOf("toolbox" to "WinForms NT Toolbox", "properties" to "WinForms NT Properties", "outline" to "WinForms NT Outline")[message.panel]
@@ -525,6 +526,15 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
     }
 
     /** Opens one of the project's files in a code editor (View Code, an event handler), at the line when given. */
+    /** An agent's open_document: the form in the designer, only a file of the form's project. */
+    fun openDesigner(message: ClientMessage.OpenDesigner) {
+        val csproj = Messages.findProject(formPath) ?: return
+        val code = message.path.replace(Regex("""\.Designer\.(cs|vb)$""", RegexOption.IGNORE_CASE)) { ".${it.groupValues[1]}" }
+        val target = Messages.projectFile(csproj.parentFile, code) ?: return
+        val virtual = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(target) ?: return
+        OpenDesignerAction.open(project, virtual)
+    }
+
     fun openFile(message: ClientMessage.OpenFile) {
         val csproj = Messages.findProject(formPath) ?: return
         val target = Messages.projectFile(csproj.parentFile, message.path) ?: return
