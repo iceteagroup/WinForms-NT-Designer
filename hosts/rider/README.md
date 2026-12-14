@@ -35,6 +35,16 @@ a JCEF browser on the project's designer server. The IDE keeps the text: each de
   `partial class Form1` in `Form1.Logic.cs`), in one designer undo step. When such a file has unsaved text the
   designer does not know, nothing is renamed and the designer says to rename again. Uses in other classes are not
   renamed.
+- The designer's MCP tools (`winforms_*`, with "Serve the MCP tools" on) are also tools of the IDE's own MCP server
+  (the MCP Server plugin, bundled since 2025.2): AI Assistant, Junie and the agents connected to the IDE's MCP server
+  get them with nothing to configure. A call goes to the designer server the user works in (the one of the call's
+  project, else the one used last), found by its discovery file in `~/.nt-designer/winforms`; a rendered image comes
+  back as the path of a PNG file, since the IDE's MCP server passes text only. Before a designer has run with MCP
+  on, the tools listed are the plugin's `mcp/tools.json` (kept equal to the server's list by
+  `McpConformanceTests`). The plugin is built against 2024.3, which has no MCP server plugin: `src/mcpApi` declares
+  the two interfaces it implements, and the IDE's objects are made by reflection (`McpServerApi`), because their
+  constructors differ between 2025.2 and 2026.x. `McpServerApiTest` checks both against the real jars when
+  `MCPSERVER_JARS_2025` / `MCPSERVER_JARS_2026` name them (`-PtestJavaVersion=25` for the 2026 classes).
 - The designer's own problems (the `WFD...` codes) show in the designer's problems bar, not in Rider's error views
   (those belong to Rider's backend, out of reach of a frontend plugin).
 - The IDE's log (Help > Show Log) has the servers' output, each start's time, a form's open and first frame, and

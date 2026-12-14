@@ -1,0 +1,749 @@
+{
+  "tools": [
+    {
+      "name": "winforms_add_component",
+      "title": "Add a control",
+      "description": "Adds a control or component from the toolbox (one undo step). The designer names it (button1, ...); rename it with winforms_set_properties Name. Returns the new name.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "The toolbox item: its id, full type name (System.Windows.Forms.Button) or name (Button).",
+            "type": "string"
+          },
+          "parent": {
+            "description": "The container to add it to (a Panel, GroupBox, TabPage...); empty for the form.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "x": {
+            "description": "x in the parent\u0027s client area; default 0.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "y": {
+            "description": "y in the parent\u0027s client area; default 0.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "width": {
+            "description": "Width; the control\u0027s default size when omitted.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "height": {
+            "description": "Height; the control\u0027s default size when omitted.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "annotations": {
+        "title": "Add a control",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_apply",
+      "title": "Apply edits in one step",
+      "description": "Applies a list of operations to a form as ONE undo step, in order, all or nothing: the main way to build or change a layout. Each operation is an object with \u0022op\u0022: add {type, parent?, x?, y?, width?, height?, ref?, values?} (values are set on the new control, \u0022Name\u0022 renames it), set {element, values} (null resets a property), move {elements, parent, index?}, resize {element, width?, height?}, delete {elements}, set_event {element, event?, handler?}, command {command, elements?, value?} (alignment, z-order, smart-tag actions; not undo or redo), set_tab_order {elements} (the tab order: each control\u0027s TabIndex becomes its place among the listed controls of the same parent, from 0). An add with \u0022ref\u0022: \u0022ok\u0022 lets later operations name the new control \u0022$ok\u0022 (in element, elements and parent). When one operation is refused nothing is changed, and the error names it. Returns each operation\u0027s result and the problems winforms_check finds afterwards.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "description": "The operations, in order, e.g. [{\u0022op\u0022:\u0022add\u0022,\u0022type\u0022:\u0022Panel\u0022,\u0022ref\u0022:\u0022bar\u0022,\u0022values\u0022:{\u0022Dock\u0022:\u0022Bottom\u0022,\u0022Height\u0022:\u002240\u0022}}, {\u0022op\u0022:\u0022add\u0022,\u0022type\u0022:\u0022Button\u0022,\u0022parent\u0022:\u0022$bar\u0022,\u0022x\u0022:8,\u0022y\u0022:8,\u0022values\u0022:{\u0022Name\u0022:\u0022okButton\u0022,\u0022Text\u0022:\u0022OK\u0022}}].",
+            "type": "array",
+            "items": {}
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      },
+      "annotations": {
+        "title": "Apply edits in one step",
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_check",
+      "title": "Check the form",
+      "description": "What is wrong with a form, as the designer sees it: load and designer errors (unknown types or properties, a failing designer), and a layout lint: controls of zero size, outside or clipped by their parent, overlapping siblings, text that does not fit, duplicate tab indexes. Each problem has a severity, a code, a message and, for the lint, the element. winforms_apply returns the same list.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Check the form",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_delete",
+      "title": "Delete components",
+      "description": "Deletes components with their children (one undo step; winforms_invoke_command undo restores them).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "description": "The components to delete.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "elements"
+        ]
+      },
+      "annotations": {
+        "title": "Delete components",
+        "destructiveHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_get_context",
+      "title": "What the user is working on",
+      "description": "What the user is working on now: the active form (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected controls with their type, bounds and text. Call it first when the user says this, these, here or the selected control.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "What the user is working on",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_get_outline",
+      "title": "Get the component tree",
+      "description": "The component tree of a form: each control\u0027s name, type, bounds in its parent\u0027s client area (x, y, width, height), Dock, Anchor, Visible and children (front of the z-order first), and the non-visual components of the tray.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get the component tree",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_get_properties",
+      "title": "Get properties",
+      "description": "The properties of a component as the property grid shows them: name, type, value (the text winforms_set_properties takes), whether it is the default, read-only, the allowed values of enums and lists, and sub-properties (Font.Size). Extender properties are named like \u0027ToolTip@toolTip1\u0027.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The component\u0027s name (the form\u0027s own name for the form).",
+            "type": "string"
+          },
+          "filter": {
+            "description": "Only properties whose name contains this text (case-insensitive); empty for all.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "changedOnly": {
+            "description": "Only properties that differ from their default (the ones written in the designer file).",
+            "type": "boolean",
+            "default": false
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element"
+        ]
+      },
+      "annotations": {
+        "title": "Get properties",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_get_source",
+      "title": "Get the designer code",
+      "description": "The designer file\u0027s text (InitializeComponent) as the designer has it now, unsaved changes included. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Get the designer code",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_invoke_command",
+      "title": "Run a designer command",
+      "description": "Runs a designer command (one undo step): undo, redo, alignment (Align Lefts...), same size, spacing, centering, Bring to Front, Send to Back, Lock Controls, or a smart-tag action of a component (Add Column, Dock in Parent Container...). winforms_list_commands lists them.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "description": "The command\u0027s id or label (\u0022format.alignLeft\u0022, \u0022Align Lefts\u0022, \u0022undo\u0022), or a smart-tag action\u0027s id or name.",
+            "type": "string"
+          },
+          "elements": {
+            "description": "The components it acts on, the first one the reference (alignment) or the one whose action runs; empty to keep the current selection.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "default": null
+          },
+          "value": {
+            "description": "For a smart-tag property (Dock, Multiline...): the value to set, as text.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "command"
+        ]
+      },
+      "annotations": {
+        "title": "Run a designer command",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_list_commands",
+      "title": "List designer commands",
+      "description": "The commands winforms_invoke_command runs: the designer\u0027s own (undo, redo, alignment, same size, spacing, centering, z-order, lock) and the smart-tag actions of a component (DataGridView\u0027s Add Column, TableLayoutPanel\u0027s Add Row...).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The component whose smart-tag actions to list; omit for the primary selection\u0027s.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List designer commands",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_list_documents",
+      "title": "List open forms",
+      "description": "Lists the forms and user controls open in the WinForms designer: their document id, designer file, root component, whether they have unsaved changes, their selection, and which one is active (the one the user is working in, which the other tools act on when they are given no document).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "List open forms",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_list_events",
+      "title": "List events",
+      "description": "The events of a component: their names, the handler wired to each, and the form\u0027s methods that could handle it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The component\u0027s name (the form\u0027s own name for the form).",
+            "type": "string"
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element"
+        ]
+      },
+      "annotations": {
+        "title": "List events",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_list_toolbox",
+      "title": "List the toolbox",
+      "description": "The controls and components that can be added to the form (winforms_add_component): id, name, full type name and category.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "description": "Only items whose name contains this text; empty for all.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "List the toolbox",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_move",
+      "title": "Move controls",
+      "description": "Moves controls into another container, or changes their z-order in their own (one undo step); they keep their place on screen. To move a control within its parent, set its Location with winforms_set_properties.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "description": "The controls to move.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parent": {
+            "description": "The container (the form\u0027s own name for the form).",
+            "type": "string"
+          },
+          "index": {
+            "description": "The position in the container\u0027s Controls: 0 is the front of the z-order.",
+            "type": "integer",
+            "default": 0
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "elements",
+          "parent"
+        ]
+      },
+      "annotations": {
+        "title": "Move controls",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_open_document",
+      "title": "Open a form in the designer",
+      "description": "Opens a form or user control in the designer and makes it the active document, so the other tools act on it: give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "The form\u0027s .cs, .vb or .Designer.cs file.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "annotations": {
+        "title": "Open a form in the designer",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_render",
+      "title": "Render the form",
+      "description": "A picture of the form as the designer draws it (PNG). Use it to check a layout after changing it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Render the form",
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "winforms_resize",
+      "title": "Resize a control",
+      "description": "Sets a control\u0027s width and/or height in pixels (its Size; one undo step). A side not given keeps its size. Returns the size the designer now shows.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The component\u0027s name (the form\u0027s own name for the form).",
+            "type": "string"
+          },
+          "width": {
+            "description": "The width in pixels (optional).",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "height": {
+            "description": "The height in pixels (optional).",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element"
+        ]
+      },
+      "annotations": {
+        "title": "Resize a control",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_save",
+      "title": "Save the form",
+      "description": "Saves the form\u0027s files (designer file, code file, .resx). The other tools only change the open form; nothing reaches the disk until this.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Save the form",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_set_event",
+      "title": "Wire an event",
+      "description": "Wires a handler to a component\u0027s event (one undo step). A new method is created in the form\u0027s code file as an empty stub; write its body there afterwards. Returns the method and where it is.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The component\u0027s name (the form\u0027s own name for the form).",
+            "type": "string"
+          },
+          "event": {
+            "description": "The event (Click, TextChanged...); empty for the component\u0027s default event.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "handler": {
+            "description": "The method; empty for the default name (okButton_Click).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element"
+        ]
+      },
+      "annotations": {
+        "title": "Wire an event",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_set_preview",
+      "title": "Set the preview",
+      "description": "How the forms are shown, without changing the source: the winforms-nt theme every designed form is drawn with (system, the default, or one of the built-in themes), and whether controls whose Visible is false are shown (as Visual Studio does) or hidden. With no arguments it only reads. Returns the settings and the choices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "description": "The theme the forms are drawn with: system or a built-in theme\u0027s name (optional).",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "showHidden": {
+            "description": "Show the controls whose Visible is false (optional).",
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Set the preview",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_set_properties",
+      "title": "Set properties",
+      "description": "Sets properties of a component through the designer (validated, serialized as Visual Studio does, Localizable forms included), all as one undo step: when one value is refused nothing is changed. Values are the property grid\u0027s text: \u0022Hello\u0022, \u002210, 20\u0022 (Point, Size), \u0022Segoe UI, 9pt, style=Bold\u0022, \u0022Top, Left\u0022 (flags), \u0022Fill\u0022, \u0022True\u0022, \u0022Red\u0022 or \u0022#3366CC\u0022; sub-properties by path (\u0022Font.Size\u0022: \u002212\u0022); null resets a property to its default. Location and Size move and resize. Returns the values the designer now shows.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "description": "The component\u0027s name (the form\u0027s own name for the form).",
+            "type": "string"
+          },
+          "values": {
+            "description": "Property names and their values as text, e.g. {\u0022Text\u0022: \u0022OK\u0022, \u0022Location\u0022: \u002212, 40\u0022}; null resets one.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "element",
+          "values"
+        ]
+      },
+      "annotations": {
+        "title": "Set properties",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_set_selection",
+      "title": "Select controls",
+      "description": "Selects controls in the user\u0027s designer (the first is the primary selection), to show the user what you mean or what you changed. Not an edit: nothing is written and nothing is added to undo.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "description": "The components to select; empty to clear the selection.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "elements"
+        ]
+      },
+      "annotations": {
+        "title": "Select controls",
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

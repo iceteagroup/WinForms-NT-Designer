@@ -31,6 +31,15 @@ kotlin {
     jvmToolchain(21)
 }
 
+// The IDE's MCP server API (2025.2 and later) as the bridge uses it, declared in src/mcpApi with the same binary
+// signatures: compiled against, never packaged (DesignerMcpTools runs only where the IDE's MCP server plugin is).
+val mcpApi: SourceSet = sourceSets.create("mcpApi") {
+    compileClasspath += configurations.compileClasspath.get()
+}
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    libraries.from(mcpApi.output)
+}
+
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
@@ -50,6 +59,14 @@ intellijPlatform {
 tasks.prepareSandbox {
     from(layout.projectDirectory.dir("server")) {
         into("${project.name}/server")
+    }
+}
+
+// -PtestJavaVersion=25 runs the tests on a JDK 25 (McpServerApiTest loads the 2026 MCP server classes, which need it;
+// a JDK that is not installed is named with -Porg.gradle.java.installations.paths=<its folder>).
+providers.gradleProperty("testJavaVersion").orNull?.let { version ->
+    tasks.test {
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(version.toInt())) })
     }
 }
 

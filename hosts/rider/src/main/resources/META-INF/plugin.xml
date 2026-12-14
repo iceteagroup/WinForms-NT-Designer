@@ -13,6 +13,10 @@
   <depends optional="true" config-file="winforms-nt-jcef.xml">com.intellij.modules.jcef</depends>
   <!-- Rider's active configuration is read in Rider only. Optional: the plugin loads in the other IDEs. -->
   <depends optional="true" config-file="winforms-nt-rider.xml">com.intellij.modules.rider</depends>
+  <!-- The designer's MCP tools in the IDE's own MCP server (the MCP Server plugin, bundled since 2025.2): AI Assistant,
+       Junie and the agents connected to the IDE get them with nothing to configure (DesignerMcpTools). Optional: the
+       plugin loads without it. -->
+  <depends optional="true" config-file="winforms-nt-mcp.xml">com.intellij.mcpServer</depends>
 
   <extensions defaultExtensionNs="com.intellij">
     <fileEditorProvider implementation="com.winformsnt.designer.DesignerFileEditorProvider"/>
