@@ -21,7 +21,7 @@ public sealed class McpTests : FormServerTests
         "winforms_list_documents", "winforms_get_outline", "winforms_get_properties", "winforms_list_events", "winforms_render",
         "winforms_get_source", "winforms_list_toolbox", "winforms_add_component", "winforms_set_properties", "winforms_resize",
         "winforms_move", "winforms_delete", "winforms_set_event", "winforms_invoke_command", "winforms_save",
-        "winforms_get_context", "winforms_set_selection", "winforms_list_commands",
+        "winforms_get_context", "winforms_set_selection", "winforms_list_commands", "winforms_apply", "winforms_check",
     ];
 
     private protected override bool Mcp => true;
@@ -284,6 +284,74 @@ public sealed class McpTests : FormServerTests
             Assert.Contains($"this.{panel}.Dock = System.Windows.Forms.DockStyle.Fill;", Text(documentId), StringComparison.Ordinal);
             await CallJsonAsync(client, "winforms_invoke_command", new() { ["command"] = "undo" });
             Assert.DoesNotContain($"this.{panel}.Dock", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>apply builds a layout in one call and one undo step, with $refs; one refused operation changes nothing; check reports the lint.</summary>
+    [Fact]
+    public async Task Apply_BuildsALayoutAsOneStep_AndCheckFindsTheProblems()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        await using (McpClient client = await ConnectAsync())
+        {
+            string before = Text(documentId);
+            JsonElement applied = await CallJsonAsync(client, "winforms_apply", new()
+            {
+                ["operations"] = new object[]
+                {
+                    new { op = "add", type = "Panel", @ref = "bar", values = new Dictionary<string, string?> { ["Name"] = "buttonBar", ["Dock"] = "Bottom", ["Height"] = "40" } },
+                    new { op = "add", type = "Button", parent = "$bar", x = 8, y = 8, @ref = "help", values = new Dictionary<string, string?> { ["Name"] = "helpButton", ["Text"] = "Help" } },
+                    new { op = "set", element = "$help", values = new Dictionary<string, string?> { ["Width"] = "90" } },
+                    new { op = "set_event", element = "$help", @event = "Click" },
+                },
+            });
+            JsonElement[] results = [.. applied.GetProperty("results").EnumerateArray()];
+            Assert.Equal(["add", "add", "set", "set_event"], results.Select(r => r.GetProperty("op").GetString()));
+            Assert.Equal("helpButton", results[1].GetProperty("element").GetString());
+            Assert.Equal("buttonBar", applied.GetProperty("refs").GetProperty("bar").GetString());
+            Assert.Equal("helpButton_Click", results[3].GetProperty("handler").GetString());
+            string text = Text(documentId);
+            Assert.Contains("this.buttonBar.Controls.Add(this.helpButton);", text, StringComparison.Ordinal);
+            Assert.Contains("this.helpButton.Click += new System.EventHandler(this.helpButton_Click);", text, StringComparison.Ordinal);
+
+            // One undo step takes all of it back.
+            await CallJsonAsync(client, "winforms_invoke_command", new() { ["command"] = "undo" });
+            Assert.Equal(before, Text(documentId));
+
+            // A refused operation (the third) changes nothing, and the error names it.
+            string error = await CallErrorAsync(client, "winforms_apply", new()
+            {
+                ["operations"] = new object[]
+                {
+                    new { op = "add", type = "Button", @ref = "a" },
+                    new { op = "set", element = "$a", values = new Dictionary<string, string?> { ["Text"] = "A" } },
+                    new { op = "set", element = "$a", values = new Dictionary<string, string?> { ["NoSuchProperty"] = "1" } },
+                },
+            });
+            Assert.Contains("Operation 3 (set)", error, StringComparison.Ordinal);
+            Assert.Contains("Nothing was changed.", error, StringComparison.Ordinal);
+            Assert.Equal(before, Text(documentId));
+            Assert.Contains("No earlier add has ref", await CallErrorAsync(client, "winforms_apply", new() { ["operations"] = new object[] { new { op = "set", element = "$x", values = new Dictionary<string, string?> { ["Text"] = "A" } } } }), StringComparison.Ordinal);
+            Assert.Contains("cannot be part of an apply", await CallErrorAsync(client, "winforms_apply", new() { ["operations"] = new object[] { new { op = "command", command = "undo" } } }), StringComparison.Ordinal);
+            Assert.Equal(before, Text(documentId));
+
+            // The lint: a control on top of another, one outside the form, text that does not fit.
+            JsonElement checkedOut = await CallJsonAsync(client, "winforms_apply", new()
+            {
+                ["operations"] = new object[]
+                {
+                    new { op = "add", type = "Button", x = 5000, y = 10, values = new Dictionary<string, string?> { ["Name"] = "lost" } },
+                    new { op = "add", type = "Label", x = 0, y = 0, width = 20, height = 10, values = new Dictionary<string, string?> { ["Name"] = "tiny", ["AutoSize"] = "False", ["Text"] = "A long caption that cannot fit" } },
+                    new { op = "add", type = "Button", x = 5, y = 2, values = new Dictionary<string, string?> { ["Name"] = "onTop" } },
+                },
+            });
+            JsonElement[] problems = [.. checkedOut.GetProperty("problems").EnumerateArray()];
+            Assert.Contains(problems, p => p.GetProperty("code").GetString() == "outside-parent" && p.GetProperty("element").GetString() == "lost");
+            Assert.Contains(problems, p => p.GetProperty("code").GetString() == "text-clipped" && p.GetProperty("element").GetString() == "tiny");
+            Assert.Contains(problems, p => p.GetProperty("code").GetString() == "overlap");
+            JsonElement check = await CallJsonAsync(client, "winforms_check", []);
+            Assert.Equal(problems.Length, check.GetProperty("problems").GetArrayLength());
         }
     }
 

@@ -22,7 +22,7 @@ namespace WinFormsNT.Designer.Server.Mcp;
 ///  Reads describe the open forms; writes are the designer's own edits, never source text or pixels.
 /// </summary>
 [McpServerToolType]
-public sealed class DesignerTools(McpDesigner designer)
+public sealed partial class DesignerTools(McpDesigner designer)
 {
     /// <summary>The designer's name in results (<c>get_context</c>), as the other NT designers give theirs.</summary>
     public const string DesignerName = "winforms";
@@ -35,8 +35,9 @@ public sealed class DesignerTools(McpDesigner designer)
         + "Leave out document to act on the form the user is working in now: it follows the user when they switch to another form mid-conversation, and every result names the form it acted on. "
         + "When the user says this, these, here or the selected control, call winforms_get_context first: it gives the active form and the selection. "
         + "If other NT designers (wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
+        + "Build or change a layout with winforms_apply: a list of operations in one call and one undo step, with $refs to the controls it adds. "
         + "Every write is one undo step and is applied whole or not at all; winforms_invoke_command undo takes it back. "
-        + "Check a layout with winforms_render or winforms_get_outline after changing it. Event handler bodies are written in the form's own .cs file. Nothing is saved until winforms_save.";
+        + "winforms_apply returns the problems winforms_check finds (overlaps, clipped text, controls outside their parent, designer errors): fix them, then look with winforms_render. Event handler bodies are written in the form's own .cs file. Nothing is saved until winforms_save.";
 
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web)
     {
