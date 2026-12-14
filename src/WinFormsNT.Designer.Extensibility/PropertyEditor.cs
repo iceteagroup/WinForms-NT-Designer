@@ -24,7 +24,7 @@ public enum PropertyEditorStyle
 public abstract class PropertyEditor
 {
     /// <summary>The name of this base type, for the second argument of <see cref="EditorAttribute"/>.</summary>
-    public const string BaseTypeName = "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api";
+    public const string BaseTypeName = "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility";
 
     /// <summary>How the editor is shown (a drop-down by default).</summary>
     /// <param name="context">The property being edited.</param>

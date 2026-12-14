@@ -1,6 +1,6 @@
 <Project>
   <!--
-    Imported by projects that reference the WinFormsNT.Designer.Api package. The package's analyzer (WFDA001 to WFDA005,
+    Imported by projects that reference the WinForms-NT.Designer.Extensibility package. The package's analyzer (WFDA001 to WFDA005,
     docs/EXTENDING.md) reads the API level a design assembly targets from this property:
     <WinFormsNTDesignerApiLevel>1</WinFormsNTDesignerApiLevel> for an assembly packed in design/1/.
   -->

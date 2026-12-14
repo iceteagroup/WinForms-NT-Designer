@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The vendor's design assembly: one .NET class per designer and action list, against the designer's public API
-    (WinFormsNT.Designer.Api), no web or IDE code. The API comes from the designer at design time: it is
+    (WinFormsNT.Designer.Extensibility), no web or IDE code. The API comes from the designer at design time: it is
     referenced, never copied (Private=false). WinFormsNTDesignerApiPath points at the API assembly (Directory.Build.props).
-    A vendor references the WinFormsNT.Designer.Api package instead, which brings the API, its analyzer (WFDA001 to
+    A vendor references the WinForms-NT.Designer.Extensibility package instead, which brings the API, its analyzer (WFDA001 to
     WFDA005) and the CompilerVisibleProperty below; here, without the package, the three are named one by one.
   -->
   <PropertyGroup>
@@ -19,7 +19,7 @@
     <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
     <ProjectReference Include="../Vendor.Gauges/Vendor.Gauges.csproj" Private="false" />
-    <Reference Include="WinFormsNT.Designer.Api" HintPath="$(WinFormsNTDesignerApiPath)" Private="false" />
+    <Reference Include="WinFormsNT.Designer.Extensibility" HintPath="$(WinFormsNTDesignerApiPath)" Private="false" />
     <Analyzer Include="$(WinFormsNTDesignerAnalyzersPath)" Condition="'$(WinFormsNTDesignerAnalyzersPath)' != '' and Exists('$(WinFormsNTDesignerAnalyzersPath)')" />
     <CompilerVisibleProperty Include="WinFormsNTDesignerApiLevel" />
   </ItemGroup>

@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 using WinFormsNT.Design.Analyzers;
 
-namespace WinFormsNT.Designer.Api.Analyzers.Tests;
+namespace WinFormsNT.Designer.Extensibility.Analyzers.Tests;
 
 /// <summary>
 ///  One design assembly compiled in memory with the analyzer: the source (diagnostics expected where the markup says,

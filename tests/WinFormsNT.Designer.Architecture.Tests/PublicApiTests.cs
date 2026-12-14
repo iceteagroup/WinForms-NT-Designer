@@ -12,7 +12,7 @@ namespace WinFormsNT.Designer.Architecture.Tests;
 /// </summary>
 public sealed class PublicApiTests
 {
-    private const string Api = "WinFormsNT.Designer.Api";
+    private const string Api = "WinFormsNT.Designer.Extensibility";
     private const string BuiltIns = "WinFormsNT.Designer.Designers";
 
     [Fact]

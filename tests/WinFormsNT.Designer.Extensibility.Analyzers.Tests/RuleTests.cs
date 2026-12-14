@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using WinFormsNT.Design.Analyzers;
 
-namespace WinFormsNT.Designer.Api.Analyzers.Tests;
+namespace WinFormsNT.Designer.Extensibility.Analyzers.Tests;
 
 /// <summary>
 ///  The vendor analyzer's rules: for each one a design assembly it reports on
@@ -19,7 +19,7 @@ public sealed class RuleTests
             [Designer("{{designer}}")]
             public class Dial : Control
             {
-                [Editor("{{editor}}", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api")]
+                [Editor("{{editor}}", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility")]
                 public int Accent { get; set; }
 
                 // An editor of another base (winforms-nt's own) is not the designer's to resolve.
@@ -86,7 +86,7 @@ public sealed class RuleTests
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("system.windows.forms.design")));
         Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms.Design", new Version(10, 0, 0, 0), publicKeyOrToken: token)));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Drawing.Managed")));
-        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("WinFormsNT.Designer.Api")));
+        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("WinFormsNT.Designer.Extensibility")));
 
         // An assembly of that name signed with another key is not the stock one (winforms-nt may be signed one day).
         ImmutableArray<byte> other = [0x17, 0xbe, 0xf3, 0x5e, 0x11, 0xb8, 0x41, 0x71];
@@ -258,14 +258,14 @@ public sealed class RuleTests
                 [Designer("Vendor.Designers+DialDesigner, TestProject")]
                 public class Dial : Control
                 {
-                    [Editor("Vendor.ListEditor`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0]], TestProject", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api")]
+                    [Editor("Vendor.ListEditor`1[[System.Int32, System.Private.CoreLib, Version=10.0.0.0]], TestProject", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility")]
                     public int Accent { get; set; }
                 }
 
                 [Designer("Vendor.Designers+Missing, TestProject")]
                 public class Ruler : Control
                 {
-                    [Editor("Vendor.NoEditor`1[[System.Int32, System.Private.CoreLib]], TestProject, Version=1.0.0.0", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api")]
+                    [Editor("Vendor.NoEditor`1[[System.Int32, System.Private.CoreLib]], TestProject, Version=1.0.0.0", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility")]
                     public int Accent { get; set; }
                 }
             }
@@ -696,7 +696,7 @@ public sealed class RuleTests
         string[] members = [.. api.GetExportedTypes().Where(t => !ApiLevels.Types.ContainsKey(t.Name)).SelectMany(MemberKeys).Distinct().Order(StringComparer.Ordinal)];
         static bool Listed(string key) => ApiLevels.Members.ContainsKey(key) || ApiLevels.Members.ContainsKey(key.Split('(')[0]);
 
-        string path = Path.Combine(WinFormsNT.Designer.Tests.Shared.SampleProject.RepoRoot, "tests", "WinFormsNT.Designer.Api.Analyzers.Tests", "Level1Members.txt");
+        string path = Path.Combine(WinFormsNT.Designer.Tests.Shared.SampleProject.RepoRoot, "tests", "WinFormsNT.Designer.Extensibility.Analyzers.Tests", "Level1Members.txt");
         if (Environment.GetEnvironmentVariable("UPDATE_BASELINE") == "1")
         {
             File.WriteAllText(path, string.Join("\n", members.Where(m => !Listed(m))) + "\n");

@@ -9,7 +9,7 @@ namespace WinFormsNT.Design.Designers;
 ///  While designing, <c>Visible</c> and <c>Enabled</c> of every component are not applied (a hidden or disabled
 ///  control could not be designed), so the component's own property answers true whatever the code says. A designer
 ///  that shows such a value (the Enabled mark in a strip item's menu) asks here. It is internal, seen by the designer
-///  server only (which implements it): not part of the public API (<c>WinFormsNT.Designer.Api</c>), so a vendor's
+///  server only (which implements it): not part of the public API (<c>WinFormsNT.Designer.Extensibility</c>), so a vendor's
 ///  designer cannot use it. Whether the public API gets such a member is for the contracts' merge.
 /// </summary>
 internal interface IDesignValues

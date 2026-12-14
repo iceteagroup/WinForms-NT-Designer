@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The built-in designers (Phase 6.1), written against the public API only, like a vendor's .Design assembly:
-    it references WinFormsNT.Designer.Api and winforms-nt, and nothing of the designer's own (an architecture test
+    it references WinFormsNT.Designer.Extensibility and winforms-nt, and nothing of the designer's own (an architecture test
     checks), so no built-in can do what a third party cannot.
   -->
   <PropertyGroup>
@@ -13,6 +13,6 @@
     <InternalsVisibleTo Include="winforms-nt-designer" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../WinFormsNT.Designer.Api/WinFormsNT.Designer.Api.csproj" />
+    <ProjectReference Include="../WinFormsNT.Designer.Extensibility/WinFormsNT.Designer.Extensibility.csproj" />
   </ItemGroup>
 </Project>

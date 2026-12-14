@@ -234,7 +234,7 @@ abstract WinFormsNT.Design.DesignerActionItem.<Clone>$() -> WinFormsNT.Design.De
 abstract WinFormsNT.Design.DesignerActionList.GetItems() -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.DesignerActionItem!>!
 abstract WinFormsNT.Design.PropertyEditor.CreateEditor(WinFormsNT.Design.PropertyEditorContext! context) -> System.Windows.Forms.Control!
 const WinFormsNT.Design.DocumentDesigner.DefaultPadding = 9 -> int
-const WinFormsNT.Design.PropertyEditor.BaseTypeName = "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api" -> string!
+const WinFormsNT.Design.PropertyEditor.BaseTypeName = "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility" -> string!
 override WinFormsNT.Design.AdornerMenuItem.Equals(object? obj) -> bool
 override WinFormsNT.Design.AdornerMenuItem.GetHashCode() -> int
 override WinFormsNT.Design.AdornerMenuItem.ToString() -> string!

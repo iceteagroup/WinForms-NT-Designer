@@ -1,15 +1,22 @@
 # Extending the designer
 
-How a vendor makes its winforms-nt controls design well (Phase 6). Everything is .NET:
-one class per designer and action list, against `WinFormsNT.Designer.Api` (namespace `WinFormsNT.Design`). Nothing
-runs in the web client or the IDE; the client shows what the designer describes as data.
+How a vendor makes its winforms-nt controls design well (Phase 6). Everything is .NET: one class per designer and
+action list, against `WinFormsNT.Designer.Extensibility` (namespace `WinFormsNT.Design`). Nothing runs in the web
+client or the IDE; the client shows what the designer describes as data.
+
+Vendors get the API from the NuGet package `WinForms-NT.Designer.Extensibility` (the three NT designers' packages are
+named alike: `WinForms-NT.Designer.Extensibility`, `WPF-NT.Designer.Extensibility`, `MAUI-NT.Designer.Extensibility`).
+The `Publish` workflow (`.github/workflows/publish.yml`, run by hand) packs it and pushes it to nuget.org with trusted
+publishing. The WinForms API follows the WinForms designer model (`ComponentDesigner`, `ControlDesigner`, smart tags),
+where the WPF and MAUI designers' APIs follow the XAML designer model (metadata, adorner and context menu providers,
+property value editors).
 
 ## Two assemblies
 
 - **The runtime assembly** holds the controls and is what applications ship. It does not reference the designer.
 - **The design assembly** (`<Runtime>.Design.dll` by convention) holds the designers and action lists. It references
-  the runtime assembly and `WinFormsNT.Designer.Api` (the API comes from the designer at design time: reference it, do
-  not copy it, `Private="false"`).
+  the runtime assembly and `WinFormsNT.Designer.Extensibility` (the API comes from the designer at design time:
+  reference it, do not copy it, `Private="false"`).
 
 A control names its designer by type and assembly name, so the runtime assembly needs no reference to it:
 
@@ -328,7 +335,7 @@ Tab, Shift+Tab, Up and Down. `Host` and `Selection` are `GetService(typeof(IDesi
 A property names its editor with a string, so the runtime assembly does not reference the designer:
 
 ```csharp
-[Editor("Vendor.Gauges.Design.AccentEditor, Vendor.Gauges.Design", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Api")]
+[Editor("Vendor.Gauges.Design.AccentEditor, Vendor.Gauges.Design", "WinFormsNT.Design.PropertyEditor, WinFormsNT.Designer.Extensibility")]
 public Color Accent { get; set; }
 ```
 
@@ -397,8 +404,8 @@ system; WFDA002).
 
 ## The analyzer
 
-The `WinFormsNT.Designer.Api` package brings an analyzer that checks a design assembly while it is built (it looks only
-at projects that reference the API). Its rules are warnings:
+The `WinForms-NT.Designer.Extensibility` package brings an analyzer that checks a design assembly while it is built
+(it looks only at projects that reference the API). Its rules are warnings:
 
 | Rule | Reported when |
 | --- | --- |
@@ -436,7 +443,7 @@ and the analyzer reports each such use, also an override of such a member and a 
 overrides it. A type named through a `using` alias is reported at the alias's directive. Without the property nothing
 is reported: the assembly targets the level of the API it references. `samples/ThirdPartyControl/Vendor.Gauges.Design`
 says 2. A project that references the API assembly by path instead of the package (as that sample does) names the
-analyzer and the property itself: `<Analyzer Include="...WinFormsNT.Designer.Api.Analyzers.dll" />` and
+analyzer and the property itself: `<Analyzer Include="...WinFormsNT.Designer.Extensibility.Analyzers.dll" />` and
 `<CompilerVisibleProperty Include="WinFormsNTDesignerApiLevel" />`.
 
 ## When a designer fails

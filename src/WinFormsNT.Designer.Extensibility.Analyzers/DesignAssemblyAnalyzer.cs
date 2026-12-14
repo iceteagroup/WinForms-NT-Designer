@@ -12,7 +12,7 @@ namespace WinFormsNT.Design.Analyzers;
 
 /// <summary>
 ///  The rules for a vendor's design assembly (docs/EXTENDING.md, "The analyzer"). It looks at a compilation that
-///  references WinFormsNT.Designer.Api and at nothing else:
+///  references WinFormsNT.Designer.Extensibility and at nothing else:
 ///  WFDA001 a reference to one of the stock desktop or design-time assemblies; WFDA002 native code; WFDA003 a
 ///  <c>[Designer]</c> or <c>[Editor]</c> attribute that names a type this assembly does not have, or one of the wrong
 ///  base; WFDA004 a designer or editor so named that the designer cannot create; WFDA005 a member of an API level above

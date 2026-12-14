@@ -53,7 +53,7 @@ export function copySample(name: string, project = `${name}.csproj`): SampleProj
 `,
   );
   // The designer's API for design assemblies (samples/ThirdPartyControl), as built by the solution.
-  const api = join(repoRoot, "src", "WinFormsNT.Designer.Api", "bin", "Release", "net10.0", "WinFormsNT.Designer.Api.dll");
+  const api = join(repoRoot, "src", "WinFormsNT.Designer.Extensibility", "bin", "Release", "net10.0", "WinFormsNT.Designer.Extensibility.dll");
   writeFileSync(
     join(directory, "Directory.Build.props"),
     `<Project>\n  <Import Project="${join(repoRoot, "Versions.props")}" />\n  <PropertyGroup>\n    <WinFormsNTDesignerApiPath>${api}</WinFormsNTDesignerApiPath>\n  </PropertyGroup>\n</Project>\n`,
