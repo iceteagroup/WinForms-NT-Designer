@@ -1,6 +1,6 @@
 # shared
 
-The web client and the TypeScript protocol of this designer. `lucapivato/wpf-nt-designer` has its own `shared/`, written
+The web client and the TypeScript protocol of this designer. `iceteagroup/WPF-NT-Designer` has its own `shared/`, written
 separately with another protocol and other file names: the two are not copies of each other, and copying one
 over the other breaks that designer. A fix that both designers need is made in each one.
 

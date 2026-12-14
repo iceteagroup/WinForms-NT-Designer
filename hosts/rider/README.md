@@ -8,7 +8,7 @@ a JCEF browser on the project's designer server. The IDE keeps the text: each de
   in a tab of its own, "Form1 · WinForms NT Designer". Rider's own Open Designer (Shift+F7) is Rider's designer, not this one.
 - Designer: Undo, Redo, Delete, Select All (for keymaps), in Tools > WinForms NT Designer.
 - The server is the plugin's `server/winforms-nt-designer.dll` or the one set in Settings > Tools > WinForms NT Designer;
-  it needs `dotnet` (.NET 10) on the PATH.
+  it needs `dotnet` (the .NET SDK) on the PATH.
 - A server that does not start listening within the start timeout (Settings > Tools > WinForms NT Designer, 60
   seconds, at least 5) is stopped, with the processes it started. A designer whose server stopped, or did not start,
   says so above the browser and offers **Restart the designer**: a new server and page, and the form's unsaved changes

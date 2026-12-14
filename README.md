@@ -1,7 +1,9 @@
-# winforms-nt-designer
+# WinForms-NT Designer
 
-Visual form designer for winforms-nt: a .NET designer server, a web client, and adapters for VS Code, Rider and Visual
-Studio.
+**Downloads (Visual Studio, VS Code, Rider): [winforms-nt.org](https://winforms-nt.org)**
+
+Visual form designer for [WinForms-NT](https://github.com/iceteagroup/WinForms-NT): a .NET designer server, a web
+client, and adapters for VS Code, Rider and Visual Studio.
 
 ## What you get
 
@@ -34,8 +36,8 @@ tools by itself; in Rider, Tools > WinForms NT Designer > Copy MCP Configuration
 ## Dependencies
 
 winforms-nt and System.Drawing.Managed are NuGet packages in packages/ (see packages/README.md). Projects opt in
-with &lt;ReferencesWinFormsNT&gt;true&lt;/ReferencesWinFormsNT&gt;; UseWindowsForms is never set. To move to another
-winforms-nt commit: tools/update-winforms-nt.sh \[ref\] (versions live in Versions.props). samples/ are user-style
+with `<ReferencesWinFormsNT>true</ReferencesWinFormsNT>`; UseWindowsForms is never set. To move to another
+winforms-nt commit: `tools/update-winforms-nt.sh [ref]` (versions live in Versions.props). samples/ are user-style
 projects (they import only Versions.props), built by the tests, not part of the solution.
 
 ## Build and test
@@ -78,9 +80,23 @@ host-supplied token.
 | SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
 | WinForms-NT | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
 | WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
-| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [lucapivato/MAUI-NT](https://github.com/lucapivato/MAUI-NT) |
+| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [iceteagroup/MAUI-NT](https://github.com/iceteagroup/MAUI-NT) |
 
-Tools: the visual designers [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) and
-[WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer), and the PDF viewers
-[WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) and
-[WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer).
+Tools for each framework:
+
+| | WinForms-NT | WPF-NT | MAUI-NT |
+|---|---|---|---|
+| Visual designer | **WinForms-NT-Designer** (this repository) | [WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer) | [MAUI-NT-Designer](https://github.com/iceteagroup/MAUI-NT-Designer) |
+| PDF viewer | [WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) | [WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer) | [MAUI-NT.PdfViewer](https://github.com/iceteagroup/MAUI-NT.PdfViewer) |
+
+Benchmarks of the drawing engine: [SDM-Benchmarks](https://github.com/iceteagroup/SDM-Benchmarks).
+
+## Authors
+
+Created by **Gianluca Pivato** ([Ice Tea Group](https://iceteagroup.com)), developed together with **Claude**
+(Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
+
+## License
+
+MIT, Copyright (c) Ice Tea Group LLC: see [LICENSE](LICENSE). Third-party code and assets: see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
