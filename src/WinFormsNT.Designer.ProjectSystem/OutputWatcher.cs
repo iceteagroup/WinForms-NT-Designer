@@ -65,6 +65,10 @@ public sealed class OutputWatcher : IDisposable
     private readonly string _directory;
     private readonly string? _depsFile;
     private FileSystemWatcher? _watcher;
+
+    // The folders that appear (a new language's satellite folder): on Linux the watcher watches a new folder only once it
+    // has seen it, so a file written into it at once raises nothing; the folder's own event looks at the stamp instead.
+    private FileSystemWatcher? _folders;
     private OutputStamp _seen;
     private bool _held;
     private bool _disposed;
@@ -209,22 +213,46 @@ public sealed class OutputWatcher : IDisposable
             return;
         }
 
+        FileSystemWatcher? folders = null;
+        try
+        {
+            folders = new FileSystemWatcher(_directory) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.DirectoryName };
+            folders.Created += (_, _) => Restart();
+            folders.Renamed += (_, _) => Restart();
+            folders.Error += (_, _) => Broken(watcher);
+            folders.EnableRaisingEvents = true;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            folders?.Dispose();
+            watcher.Dispose();
+            return;
+        }
+
         _watcher = watcher;
+        _folders = folders;
     }
 
     private void Broken(FileSystemWatcher watcher)
     {
+        FileSystemWatcher? folders = null;
         lock (_settle)
         {
             if (_watcher == watcher)
             {
                 _watcher = null;
+                folders = _folders;
+                _folders = null;
                 Schedule(_quiet);
             }
         }
 
         // Outside the lock, and not on the watcher's own thread: Dispose waits for its callbacks.
-        _ = Task.Run(watcher.Dispose);
+        _ = Task.Run(() =>
+        {
+            watcher.Dispose();
+            folders?.Dispose();
+        });
     }
 
     private void Restart()
@@ -252,6 +280,7 @@ public sealed class OutputWatcher : IDisposable
     private void Settled()
     {
         FileSystemWatcher? gone = null;
+        FileSystemWatcher? goneFolders = null;
         try
         {
             lock (_settle)
@@ -265,7 +294,9 @@ public sealed class OutputWatcher : IDisposable
                 {
                     // Cleaned: a watcher of a folder that is gone raises nothing more. Looked for until it is back.
                     gone = _watcher;
+                    goneFolders = _folders;
                     _watcher = null;
+                    _folders = null;
                     Schedule(_quiet);
                     return;
                 }
@@ -317,6 +348,7 @@ public sealed class OutputWatcher : IDisposable
         finally
         {
             gone?.Dispose();
+            goneFolders?.Dispose();
         }
 
         Rebuilt?.Invoke();
@@ -348,14 +380,18 @@ public sealed class OutputWatcher : IDisposable
     public void Dispose()
     {
         FileSystemWatcher? watcher;
+        FileSystemWatcher? folders;
         lock (_settle)
         {
             _disposed = true;
             watcher = _watcher;
+            folders = _folders;
             _watcher = null;
+            _folders = null;
         }
 
         watcher?.Dispose();
+        folders?.Dispose();
         _settle.Dispose();
     }
 }
