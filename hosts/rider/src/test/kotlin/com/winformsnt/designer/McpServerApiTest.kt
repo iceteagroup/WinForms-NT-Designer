@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.net.URL
 import java.net.URLClassLoader
 
 /**
@@ -24,7 +25,7 @@ class McpServerApiTest {
     private fun check(variable: String) {
         val jars = System.getenv(variable)
         assumeTrue("$variable is not set", !jars.isNullOrBlank())
-        val loader = URLClassLoader(jars.split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(), javaClass.classLoader)
+        val loader = McpServerFirst(jars.split(File.pathSeparator).map { File(it).toURI().toURL() }.toTypedArray(), javaClass.classLoader)
         val api = McpServerApi(loader, "winformsnt", "WinForms NT Designer")
         val tools = McpBridge.parseTools(javaClass.getResource("/mcp/tools.json")!!.readText())
         assertTrue(tools.size > 10)
@@ -41,5 +42,15 @@ class McpServerApiTest {
         val result = api.result(listOf("one", "two"), true)
         assertEquals(true, result.javaClass.getMethod("isError").invoke(result))
         assertEquals(2, (result.javaClass.getMethod("getContent").invoke(result) as Array<*>).size)
+    }
+}
+
+/** Loads the MCP server plugin's classes from its jars, even where the IDE's test classpath has another version of them. */
+private class McpServerFirst(urls: Array<URL>, parent: ClassLoader) : URLClassLoader(urls, parent) {
+    override fun loadClass(name: String, resolve: Boolean): Class<*> {
+        if (!name.startsWith("com.intellij.mcpserver.")) return super.loadClass(name, resolve)
+        synchronized(getClassLoadingLock(name)) {
+            return findLoadedClass(name) ?: findClass(name)
+        }
     }
 }
