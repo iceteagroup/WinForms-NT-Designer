@@ -18,7 +18,7 @@ on:
       version-suffix:
         description: Prerelease suffix (e.g. preview.1 for 1.0.0-preview.1); empty for the release version
         required: false
-        default: ''
+        default: 'preview.1'
       pack-only:
         description: Pack only (upload the package as an artifact, push nothing)
         type: boolean
