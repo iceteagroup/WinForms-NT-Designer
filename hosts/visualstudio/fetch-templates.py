@@ -12,8 +12,10 @@ import argparse
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -42,13 +44,21 @@ def download(version, out):
 
 
 def pack(repo, version, out):
-    project = os.path.join(repo, "templates", f"{PACKAGE}.csproj")
-    if not os.path.isfile(project):
-        raise SystemExit(f"No {project}.")
-    command = ["dotnet", "pack", project, "-c", "Release", "-o", out, "--nologo", "-v", "q"]
-    if version:
-        command.append(f"-p:PackageVersion={version}")
-    subprocess.run(command, check=True)
+    templates = os.path.join(repo, "templates")
+    if not os.path.isfile(os.path.join(templates, f"{PACKAGE}.csproj")):
+        raise SystemExit(f"No {templates}/{PACKAGE}.csproj.")
+    # Packed from a copy outside both repositories: neither one's global.json (an SDK this machine may not have) nor
+    # its Directory.Build files apply. The pack is netstandard2.0 and needs any .NET SDK.
+    with tempfile.TemporaryDirectory() as work:
+        copy = os.path.join(work, "templates")
+        shutil.copytree(templates, copy, ignore=shutil.ignore_patterns("bin", "obj"))
+        for name in ("Directory.Build.props", "Directory.Build.targets"):
+            with open(os.path.join(work, name), "w") as f:
+                f.write("<Project />\n")
+        command = ["dotnet", "pack", os.path.join(copy, f"{PACKAGE}.csproj"), "-c", "Release", "-o", os.path.abspath(out), "--nologo", "-v", "q"]
+        if version:
+            command.append(f"-p:PackageVersion={version}")
+        subprocess.run(command, check=True, cwd=work)
     packed = sorted(glob.glob(os.path.join(out, f"{PACKAGE}.[0-9]*.nupkg")), key=os.path.getmtime)
     if not packed:
         raise SystemExit(f"dotnet pack wrote no {PACKAGE} package.")
