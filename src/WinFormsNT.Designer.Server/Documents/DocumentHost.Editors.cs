@@ -1001,11 +1001,16 @@ public sealed partial class DocumentHost
     private async ValueTask<object?> KeyAsync(KeyInputParams? parameters, CancellationToken cancellationToken)
     {
         KeyInputParams p = parameters!;
-        DesignDocument editor = EditorSurface(p.DocumentId);
+
+        // A key's release is given to nothing, so it is not refused either: the page sends the release of every key
+        // it sent the press of, also of the key that ended the editor (Enter on a dialog's OK, Escape), and that
+        // release may come after the editor is gone. Whether it does is a race with the dialog's end.
         if (p.Kind != KeyEventKind.Down)
         {
             return null;
         }
+
+        DesignDocument editor = EditorSurface(p.DocumentId);
 
         // The keys are the editor's window's, or, while the editor has a dialog of its own open over it (D-437's
         // overlays: a message box, the Font dialog of a collection editor's grid), that modal dialog's, the one opened

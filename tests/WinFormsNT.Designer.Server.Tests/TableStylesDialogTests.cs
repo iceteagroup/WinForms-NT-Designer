@@ -634,6 +634,29 @@ public sealed class TableStylesDialogTests : FormServerTests
     }
 
     /// <summary>
+    ///  The release of the key that ended the dialog (Enter, its OK) is not refused when it comes after the editor is
+    ///  gone: the page sends the release of every key it pressed, and whether it is read before the dialog's end was a
+    ///  race (lost on a busy CI runner by the two tests above that press Enter). Here it is read after, always.
+    /// </summary>
+    [Fact]
+    public async Task TheReleaseOfTheKeyThatEndedTheDialog_IsNotRefused()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LayoutGridForm");
+        await using (client)
+        {
+            Dialog dialog = await OpenDialogAsync(client, documentId, Table);
+            object modifiers = new { ctrl = false, shift = false, alt = false, meta = false };
+            client.Notifications.Clear();
+            await CallAsync(client, "input/key", new { documentId = dialog.EditorId, kind = "down", key = "Enter", code = "Enter", modifiers });
+            Assert.False(await ClosedAsync(client));
+            await CallAsync(client, "input/key", new { documentId = dialog.EditorId, kind = "up", key = "Enter", code = "Enter", modifiers });
+
+            // A press is still refused: the editor is gone.
+            await RefusedAsync(client, "input/key", new { documentId = dialog.EditorId, kind = "down", key = "Enter", code = "Enter", modifiers });
+        }
+    }
+
+    /// <summary>
     ///  A change of the form from the surface while the dialog is open (a track's menu) loads the design again, which
     ///  ends the dialog as cancelled: nothing of it is applied to the table it was not opened on.
     /// </summary>

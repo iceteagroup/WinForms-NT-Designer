@@ -127,9 +127,17 @@ public sealed class HiddenPageTests : FormServerTests
         }
     }
 
-    /// <summary>The source of a form many times over, asked for by a client that reads nothing: more than the buffers between the two hold.</summary>
+    /// <summary>
+    ///  The source of a form many times over, asked for by a client that reads nothing: more than the buffers between
+    ///  the two hold. The form gets a long description first: its own source (about 9 KB) 250 times is 2.2 MB, and
+    ///  Linux's loopback buffers hold 2.6 MB with the default limits (and grow to 10 MB), so nothing waited there and
+    ///  the deadline was never reached. With it, each answer is about 70 KB, 17 MB in all.
+    /// </summary>
     private async Task AskWithoutReadingAsync(TestClient client, int documentId, int count)
     {
+        string description = string.Concat(Enumerable.Repeat("A description long enough to fill the buffers. ", 1300));
+        await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "closeButton" }, name = "AccessibleDescription", value = description });
+        Assert.InRange(Text(documentId).Length, 60_000, int.MaxValue);
         for (int i = 0; i < count; i++)
         {
             await client.SendAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 1000 + i, method = "document/source", @params = new { documentId } }));
