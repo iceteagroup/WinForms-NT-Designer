@@ -1,14 +1,13 @@
 # packages
 
 The local NuGet feed of the designer. `NuGet.config` maps `WinFormsNT`, `WinFormsNT.*` and `Managed.System.Drawing`
-to this folder; everything else comes from nuget.org. CI and contributors build without access to the private
+to this folder; everything else comes from nuget.org, also IceTeaGroup.WinForms-NT, the library and MSBuild project SDK `samples/Corpus` and `samples/VbForms` use (their `Sdk` names its version). CI and contributors build without access to the private
 winforms-nt repository, and without a token.
 
 | Package | Built from |
 |---|---|
 | `WinFormsNT.0.1.0-nt.20261126.6ee4a4c.nupkg` (assemblies `System.Windows.Forms` and the design assembly `System.Windows.Forms.Design`) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) `nt/alaa-classic-side-picker` @ `6ee4a4c` (`main` @ `d5411ee` and the side picker's Classic edges; local, not pushed) |
 | `WinFormsNT.Win32`, `WinFormsNT.Mac`, `WinFormsNT.WebView.Mac`, `WinFormsNT.X11` (same version) | the same commit: the native backends, for editor dialogs as windows of the system |
-| `WinForms-NT.1.0.0-preview.20261130.e4a1152.nupkg` (the library and the MSBuild project SDK, `samples/Corpus` only) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) `main` @ `e4a1152`, packed with its `tools/pack.sh desktop-only`. The samples now use the package id `IceTeaGroup.WinForms-NT` (`NuGet.config` maps it here): replace this file by `IceTeaGroup.WinForms-NT.<version>.nupkg` packed from a WinForms-NT commit with the new id, and set that version in the samples' `Sdk` |
 
 System.Drawing.Managed is not here at this commit: winforms-nt uses `SystemDrawing-NT` `4.2.0-preview.3` from nuget.org
 (unlisted, restored by its exact version). `Versions.props` names the package id (`SdmPackageId`) and its version; a
