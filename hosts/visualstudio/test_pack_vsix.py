@@ -3,7 +3,10 @@
 installer reads, and the hand-written pkgdef's GUIDs against src/Guids.cs.
 
   python3 hosts/visualstudio/pack-vsix.py --version 0.1.250
-  python3 hosts/visualstudio/test_pack_vsix.py [--vsix hosts/visualstudio/winforms-nt-designer.vsix]
+  python3 hosts/visualstudio/test_pack_vsix.py [--vsix hosts/visualstudio/winforms-nt-designer.vsix] [--templates]
+
+--templates: the VSIX must bundle the template pack (ProjectTemplates/WinForms-NT.Templates.<version>.nupkg and
+Templates.pkgdef); without it, a bundled pack is still checked.
 
 Exits with 1 and one line per failed check.
 """
@@ -42,6 +45,10 @@ SERVER_ENTRIES = [
     "server/wwwroot/styles.css",
 ]
 
+# The template pack and the pkgdef that registers it (pack-vsix.py, when fetch-templates.py got the pack).
+TEMPLATES = "WinForms-NT.Templates"
+TEMPLATE_PACK = re.compile(r"ProjectTemplates/" + re.escape(TEMPLATES) + r"\.(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\.nupkg")
+
 # The entries the installer's manifest.json does not list: itself and the two files written beside it.
 UNLISTED = {"manifest.json", "catalog.json", "[Content_Types].xml"}
 
@@ -70,7 +77,7 @@ def source_guids():
 def check_contents(names):
     """The entries outside server/ are the committed list; the server's required files are there."""
     failures = []
-    outside = sorted(n for n in names if not n.startswith("server/"))
+    outside = sorted(n for n in names if not n.startswith("server/") and not TEMPLATE_PACK.fullmatch(n) and n != "Templates.pkgdef")
     for name in sorted(set(outside) - set(EXTENSION_ENTRIES)):
         failures.append(f"an entry that is not in the list of test_pack_vsix.py: {name}")
     for name in sorted(set(EXTENSION_ENTRIES) - set(outside)):
@@ -144,7 +151,34 @@ def check_pkgdef(pkgdef, guids):
     return failures
 
 
-def check(vsix_path):
+def check_templates(names, vsixmanifest, read, required):
+    """The bundled template pack: one package, registered by Templates.pkgdef under its version, an asset of the manifest."""
+    packs = [m for m in map(TEMPLATE_PACK.fullmatch, names) if m]
+    others = [n for n in names if n.startswith("ProjectTemplates/") and not TEMPLATE_PACK.fullmatch(n)]
+    failures = [f"ProjectTemplates has a file that is not the template pack: {n}" for n in others]
+    if not packs:
+        if required:
+            failures.append(f"the VSIX has no {TEMPLATES} package (python3 hosts/visualstudio/fetch-templates.py)")
+        if "Templates.pkgdef" in names:
+            failures.append("Templates.pkgdef is there without a template pack")
+        return failures
+    if len(packs) > 1:
+        return failures + ["ProjectTemplates has more than one template pack"]
+    version = packs[0].group(1)
+    if "Templates.pkgdef" not in names:
+        return failures + ["the template pack is there without Templates.pkgdef"]
+    pkgdef = read("Templates.pkgdef").decode("utf-8")
+    key = "[$RootKey$\\TemplateEngine\\Templates\\%s\\%s]" % (TEMPLATES, version)
+    if key not in pkgdef:
+        failures.append(f"Templates.pkgdef has no key {key}")
+    if '"InstalledPath"="$PackageFolder$\\ProjectTemplates"' not in pkgdef:
+        failures.append("Templates.pkgdef does not point InstalledPath at $PackageFolder$\\ProjectTemplates")
+    if 'Path="Templates.pkgdef"' not in vsixmanifest:
+        failures.append("extension.vsixmanifest has no asset Templates.pkgdef")
+    return failures
+
+
+def check(vsix_path, templates=False):
     failures = []
     with open(os.path.join(HERE, "vsix", "WinFormsNT.Designer.VisualStudio.pkgdef"), "rb") as f:
         source_pkgdef = f.read()
@@ -158,6 +192,7 @@ def check(vsix_path):
         failures += check_manifest(names, manifest)
         failures += check_content_types(names, vsix.read("[Content_Types].xml").decode("utf-8"))
         failures += check_identity(manifest, catalog, vsix.read("extension.vsixmanifest").decode("utf-8"))
+        failures += check_templates(names, vsix.read("extension.vsixmanifest").decode("utf-8"), vsix.read, templates)
         packed_pkgdef = vsix.read("WinFormsNT.Designer.VisualStudio.pkgdef")
     # Line endings aside (a checkout may convert them), the packed pkgdef is the committed one.
     if packed_pkgdef.replace(b"\r\n", b"\n") != source_pkgdef.replace(b"\r\n", b"\n"):
@@ -169,10 +204,11 @@ def check(vsix_path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--vsix", default=os.path.join(HERE, "winforms-nt-designer.vsix"))
+    parser.add_argument("--templates", action="store_true", help="the VSIX must bundle the template pack")
     args = parser.parse_args()
     if not os.path.isfile(args.vsix):
         raise SystemExit(f"No VSIX at {args.vsix} (python3 hosts/visualstudio/pack-vsix.py --version ...).")
-    failures = check(args.vsix)
+    failures = check(args.vsix, args.templates)
     for failure in failures:
         print(f"FAILED: {failure}")
     if failures:

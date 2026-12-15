@@ -8,6 +8,7 @@ Build and pack (works on Linux and macOS too):
 cd shared && npm ci && npm run build && cd ..
 dotnet build hosts/visualstudio -c Release
 dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server
+python3 hosts/visualstudio/fetch-templates.py                 # WinForms-NT.Templates (nuget.org, or --pack-from ../WinForms-NT)
 python3 hosts/visualstudio/pack-vsix.py --version 0.1.250
 python3 hosts/visualstudio/test_pack_vsix.py                  # the VSIX's contents, manifest and pkgdef GUIDs
 ```
@@ -19,6 +20,12 @@ Studio (`ServerManager.cs`, `Messages.cs`, `LogQueue.cs`, `RestartPlan.cs`, `Edi
 Install `hosts/visualstudio/winforms-nt-designer.vsix` (double-click it, or `VSIXInstaller.exe`). The server runs with
 the `dotnet` of `DOTNET_ROOT`, else the PATH, else `%ProgramFiles%\dotnet`, and builds each project in its
 active configuration.
+
+Templates: the VSIX bundles the template pack WinForms-NT.Templates (`ProjectTemplates/`, registered by `Templates.pkgdef`),
+so File > New > Project lists the WinForms NT app, library, control library and UI test templates, and Add > New Item
+lists form, dialog, user control, component, markup form, theme and PDF viewer form, without `dotnet new install`. The
+templates are those of `dotnet new` (WinForms-NT's `templates/README.md`); the app's options (theme, MCP, designer or
+markup, Android, iOS, browser) show in the New Project dialog.
 
 Use: double-click a form's `.cs` in Solution Explorer (or View Designer, Shift+F7, or Open With... > WinForms NT
 Designer). Only winforms-nt projects (a WinFormsNT package reference, no UseWindowsForms) are taken; other `.cs` files

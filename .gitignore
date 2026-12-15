@@ -12,3 +12,4 @@ tests/e2e/playwright-report/
 hosts/rider/.kotlin/
 hosts/visualstudio/server/
 hosts/visualstudio/*.vsix
+hosts/visualstudio/templates/

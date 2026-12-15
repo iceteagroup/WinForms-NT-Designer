@@ -4,9 +4,16 @@ manifest, the published designer server, and the manifest.json and catalog.json 
 
   dotnet build hosts/visualstudio -c Release
   dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server
+  python3 hosts/visualstudio/fetch-templates.py
   python3 hosts/visualstudio/pack-vsix.py --version 0.1.250 [--out winforms-nt-designer.vsix]
+
+The template pack (WinForms-NT.Templates, the dotnet new templates) that fetch-templates.py put in templates/ goes in
+ProjectTemplates/, with Templates.pkgdef, which points Visual Studio's template engine at it: the templates then show in
+New Project and Add New Item without dotnet new install. Without a pack the VSIX has no templates (--require-templates
+refuses that).
 """
 import argparse
+import glob
 import json
 import os
 import subprocess
@@ -15,6 +22,24 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDENTITY = "WinFormsNT.Designer.VisualStudio.13ec476a"
 WEBVIEW2 = "1.0.2592.51"
+TEMPLATES = "WinForms-NT.Templates"
+
+
+def template_pack(folder):
+    """(version, path) of the one template pack in folder, or None."""
+    packs = sorted(glob.glob(os.path.join(folder, f"{TEMPLATES}.[0-9]*.nupkg")))
+    if len(packs) > 1:
+        raise SystemExit(f"More than one {TEMPLATES} package in {folder}: {', '.join(map(os.path.basename, packs))}.")
+    if not packs:
+        return None
+    return os.path.basename(packs[0])[len(TEMPLATES) + 1:-len(".nupkg")], packs[0]
+
+
+def templates_pkgdef(version):
+    """Visual Studio's template engine installs the packs of the folder a TemplateEngine\\Templates key names."""
+    return ("; The dotnet new templates of WinForms-NT.Templates, bundled in ProjectTemplates (pack-vsix.py writes this file).\r\n"
+            f"[$RootKey$\\TemplateEngine\\Templates\\{TEMPLATES}\\{version}]\r\n"
+            '"InstalledPath"="$PackageFolder$\\ProjectTemplates"\r\n')
 
 
 def packages_folder():
@@ -48,6 +73,8 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--server", default=os.path.join(HERE, "server"))
     parser.add_argument("--out", default=os.path.join(HERE, "winforms-nt-designer.vsix"))
+    parser.add_argument("--templates", default=os.path.join(HERE, "templates"), help="the folder with the template pack")
+    parser.add_argument("--require-templates", action="store_true")
     args = parser.parse_args()
     if not os.path.isfile(os.path.join(args.server, "winforms-nt-designer.dll")):
         raise SystemExit(f"No published server in {args.server} (dotnet publish src/WinFormsNT.Designer.Server -o ...).")
@@ -55,12 +82,25 @@ def main():
     entries = list(files(args))
     with open(os.path.join(HERE, "vsix", "extension.vsixmanifest"), encoding="utf-8") as f:
         manifest = f.read().replace("$version$", args.version)
-    size = sum(os.path.getsize(path) for _, path in entries) + len(manifest)
+    generated = {}
+    pack = template_pack(args.templates)
+    if pack:
+        pack_version, pack_path = pack
+        entries.append(("ProjectTemplates/" + os.path.basename(pack_path), pack_path))
+        generated["Templates.pkgdef"] = templates_pkgdef(pack_version)
+        manifest = manifest.replace("  </Assets>", '    <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="File" Path="Templates.pkgdef" />\n  </Assets>')
+        print(f"Templates: {TEMPLATES} {pack_version}")
+    elif args.require_templates:
+        raise SystemExit(f"No {TEMPLATES} package in {args.templates} (python3 hosts/visualstudio/fetch-templates.py).")
+    else:
+        print(f"No {TEMPLATES} package in {args.templates}: the VSIX has no templates.")
+    names = [name for name, _ in entries] + list(generated)
+    size = sum(os.path.getsize(path) for _, path in entries) + len(manifest) + sum(len(text) for text in generated.values())
     extension_dir = "[installdir]\\Common7\\IDE\\Extensions\\WinFormsNT.Designer"
     dependencies = {"Microsoft.VisualStudio.Component.CoreEditor": "[17.0,)"}
     package_json = {
         "id": IDENTITY, "version": args.version, "type": "Vsix", "vsixId": IDENTITY, "extensionDir": extension_dir,
-        "files": [{"fileName": "/extension.vsixmanifest", "sha256": None}] + [{"fileName": "/" + name, "sha256": None} for name, _ in entries],
+        "files": [{"fileName": "/extension.vsixmanifest", "sha256": None}] + [{"fileName": "/" + name, "sha256": None} for name in names],
         "installSizes": {"targetDrive": size}, "dependencies": dependencies,
     }
     catalog = {
@@ -75,7 +115,7 @@ def main():
              "vsixId": IDENTITY, "extensionDir": extension_dir, "installSizes": {"targetDrive": size}},
         ],
     }
-    extensions = sorted({os.path.splitext(name)[1].lstrip(".").lower() for name, _ in entries if "." in os.path.basename(name)} | {"json"})
+    extensions = sorted({os.path.splitext(name)[1].lstrip(".").lower() for name in names if "." in os.path.basename(name)} | {"json"})
     content_types = ['<?xml version="1.0" encoding="utf-8"?>', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
                      '  <Default Extension="vsixmanifest" ContentType="text/xml" />']
     content_types += [f'  <Default Extension="{e}" ContentType="application/octet-stream" />' for e in extensions if e != "vsixmanifest"]
@@ -85,10 +125,12 @@ def main():
         vsix.writestr("extension.vsixmanifest", manifest)
         for name, path in entries:
             vsix.write(path, name)
+        for name, text in generated.items():
+            vsix.writestr(name, text)
         vsix.writestr("manifest.json", json.dumps(package_json, separators=(",", ":")))
         vsix.writestr("catalog.json", json.dumps(catalog, separators=(",", ":")))
         vsix.writestr("[Content_Types].xml", "\n".join(content_types))
-    print(f"{args.out}: {len(entries) + 4} files, {os.path.getsize(args.out) // 1024} KB")
+    print(f"{args.out}: {len(names) + 4} files, {os.path.getsize(args.out) // 1024} KB")
 
 
 if __name__ == "__main__":

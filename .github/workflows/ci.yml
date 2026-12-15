@@ -131,14 +131,25 @@ jobs:
           path: hosts/rider/build/distributions/*.zip
           if-no-files-found: error
 
+      # The template pack the VSIX bundles (WinForms-NT.Templates): the newest on nuget.org, else packed from
+      # WinForms-NT's templates folder.
+      - name: Check out WinForms-NT's templates
+        if: ${{ runner.os == 'Linux' }}
+        uses: actions/checkout@v4
+        with:
+          repository: iceteagroup/WinForms-NT
+          path: winforms-nt
+          sparse-checkout: templates
+
       # Phase 12: the Visual Studio extension, built and packed on Linux; the VSIX as an artifact.
       - name: Visual Studio extension (build, pack)
         if: ${{ runner.os == 'Linux' }}
         run: |
           dotnet build hosts/visualstudio -c Release --nologo
           dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server --nologo
-          python3 hosts/visualstudio/pack-vsix.py --version "1.0.${{ github.run_number }}"
-          python3 hosts/visualstudio/test_pack_vsix.py
+          python3 hosts/visualstudio/fetch-templates.py --pack-from winforms-nt
+          python3 hosts/visualstudio/pack-vsix.py --version "1.0.${{ github.run_number }}" --require-templates
+          python3 hosts/visualstudio/test_pack_vsix.py --templates
 
       # The Visual Studio host's tests: net472, so Windows only. They compile the host's
       # sources that need no Visual Studio and drive a stand-in server.
