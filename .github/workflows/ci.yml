@@ -1,8 +1,11 @@
 name: CI
 
-# CI runs only when started by hand (Actions > CI > Run workflow, or the API), never on a push: GitHub bills
-# minutes weighted by runner (Linux 1x, Windows 2x, macOS 10x). A run tests Linux and Windows; macOS when asked.
+# CI runs when started by hand (Actions > CI > Run workflow, or the API) or by a pushed v* tag, never on a branch push:
+# GitHub bills minutes weighted by runner (Linux 1x, Windows 2x, macOS 10x). A run tests Linux and Windows; macOS when
+# asked (never on a tag). A tag's successful run is released by release.yml (its workflow_run trigger).
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       macos:
@@ -19,6 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # A tag push has no inputs: inputs.macos is null there, so the matrix is Linux and Windows.
         os: ${{ inputs.macos && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:

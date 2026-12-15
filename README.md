@@ -66,7 +66,8 @@ public class DialDesigner : ControlDesigner
 - The guide (design assemblies, where the designer finds them, API levels, packing):
   [docs/EXTENDING.md](docs/EXTENDING.md).
 - A complete vendor sample: [samples/ThirdPartyControl](samples/ThirdPartyControl).
-- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand); `dotnet pack
+- The package goes to nuget.org with the Publish workflow (`.github/workflows/publish.yml`, run by hand or by a
+  pushed `v<version>` tag, whose prerelease part is the suffix); `dotnet pack
   src/WinFormsNT.Designer.Extensibility -c Release` builds it locally.
 
 ## Building

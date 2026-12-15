@@ -6,8 +6,8 @@ client or the IDE; the client shows what the designer describes as data.
 
 Vendors get the API from the NuGet package `WinForms-NT.Designer.Extensibility` (the three NT designers' packages are
 named alike: `WinForms-NT.Designer.Extensibility`, `WPF-NT.Designer.Extensibility`, `MAUI-NT.Designer.Extensibility`).
-The `Publish` workflow (`.github/workflows/publish.yml`, run by hand) packs it and pushes it to nuget.org with trusted
-publishing. The WinForms API follows the WinForms designer model (`ComponentDesigner`, `ControlDesigner`, smart tags),
+The `Publish` workflow (`.github/workflows/publish.yml`, run by hand, or by a pushed `v<version>` tag) packs it and
+pushes it to nuget.org with trusted publishing. The WinForms API follows the WinForms designer model (`ComponentDesigner`, `ControlDesigner`, smart tags),
 where the WPF and MAUI designers' APIs follow the XAML designer model (metadata, adorner and context menu providers,
 property value editors).
 
