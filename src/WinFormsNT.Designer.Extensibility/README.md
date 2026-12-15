@@ -5,6 +5,21 @@ form designer of [WinForms-NT](https://winforms-nt.org) for Visual Studio, VS Co
 control's **design assembly** to give the control designers, smart tags, property editors and input adorners
 (namespace WinFormsNT.Design). The built-in designers use the same API.
 
+![The WinForms-NT Designer in Visual Studio: the smart tag of a DataGridView, a designer action list written with this API](https://raw.githubusercontent.com/iceteagroup/WinForms-NT-Designer/main/docs/images/visual-studio-smart-tag.png)
+
+The smart tag above (Choose Data Source, Edit Columns, the Enable options) is the DataGridView's built-in designer,
+written with this API: your controls get the same.
+
+## Quick start
+
+Reference the package from the design assembly only:
+
+```xml
+<PackageReference Include="WinForms-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
+```
+
+1.\*-\* takes the newest 1.x package, previews included.
+
 ## Two assemblies
 
 - The **runtime assembly** holds the controls and ships with applications. It does not reference this package.
