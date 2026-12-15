@@ -1,4 +1,4 @@
-<Project Sdk="WinForms-NT/1.0.0-preview.20261130.e4a1152">
+<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.20261130.e4a1152">
   <!--
     The Phase 4 round-trip corpus: forms in the usual designer-generated shape, written for this
     project. The tests load and save each one; building it proves every form is valid C#.

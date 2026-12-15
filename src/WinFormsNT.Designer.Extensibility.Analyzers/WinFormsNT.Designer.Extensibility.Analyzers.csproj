@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The vendor analyzer: rules WFDA001 to WFDA005 for design assemblies, shipped in
-    the analyzers/ folder of the WinForms-NT.Designer.Extensibility package (that project packs this one's output). It runs in the
+    the analyzers/ folder of the IceTeaGroup.WinForms-NT.Designer.Extensibility package (that project packs this one's output). It runs in the
     vendor's compiler, so it targets netstandard2.0 and an older Roslyn than the designer's own, and references nothing
     of the designer: it knows the API by its names only (an architecture test checks).
   -->

@@ -1,4 +1,4 @@
-# WinForms-NT.Designer.Extensibility
+# IceTeaGroup.WinForms-NT.Designer.Extensibility
 
 The extensibility API of the [WinForms-NT Designer](https://github.com/iceteagroup/WinForms-NT-Designer), the visual
 form designer of [WinForms-NT](https://winforms-nt.org) for Visual Studio, VS Code and Rider. Reference it from a
@@ -15,10 +15,11 @@ written with this API: your controls get the same.
 Reference the package from the design assembly only:
 
 ```xml
-<PackageReference Include="WinForms-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="IceTeaGroup.WinForms-NT.Designer.Extensibility" Version="1.*-*" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
-1.\*-\* takes the newest 1.x package, previews included.
+1.\*-\* takes the newest 1.x package, previews included. The package is published under the IceTeaGroup.* prefix on
+nuget.org (formerly WinForms-NT.Designer.Extensibility).
 
 ## Two assemblies
 
@@ -78,7 +79,7 @@ carries an analyzer that checks a design assembly against the API level it targe
 - The guide: [docs/EXTENDING.md](https://github.com/iceteagroup/WinForms-NT-Designer/blob/main/docs/EXTENDING.md)
   (what a designer can do, adorners, editors, API levels, packing).
 - A complete sample: [samples/ThirdPartyControl](https://github.com/iceteagroup/WinForms-NT-Designer/tree/main/samples/ThirdPartyControl).
-- The WPF-NT and MAUI-NT designers have packages named alike: WPF-NT.Designer.Extensibility and
-  MAUI-NT.Designer.Extensibility.
+- The WPF-NT and MAUI-NT designers have packages named alike: IceTeaGroup.WPF-NT.Designer.Extensibility and
+  IceTeaGroup.MAUI-NT.Designer.Extensibility.
 
 MIT license, Copyright (c) Ice Tea Group LLC.

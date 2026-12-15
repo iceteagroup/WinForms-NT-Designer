@@ -37,6 +37,8 @@ class DesignerIconsTest {
         assertTrue(FormFileIcons.isWinFormsNTProjectText("<Project/>", """{"libraries":{"WinFormsNT/1.0.0":{}}}"""))
         assertTrue(FormFileIcons.isWinFormsNTProjectText("""<Project Sdk="WinForms-NT/1.0.0-preview">""", null))
         assertTrue(FormFileIcons.isWinFormsNTProjectText("<Project/>", """{"libraries":{"WinForms-NT/1.0.0":{}}}"""))
+        assertTrue(FormFileIcons.isWinFormsNTProjectText("""<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview">""", null))
+        assertTrue(FormFileIcons.isWinFormsNTProjectText("<Project/>", """{"libraries":{"IceTeaGroup.WinForms-NT/1.0.0":{}}}"""))
         assertFalse(FormFileIcons.isWinFormsNTProjectText("<UseWindowsForms>true</UseWindowsForms>", """{"WinFormsNT/1.0.0":{}}"""))
         assertFalse(FormFileIcons.isWinFormsNTProjectText("<Project/>", null))
     }

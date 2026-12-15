@@ -7,7 +7,7 @@ manifest, the published designer server, and the manifest.json and catalog.json 
   python3 hosts/visualstudio/fetch-templates.py
   python3 hosts/visualstudio/pack-vsix.py --version 0.1.250 [--out winforms-nt-designer.vsix]
 
-The template pack (WinForms-NT.Templates, the dotnet new templates) that fetch-templates.py put in templates/ goes in
+The template pack (IceTeaGroup.WinForms-NT.Templates, the dotnet new templates) that fetch-templates.py put in templates/ goes in
 ProjectTemplates/, with Templates.pkgdef, which points Visual Studio's template engine at it: the templates then show in
 New Project and Add New Item without dotnet new install. Without a pack the VSIX has no templates (--require-templates
 refuses that).
@@ -22,7 +22,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 IDENTITY = "WinFormsNT.Designer.VisualStudio.13ec476a"
 WEBVIEW2 = "1.0.2592.51"
-TEMPLATES = "WinForms-NT.Templates"
+TEMPLATES = "IceTeaGroup.WinForms-NT.Templates"
 
 
 def template_pack(folder):
@@ -37,7 +37,7 @@ def template_pack(folder):
 
 def templates_pkgdef(version):
     """Visual Studio's template engine installs the packs of the folder a TemplateEngine\\Templates key names."""
-    return ("; The dotnet new templates of WinForms-NT.Templates, bundled in ProjectTemplates (pack-vsix.py writes this file).\r\n"
+    return ("; The dotnet new templates of IceTeaGroup.WinForms-NT.Templates, bundled in ProjectTemplates (pack-vsix.py writes this file).\r\n"
             f"[$RootKey$\\TemplateEngine\\Templates\\{TEMPLATES}\\{version}]\r\n"
             '"InstalledPath"="$PackageFolder$\\ProjectTemplates"\r\n')
 

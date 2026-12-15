@@ -32,7 +32,7 @@ Windows, Linux or macOS, and design it as in Visual Studio's Windows Forms desig
 - **Visual Basic:** VB forms (Form1.vb with Form1.Designer.vb) in .vbproj projects open, edit and save as
   Visual Studio writes them, with events as Handles clauses (samples/VbForms).
 - **For control vendors:** designers, smart tags, editors and input adorners on a public API, shipped as a NuGet
-  package ([below](#extending-the-designer-the-winforms-ntdesignerextensibility-package)).
+  package ([below](#extending-the-designer-the-iceteagroupwinforms-ntdesignerextensibility-package)).
 
 ## Copilot (MCP)
 
@@ -41,10 +41,11 @@ that let GitHub Copilot's agent mode see an open form (its outline, properties a
 way the designer does: add controls, set properties, wire events, align, undo, save. VS Code 1.101 and later finds the
 tools by itself; in Rider, Tools > WinForms NT Designer > Copy MCP Configuration gives the JSON for the MCP client.
 
-## Extending the designer: the WinForms-NT.Designer.Extensibility package
+## Extending the designer: the IceTeaGroup.WinForms-NT.Designer.Extensibility package
 
 Control vendors give their controls designers, smart tags, property editors and input adorners with the NuGet
-package `WinForms-NT.Designer.Extensibility`, built from
+package `IceTeaGroup.WinForms-NT.Designer.Extensibility` (formerly WinForms-NT.Designer.Extensibility: the NT
+packages are published under the IceTeaGroup.* prefix on nuget.org), built from
 [src/WinFormsNT.Designer.Extensibility](src/WinFormsNT.Designer.Extensibility). The designers go in a
 separate design assembly that applications never ship, and the control names its designer by type name:
 
@@ -53,7 +54,7 @@ separate design assembly that applications never ship, and the control names its
 [Designer("Vendor.Gauges.Design.DialDesigner, Vendor.Gauges.Design")]
 public class Dial : Control { ... }
 
-// Vendor.Gauges.Design.dll, the design assembly (references WinForms-NT.Designer.Extensibility)
+// Vendor.Gauges.Design.dll, the design assembly (references IceTeaGroup.WinForms-NT.Designer.Extensibility)
 public class DialDesigner : ControlDesigner
 {
     public override IReadOnlyList<DesignerActionList> ActionLists => [new DialActions((Dial)Control)];

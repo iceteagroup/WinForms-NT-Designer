@@ -10,7 +10,7 @@
     <RootNamespace>WinFormsNT.Design</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
-    <PackageId>WinForms-NT.Designer.Extensibility</PackageId>
+    <PackageId>IceTeaGroup.WinForms-NT.Designer.Extensibility</PackageId>
     <!-- A prerelease is packed with VersionSuffix (dotnet pack -p:VersionSuffix=preview.1): 1.0.0-preview.1. -->
     <Version Condition="'$(VersionSuffix)' != ''">$(Version)-$(VersionSuffix)</Version>
     <Authors>Ice Tea Group</Authors>
@@ -46,7 +46,7 @@
   <ItemGroup>
     <ProjectReference Include="../WinFormsNT.Designer.Extensibility.Analyzers/WinFormsNT.Designer.Extensibility.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="../WinFormsNT.Designer.Extensibility.Analyzers/bin/$(Configuration)/netstandard2.0/WinFormsNT.Designer.Extensibility.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-    <None Include="build/WinForms-NT.Designer.Extensibility.props" Pack="true" PackagePath="build" />
+    <None Include="build/IceTeaGroup.WinForms-NT.Designer.Extensibility.props" Pack="true" PackagePath="build" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="iceteagroup-icon.png" Pack="true" PackagePath="/" />
   </ItemGroup>

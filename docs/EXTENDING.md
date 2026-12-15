@@ -4,10 +4,10 @@ How a vendor makes its winforms-nt controls design well (Phase 6). Everything is
 action list, against `WinFormsNT.Designer.Extensibility` (namespace `WinFormsNT.Design`). Nothing runs in the web
 client or the IDE; the client shows what the designer describes as data.
 
-Vendors get the API from the NuGet package `WinForms-NT.Designer.Extensibility` (the three NT designers' packages are
-named alike: `WinForms-NT.Designer.Extensibility`, `WPF-NT.Designer.Extensibility`, `MAUI-NT.Designer.Extensibility`).
-The `Publish` workflow (`.github/workflows/publish.yml`, run by hand, or by a pushed `v<version>` tag) packs it and
-pushes it to nuget.org with trusted publishing. The WinForms API follows the WinForms designer model (`ComponentDesigner`, `ControlDesigner`, smart tags),
+Vendors get the API from the NuGet package `IceTeaGroup.WinForms-NT.Designer.Extensibility` (the three NT designers' packages are
+named alike: `IceTeaGroup.WinForms-NT.Designer.Extensibility`, `IceTeaGroup.WPF-NT.Designer.Extensibility`, `IceTeaGroup.MAUI-NT.Designer.Extensibility`).
+The `Publish` workflow (`.github/workflows/publish.yml`, run by hand, or by a pushed `v<version>` tag) packs it and pushes it to
+nuget.org with trusted publishing. The WinForms API follows the WinForms designer model (`ComponentDesigner`, `ControlDesigner`, smart tags),
 where the WPF and MAUI designers' APIs follow the XAML designer model (metadata, adorner and context menu providers,
 property value editors).
 
@@ -404,7 +404,7 @@ system; WFDA002).
 
 ## The analyzer
 
-The `WinForms-NT.Designer.Extensibility` package brings an analyzer that checks a design assembly while it is built
+The `IceTeaGroup.WinForms-NT.Designer.Extensibility` package brings an analyzer that checks a design assembly while it is built
 (it looks only at projects that reference the API). Its rules are warnings:
 
 | Rule | Reported when |

@@ -1,12 +1,12 @@
 # Copyright (c) Ice Tea Group LLC.
 # Licensed under the MIT license.
 #
-# Publish: packs the designer's extensibility API, the NuGet package WinForms-NT.Designer.Extensibility
+# Publish: packs the designer's extensibility API, the NuGet package IceTeaGroup.WinForms-NT.Designer.Extensibility
 # (docs/EXTENDING.md), and pushes it to nuget.org with trusted publishing: no API key, the NuGet/login action
 # trades the run's OIDC token for a short-lived key. nuget.org's trusted publishing policy for this repository names
 # this workflow file (publish.yml) and the environment "nuget"; the repository variable NUGET_USER is the nuget.org
 # account that owns the policy. The WPF NT and MAUI NT designers publish their packages
-# (WPF-NT.Designer.Extensibility, MAUI-NT.Designer.Extensibility) with a publish.yml of the same shape.
+# (IceTeaGroup.WPF-NT.Designer.Extensibility, IceTeaGroup.MAUI-NT.Designer.Extensibility) with a publish.yml of the same shape.
 #
 # Runs by hand (Actions > Publish > Run workflow) or on a pushed version tag; branch pushes start nothing. A tag push
 # packs with the tag's prerelease part as the suffix (v1.0.0-preview.2: preview.2; v1.0.0: none) and pushes; the base
@@ -51,7 +51,7 @@ jobs:
           global-json-file: global.json
 
       # winforms-nt comes from packages/ (NuGet.config, packages/README.md): no token needed.
-      - name: Pack WinForms-NT.Designer.Extensibility
+      - name: Pack IceTeaGroup.WinForms-NT.Designer.Extensibility
         env:
           VERSION_SUFFIX: ${{ inputs.version-suffix }}
           TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}

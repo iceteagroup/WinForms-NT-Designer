@@ -22,6 +22,7 @@ describe("winforms-nt projects", () => {
   it("a package or the SDK makes one; UseWindowsForms never does", () => {
     assert.strictEqual(isWinFormsNTProject(project("a.csproj", '<Project><ItemGroup><PackageReference Include="WinFormsNT" /></ItemGroup></Project>')), true);
     assert.strictEqual(isWinFormsNTProject(project("b.csproj", '<Project Sdk="WinForms-NT/1.0.0"></Project>')), true);
+    assert.strictEqual(isWinFormsNTProject(project("e.csproj", '<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0"></Project>')), true);
     assert.strictEqual(isWinFormsNTProject(project("c.csproj", "<Project><PropertyGroup><UseWindowsForms>true</UseWindowsForms></PropertyGroup></Project>")), false);
     assert.strictEqual(isWinFormsNTProject(project("d.csproj", '<Project Sdk="Microsoft.NET.Sdk"></Project>')), false);
   });

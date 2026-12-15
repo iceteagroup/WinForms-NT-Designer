@@ -63,7 +63,8 @@ object FormFileIcons {
     /**
      * Whether a project uses winforms-nt (as Visual Studio's FormIcons decides): it does not set UseWindowsForms,
      * and it is built on the WinForms-NT project SDK, references a WinFormsNT project, or its restore names the
-     * WinFormsNT or WinForms-NT package.
+     * WinFormsNT or WinForms-NT package. The SDK and package id is IceTeaGroup.WinForms-NT; WinForms-NT, the id before
+     * it, is still accepted for projects made with it.
      */
     fun isWinFormsNTProject(csproj: File): Boolean {
         val assets = File(csproj.parentFile, "obj/project.assets.json")
@@ -80,8 +81,9 @@ object FormFileIcons {
 
     fun isWinFormsNTProjectText(csproj: String, assets: String?): Boolean =
         !Regex("""<UseWindowsForms>\s*true\s*</UseWindowsForms>""", RegexOption.IGNORE_CASE).containsMatchIn(csproj) &&
-            (Regex("""Sdk="WinForms-NT[/"]""", RegexOption.IGNORE_CASE).containsMatchIn(csproj) ||
+            (Regex("""Sdk="(IceTeaGroup\.)?WinForms-NT[/"]""", RegexOption.IGNORE_CASE).containsMatchIn(csproj) ||
                 Regex("""Include="[^"]*WinFormsNT(\.csproj)?"""", RegexOption.IGNORE_CASE).containsMatchIn(csproj) ||
                 assets?.contains("\"WinFormsNT/", ignoreCase = true) == true ||
-                assets?.contains("\"WinForms-NT/", ignoreCase = true) == true)
+                assets?.contains("\"WinForms-NT/", ignoreCase = true) == true ||
+                assets?.contains("\"IceTeaGroup.WinForms-NT/", ignoreCase = true) == true)
 }

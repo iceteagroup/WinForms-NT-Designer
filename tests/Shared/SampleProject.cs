@@ -68,7 +68,7 @@ internal sealed partial class SampleProject : IDisposable
                 <packageSource key="winforms-nt">
                   <package pattern="WinFormsNT" />
                   <package pattern="WinFormsNT.*" />
-                  <package pattern="WinForms-NT" />
+                  <package pattern="IceTeaGroup.WinForms-NT" />
                   <package pattern="Managed.System.Drawing" />
                 </packageSource>
                 <packageSource key="nuget.org">

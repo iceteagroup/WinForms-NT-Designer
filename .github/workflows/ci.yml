@@ -135,7 +135,7 @@ jobs:
           path: hosts/rider/build/distributions/*.zip
           if-no-files-found: error
 
-      # The template pack the VSIX bundles (WinForms-NT.Templates): the newest on nuget.org, else packed from
+      # The template pack the VSIX bundles (IceTeaGroup.WinForms-NT.Templates): the newest on nuget.org, else packed from
       # WinForms-NT's templates folder.
       - name: Check out WinForms-NT's templates
         if: ${{ runner.os == 'Linux' }}

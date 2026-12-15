@@ -8,7 +8,7 @@ using WinFormsNT.Designer.Tests.Shared;
 namespace WinFormsNT.Designer.Extensibility.Analyzers.Tests;
 
 /// <summary>
-///  The analyzer where a vendor meets it: in the WinForms-NT.Designer.Extensibility package, and in
+///  The analyzer where a vendor meets it: in the IceTeaGroup.WinForms-NT.Designer.Extensibility package, and in
 ///  a build of the sample's design assembly, which it has nothing to say about.
 /// </summary>
 public sealed class PackageAndSampleTests
@@ -31,14 +31,14 @@ public sealed class PackageAndSampleTests
             (int exitCode, string log) = DotNet(SampleProject.RepoRoot, "pack", project, "-c", Configuration, "--no-build", "-o", feed, $"-p:Version={version}");
             Assert.True(exitCode == 0, log);
 
-            using (ZipArchive package = ZipFile.OpenRead(Directory.EnumerateFiles(feed, "WinForms-NT.Designer.Extensibility.*.nupkg").Single()))
+            using (ZipArchive package = ZipFile.OpenRead(Directory.EnumerateFiles(feed, "IceTeaGroup.WinForms-NT.Designer.Extensibility.*.nupkg").Single()))
             {
                 string[] entries = [.. package.Entries.Select(e => e.FullName)];
 
                 // analyzers/dotnet/cs is where NuGet looks for a C# analyzer; build/<package id>.props is imported by the
                 // referencing project and shows the analyzer the WinFormsNTDesignerApiLevel property.
                 Assert.Contains("analyzers/dotnet/cs/WinFormsNT.Designer.Extensibility.Analyzers.dll", entries);
-                Assert.Contains("build/WinForms-NT.Designer.Extensibility.props", entries);
+                Assert.Contains("build/IceTeaGroup.WinForms-NT.Designer.Extensibility.props", entries);
                 Assert.Contains("lib/net10.0/WinFormsNT.Designer.Extensibility.dll", entries);
 
                 // The analyzer is no dependency of the package and not part of the API's lib folder.
@@ -68,7 +68,7 @@ public sealed class PackageAndSampleTests
                       <package pattern="Managed.System.Drawing" />
                     </packageSource>
                     <packageSource key="designer-api">
-                      <package pattern="WinForms-NT.Designer.Extensibility" />
+                      <package pattern="IceTeaGroup.WinForms-NT.Designer.Extensibility" />
                     </packageSource>
                     <packageSource key="nuget.org">
                       <package pattern="*" />
@@ -84,7 +84,7 @@ public sealed class PackageAndSampleTests
                     <WinFormsNTDesignerApiLevel>1</WinFormsNTDesignerApiLevel>
                   </PropertyGroup>
                   <ItemGroup>
-                    <PackageReference Include="WinForms-NT.Designer.Extensibility" Version="{version}" />
+                    <PackageReference Include="IceTeaGroup.WinForms-NT.Designer.Extensibility" Version="{version}" />
                     <PackageReference Include="WinFormsNT" Version="*-*" />
                     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
                   </ItemGroup>

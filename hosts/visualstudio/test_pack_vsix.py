@@ -5,7 +5,7 @@ installer reads, and the hand-written pkgdef's GUIDs against src/Guids.cs.
   python3 hosts/visualstudio/pack-vsix.py --version 0.1.250
   python3 hosts/visualstudio/test_pack_vsix.py [--vsix hosts/visualstudio/winforms-nt-designer.vsix] [--templates]
 
---templates: the VSIX must bundle the template pack (ProjectTemplates/WinForms-NT.Templates.<version>.nupkg and
+--templates: the VSIX must bundle the template pack (ProjectTemplates/IceTeaGroup.WinForms-NT.Templates.<version>.nupkg and
 Templates.pkgdef); without it, a bundled pack is still checked.
 
 Exits with 1 and one line per failed check.
@@ -46,7 +46,7 @@ SERVER_ENTRIES = [
 ]
 
 # The template pack and the pkgdef that registers it (pack-vsix.py, when fetch-templates.py got the pack).
-TEMPLATES = "WinForms-NT.Templates"
+TEMPLATES = "IceTeaGroup.WinForms-NT.Templates"
 TEMPLATE_PACK = re.compile(r"ProjectTemplates/" + re.escape(TEMPLATES) + r"\.(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\.nupkg")
 
 # The entries the installer's manifest.json does not list: itself and the two files written beside it.
