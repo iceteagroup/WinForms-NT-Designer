@@ -81,9 +81,12 @@ public sealed class ProjectHost : IDisposable
     /// <summary>The first build and load (started by <see cref="Start"/>).</summary>
     public Task Initialized { get; private set; } = Task.CompletedTask;
 
-    /// <summary>The winforms-nt package version the server runs (embedded at build time).</summary>
+    /// <summary>
+    ///  The winforms-nt package version the server runs: the project's, loaded from its restore when the server started
+    ///  (ProjectPackages), as winforms-nt states it (its informational version without the commit).
+    /// </summary>
     public static string ServerWinFormsNTVersion { get; } =
-        typeof(ProjectHost).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "WinFormsNTVersion")?.Value ?? "";
+        typeof(System.Windows.Forms.Control).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
 
     /// <summary>Registers a handler run after each load, before the old generation is unloaded (documents recreate their roots).</summary>
     public void OnReloaded(Func<ProjectLoadContext, Task> handler)
@@ -501,7 +504,7 @@ public sealed class ProjectHost : IDisposable
             if (UserWinFormsNTVersion(outputs) is { } version && ServerWinFormsNTVersion.Length > 0 && version != ServerWinFormsNTVersion)
             {
                 diagnostics.Add(new Diagnostic(DiagnosticSeverity.Warning, "WFD3002",
-                    $"The project references winforms-nt {version}; the designer runs winforms-nt {ServerWinFormsNTVersion} and uses its own.") { Path = ProjectPath });
+                    $"The project now references winforms-nt {version}; the designer loaded winforms-nt {ServerWinFormsNTVersion} when it started. Restart the designer to use {version}.") { Path = ProjectPath });
             }
         }
         catch

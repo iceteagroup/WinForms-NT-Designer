@@ -10,8 +10,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="K4os.Compression.LZ4" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" />
-  </ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />  </ItemGroup>
   <!-- The web client, built by `npm run build` in shared/ (CI builds it before the server). -->
   <ItemGroup>
     <Content Include="$(RepoRoot)shared/web-client/dist/**" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -28,17 +27,4 @@
   <ItemGroup>
     <InternalsVisibleTo Include="WinFormsNT.Designer.Server.Tests" />
   </ItemGroup>
-  <!--
-    The winforms-nt version the server runs, compared with the user's project (ProjectHost, WFD3002) and shown as the
-    toolbox's provenance (its assembly says 1.0.0): the version the restore resolved, since WinFormsNTVersion floats.
-  -->
-  <Target Name="WinFormsNTResolvedVersion" BeforeTargets="GetAssemblyAttributes">
-    <PropertyGroup>
-      <_WinFormsNTAssets Condition="Exists('$(ProjectAssetsFile)')">$([System.IO.File]::ReadAllText('$(ProjectAssetsFile)'))</_WinFormsNTAssets>
-      <_WinFormsNTResolved Condition="Exists('$(ProjectAssetsFile)')">$([System.Text.RegularExpressions.Regex]::Match($(_WinFormsNTAssets), '(?&lt;="IceTeaGroup.WinForms-NT/)[^"/]+(?=")').Value)</_WinFormsNTResolved>
-    </PropertyGroup>
-    <ItemGroup>
-      <AssemblyMetadata Include="WinFormsNTVersion" Value="$(_WinFormsNTResolved)" />
-    </ItemGroup>
-  </Target>
 </Project>

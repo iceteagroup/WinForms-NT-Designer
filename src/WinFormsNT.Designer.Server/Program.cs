@@ -20,6 +20,13 @@ public static class Program
 
     public static Task<int> Main(string[] args)
     {
+        // The designer ships no winforms-nt: the project's own (its restore) is loaded when the server first needs it,
+        // so this comes before anything that uses winforms-nt (ProjectPackages).
+        if (ServerOptionsParser.Parse(args).Options is { ProjectPath: { } project } parsed)
+        {
+            ProjectSystem.ProjectPackages.Install(project, parsed.Framework);
+        }
+
         // macOS: AppKit takes windows only from the process's main thread, so a server whose editor dialogs are windows of
         // the system runs its UI thread there, and the rest on the thread pool. Elsewhere the UI thread is one
         // of its own. (Thread 1 is the main thread; the tests call Main from others.)

@@ -76,7 +76,8 @@ vitest, vite, Playwright, pngjs); the web client bundle contains no third-party 
 
 - Origin: https://github.com/iceteagroup/WinForms-NT, the IceTeaGroup.WinForms-NT package on nuget.org (`Versions.props`)
 - License: MIT (Ice Tea Group LLC file headers); it contains source code from dotnet/winforms (below)
-- Files: none in this repository (restored from nuget.org)
+- Files: none in this repository (restored from nuget.org). The designer and its extensions ship none of it: the
+  server loads the winforms-nt of the project it opens, from that project's restore
 
 ## dotnet/winforms (inside winforms-nt only)
 

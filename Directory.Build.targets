@@ -5,10 +5,14 @@
     Microsoft.WindowsDesktop.App (enforced by tests/WinFormsNT.Designer.Architecture.Tests).
     System.Drawing.Common's compile assets are hidden: System.Drawing.Managed references it only for conversion
     operators, and otherwise the System.Drawing types are ambiguous (same rule as winforms-nt).
+    The designer ships no copy of winforms-nt or of what it brings (System.Drawing.Managed, SDL3, WebView2...): the
+    reference is private (it does not flow to the projects that reference this one, which declare their own) and not
+    published, so the published server has none of it. The server loads them from the restore of the project it opens
+    (ProjectPackages, in WinFormsNT.Designer.ProjectSystem): the user's winforms-nt, never one of the designer's.
   -->
   <ItemGroup Condition="'$(ReferencesWinFormsNT)' == 'true'">
-    <PackageReference Include="IceTeaGroup.WinForms-NT" />
-    <PackageReference Include="System.Drawing.Common" ExcludeAssets="compile" />
+    <PackageReference Include="IceTeaGroup.WinForms-NT" PrivateAssets="all" Publish="false" />
+    <PackageReference Include="System.Drawing.Common" ExcludeAssets="compile" PrivateAssets="all" Publish="false" />
     <!-- The package gives an application the global usings System.Drawing and System.Windows.Forms; the designer's
          own code names what it uses (System.Windows.Forms.Timer would make System.Threading.Timer ambiguous). -->
     <Using Remove="System.Drawing" />

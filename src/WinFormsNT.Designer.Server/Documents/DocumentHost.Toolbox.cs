@@ -93,8 +93,8 @@ public sealed partial class DocumentHost
         return new ToolboxListResult(categories);
     }
 
-    /// <summary>The winforms-nt package the designer was built with (Versions.props), or null.</summary>
-    private static string? WinFormsNTVersion { get; } = typeof(DocumentHost).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "WinFormsNTVersion")?.Value is { Length: > 0 } v ? v : null;
+    /// <summary>The winforms-nt package the designer runs (the project's, ProjectHost.ServerWinFormsNTVersion), or null.</summary>
+    private static string? WinFormsNTVersion { get; } = ProjectHost.ServerWinFormsNTVersion is { Length: > 0 } v ? v : null;
 
     /// <summary>
     ///  A toolbox item with what its tooltip shows: the full name, the assembly and its version, the type's description

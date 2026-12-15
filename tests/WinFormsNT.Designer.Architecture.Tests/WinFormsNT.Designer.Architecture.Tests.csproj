@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="../Tests.props" />
+  <PropertyGroup>
+    <!-- winforms-nt is private to the server (Directory.Build.targets): the tests run it, so they reference it. -->
+    <ReferencesWinFormsNT>true</ReferencesWinFormsNT>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/WinFormsNT.Designer.Server/WinFormsNT.Designer.Server.csproj" />
     <!-- Built first, read as a file (VendorAnalyzerTests): it is no part of the designer and not loaded here. -->
