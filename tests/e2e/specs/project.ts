@@ -1,5 +1,5 @@
 // A copy of a project of samples/ in a temporary folder, set up like a user's project outside the repository (its own
-// NuGet.config with the repository's packages/ folder, the winforms-nt versions of Versions.props). The same setup as
+// NuGet.config with nuget.org, the winforms-nt version of Versions.props). The same setup as
 // tests/Shared/SampleProject.cs in the .NET tests.
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,19 +36,8 @@ export function copySample(name: string, project = `${name}.csproj`): SampleProj
 <configuration>
   <packageSources>
     <clear />
-    <add key="winforms-nt" value="${join(repoRoot, "packages")}" />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
-  <packageSourceMapping>
-    <packageSource key="winforms-nt">
-      <package pattern="WinFormsNT" />
-      <package pattern="WinFormsNT.*" />
-      <package pattern="Managed.System.Drawing" />
-    </packageSource>
-    <packageSource key="nuget.org">
-      <package pattern="*" />
-    </packageSource>
-  </packageSourceMapping>
 </configuration>
 `,
   );

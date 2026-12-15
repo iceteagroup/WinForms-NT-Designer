@@ -9,8 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
-    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNTVersion)" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
   </ItemGroup>
 </Project>

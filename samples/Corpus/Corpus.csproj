@@ -1,9 +1,9 @@
-<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.5">
+<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.7">
   <!--
     The Phase 4 round-trip corpus: forms in the usual designer-generated shape, written for this
     project. The tests load and save each one; building it proves every form is valid C#.
-    It is built on the WinForms-NT project SDK: the package is built from winforms-nt's source into packages/,
-    the SDK references it implicitly (with System.Drawing.Managed), and the version is the one on the first line.
+    It is built on the WinForms-NT project SDK: the IceTeaGroup.WinForms-NT package from nuget.org,
+    which the SDK references implicitly (with System.Drawing.Managed), and the version is the one on the first line.
   -->
   <PropertyGroup>
     <!-- Runnable (Program.cs: a form of the corpus by name, LoginForm by default); the tests load it as before. -->

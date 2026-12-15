@@ -617,6 +617,23 @@ public sealed class ProjectHost : IDisposable
         }
     }
 
+    /// <summary>
+    ///  The version of a deps.json library that is the winforms-nt package: IceTeaGroup.WinForms-NT, or WinFormsNT, its
+    ///  id before it was published (a project not yet moved to the new one); null for any other library.
+    /// </summary>
+    private static string? PackageVersion(string library)
+    {
+        foreach (string prefix in (string[])["IceTeaGroup.WinForms-NT/", "WinFormsNT/"])
+        {
+            if (library.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return library[prefix.Length..];
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The winforms-nt package version in the project's deps.json, if any.</summary>
     private static string? UserWinFormsNTVersion(ProjectOutputs outputs)
     {
@@ -629,7 +646,7 @@ public sealed class ProjectHost : IDisposable
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(deps));
             return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("libraries", out JsonElement libraries) && libraries.ValueKind == JsonValueKind.Object
-                ? libraries.EnumerateObject().Select(l => l.Name).FirstOrDefault(n => n.StartsWith("WinFormsNT/", StringComparison.Ordinal))?["WinFormsNT/".Length..]
+                ? libraries.EnumerateObject().Select(l => l.Name).Select(PackageVersion).FirstOrDefault(v => v is not null)
                 : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)

@@ -1,4 +1,4 @@
-<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.5">
+<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.7">
   <!--
     Visual Basic forms in the usual designer-generated shape: .vb with .Designer.vb, events
     wired by Handles, the project's root namespace not written in the files. The tests load, edit and save them;

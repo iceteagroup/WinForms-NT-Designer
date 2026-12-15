@@ -9,7 +9,7 @@ namespace WinFormsNT.Designer.Tests.Shared;
 
 /// <summary>
 ///  A copy of a project of samples/ in a temporary folder, set up like a user's project outside this repository: its
-///  own NuGet.config (this repository's packages/ folder and nuget.org) and the winforms-nt versions of Versions.props.
+///  own NuGet.config (nuget.org, where IceTeaGroup.WinForms-NT is) and the winforms-nt versions of Versions.props.
 ///  Tests edit and rebuild it freely.
 /// </summary>
 internal sealed partial class SampleProject : IDisposable
@@ -56,22 +56,15 @@ internal sealed partial class SampleProject : IDisposable
             File.Copy(file, destination);
         }
 
-        string packages = Path.Combine(RepoRoot, "packages");
         File.WriteAllText(Path.Combine(target, "NuGet.config"), $"""
             <?xml version="1.0" encoding="utf-8"?>
             <configuration>
               <packageSources>
                 <clear />
-                <add key="winforms-nt" value="{packages}" />
                 <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
                 {(feed is null ? "" : $"<add key=\"vendor\" value=\"{feed}\" />")}
               </packageSources>
               <packageSourceMapping>
-                <packageSource key="winforms-nt">
-                  <package pattern="WinFormsNT" />
-                  <package pattern="WinFormsNT.*" />
-                  <package pattern="Managed.System.Drawing" />
-                </packageSource>
                 <packageSource key="nuget.org">
                   <package pattern="*" />
                 </packageSource>

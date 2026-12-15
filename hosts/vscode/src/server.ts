@@ -91,8 +91,8 @@ export function isWinFormsNTProject(project: string): boolean {
   try {
     const text = readFileSync(project, "utf8");
     if (!/<UseWindowsForms>\s*true\s*<\/UseWindowsForms>/i.test(text)) {
-      winFormsNT = /Include="[^"]*WinFormsNT(\.csproj)?"/i.test(text) || /<ReferencesWinFormsNT>\s*true\s*<\/ReferencesWinFormsNT>/i.test(text) || /Sdk="[^"]*WinForms-?NT/i.test(text)
-        || (existsSync(assets) && readFileSync(assets, "utf8").toLowerCase().includes('"winformsnt/'));
+      winFormsNT = /Include="[^"]*(WinFormsNT(\.csproj)?|IceTeaGroup\.WinForms-NT)"/i.test(text) || /<ReferencesWinFormsNT>\s*true\s*<\/ReferencesWinFormsNT>/i.test(text) || /Sdk="[^"]*WinForms-?NT/i.test(text)
+        || (existsSync(assets) && /"(winformsnt|iceteagroup\.winforms-nt)\//.test(readFileSync(assets, "utf8").toLowerCase()));
     }
   } catch {
     winFormsNT = false;

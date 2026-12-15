@@ -52,7 +52,7 @@ public sealed class ToolboxTests : FormServerTests
             JsonElement button = items["System.Windows.Forms.Button"];
             Assert.Equal("System.Windows.Forms.Button", button.GetProperty("fullName").GetString());
             Assert.StartsWith("System.Windows.Forms ", button.GetProperty("assembly").GetString(), StringComparison.Ordinal);
-            Assert.Matches(@"^WinForms-NT \(package WinFormsNT 0\.1\.0-nt\.\d{8}\.[0-9a-f]{7}\)$", button.GetProperty("origin").GetString());
+            Assert.Matches(@"^WinForms-NT \(package IceTeaGroup\.WinForms-NT \d+\.\d+\.\d+(-[0-9A-Za-z.]+)?\)$", button.GetProperty("origin").GetString());
             Assert.Equal("This project (Corpus.csproj)", items["Corpus.Controls.Badge"].GetProperty("origin").GetString());
         }
     }

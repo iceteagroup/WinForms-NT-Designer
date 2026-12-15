@@ -7,8 +7,11 @@
     operators, and otherwise the System.Drawing types are ambiguous (same rule as winforms-nt).
   -->
   <ItemGroup Condition="'$(ReferencesWinFormsNT)' == 'true'">
-    <PackageReference Include="WinFormsNT" />
-    <PackageReference Include="$(SdmPackageId)" />
+    <PackageReference Include="IceTeaGroup.WinForms-NT" />
     <PackageReference Include="System.Drawing.Common" ExcludeAssets="compile" />
+    <!-- The package gives an application the global usings System.Drawing and System.Windows.Forms; the designer's
+         own code names what it uses (System.Windows.Forms.Timer would make System.Threading.Timer ambiguous). -->
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
   </ItemGroup>
 </Project>

@@ -1,12 +1,10 @@
 <Project>
   <!--
-    winforms-nt (packages/, built by tools/update-winforms-nt.sh) and System.Drawing.Managed (nuget.org). Never pinned:
-    the newest version, prereleases included (*-*).
+    winforms-nt: the IceTeaGroup.WinForms-NT package from nuget.org, which brings System.Drawing.Managed
+    (IceTeaGroup.SystemDrawing-NT) as its dependency. Never pinned: the newest version, prereleases included (*-*).
     Imported by Directory.Build.props and by the sample projects (samples/), which build like user projects.
   -->
   <PropertyGroup>
     <WinFormsNTVersion>*-*</WinFormsNTVersion>
-    <SdmPackageId>SystemDrawing-NT</SdmPackageId>
-    <SdmVersion>*-*</SdmVersion>
   </PropertyGroup>
 </Project>

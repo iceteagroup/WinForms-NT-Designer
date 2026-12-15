@@ -17,8 +17,7 @@
     <None Include="../Vendor.Gauges.Design/bin/$(Configuration)/net10.0/Vendor.Gauges.Design.dll" Pack="true" PackagePath="design/2/net10.0/;design/net10.0/" Visible="false" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
-    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNTVersion)" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
   </ItemGroup>
 </Project>

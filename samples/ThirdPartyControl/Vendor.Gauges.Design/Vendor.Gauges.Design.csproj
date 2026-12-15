@@ -15,8 +15,7 @@
     <WinFormsNTDesignerApiLevel Condition="'$(WinFormsNTDesignerApiLevel)' == ''">2</WinFormsNTDesignerApiLevel>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
-    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNTVersion)" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
     <ProjectReference Include="../Vendor.Gauges/Vendor.Gauges.csproj" Private="false" />
     <Reference Include="WinFormsNT.Designer.Extensibility" HintPath="$(WinFormsNTDesignerApiPath)" Private="false" />

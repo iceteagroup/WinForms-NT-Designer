@@ -7,7 +7,7 @@ The CI runs the extension's tests in VS Code under xvfb and uploads the VSIX (`w
 1. Install the .NET 10 SDK (the server and the designed project build with it).
 2. `code --install-extension winforms-nt-designer.vsix`.
 3. Open a folder with a WinForms NT project (for example `samples/Corpus` of this repository, with `Versions.props`,
-   `NuGet.config` and `packages/` beside it), open `LoginForm.cs`, and run **WinForms NT: Open in Designer**.
+   and `NuGet.config` beside it), open `LoginForm.cs`, and run **WinForms NT: Open in Designer**.
 4. Move a control: the `.Designer.cs` file is dirty in VS Code; Ctrl+Z in the code editor undoes it and the designer
    follows (`document/reload`); Ctrl+S saves.
 

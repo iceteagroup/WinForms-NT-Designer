@@ -5,13 +5,9 @@
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <!-- packages/ (tools/update-winforms-nt.sh sets the versions in Directory.Build.props). -->
-    <PackageVersion Include="WinFormsNT" Version="$(WinFormsNTVersion)" />
-    <PackageVersion Include="$(SdmPackageId)" Version="$(SdmVersion)" />
-    <!-- The native backends: editor dialogs open as real windows of the OS; the design surface stays headless. -->
-    <PackageVersion Include="WinFormsNT.Win32" Version="$(WinFormsNTVersion)" />
-    <PackageVersion Include="WinFormsNT.Mac" Version="$(WinFormsNTVersion)" />
-    <PackageVersion Include="WinFormsNT.X11" Version="$(WinFormsNTVersion)" />
+    <!-- winforms-nt from nuget.org (Versions.props): System.Drawing.Managed comes as its dependency, and the native
+         backends (editor dialogs open as real windows of the OS; the design surface stays headless) are in it. -->
+    <PackageVersion Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNTVersion)" />
     <!-- Same version as winforms-nt; compile assets are excluded (Directory.Build.targets). -->
     <PackageVersion Include="System.Drawing.Common" Version="10.0.0" />
     <!-- LZ4 block compression of frames (MIT, THIRD-PARTY-NOTICES.md). -->

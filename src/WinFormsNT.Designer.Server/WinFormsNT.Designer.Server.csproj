@@ -11,11 +11,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="K4os.Compression.LZ4" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
-    <!-- The native backends of winforms-nt, loaded by name on the OS they belong to: an editor's dialog opens as
-         a real window there. Never compiled against (the designer has no native code); copied next to the server. -->
-    <PackageReference Include="WinFormsNT.Win32" ExcludeAssets="compile" />
-    <PackageReference Include="WinFormsNT.Mac" ExcludeAssets="compile" />
-    <PackageReference Include="WinFormsNT.X11" ExcludeAssets="compile" />
   </ItemGroup>
   <!-- The web client, built by `npm run build` in shared/ (CI builds it before the server). -->
   <ItemGroup>
@@ -40,7 +35,7 @@
   <Target Name="WinFormsNTResolvedVersion" BeforeTargets="GetAssemblyAttributes">
     <PropertyGroup>
       <_WinFormsNTAssets Condition="Exists('$(ProjectAssetsFile)')">$([System.IO.File]::ReadAllText('$(ProjectAssetsFile)'))</_WinFormsNTAssets>
-      <_WinFormsNTResolved Condition="Exists('$(ProjectAssetsFile)')">$([System.Text.RegularExpressions.Regex]::Match($(_WinFormsNTAssets), '(?&lt;="WinFormsNT/)[^"/]+(?=")').Value)</_WinFormsNTResolved>
+      <_WinFormsNTResolved Condition="Exists('$(ProjectAssetsFile)')">$([System.Text.RegularExpressions.Regex]::Match($(_WinFormsNTAssets), '(?&lt;="IceTeaGroup.WinForms-NT/)[^"/]+(?=")').Value)</_WinFormsNTResolved>
     </PropertyGroup>
     <ItemGroup>
       <AssemblyMetadata Include="WinFormsNTVersion" Value="$(_WinFormsNTResolved)" />

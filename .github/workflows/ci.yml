@@ -26,7 +26,7 @@ jobs:
         os: ${{ inputs.macos && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') || fromJSON('["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      # winforms-nt and System.Drawing.Managed come from packages/ (packages/README.md): no submodule, no token.
+      # winforms-nt (IceTeaGroup.WinForms-NT) and System.Drawing.Managed come from nuget.org: no submodule, no token.
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4

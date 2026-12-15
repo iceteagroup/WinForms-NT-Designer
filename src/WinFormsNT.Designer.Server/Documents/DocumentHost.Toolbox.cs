@@ -112,7 +112,7 @@ public sealed partial class DocumentHost
             version = package;
         }
 
-        string origin = assembly == typeof(Control).Assembly ? $"WinForms-NT (package WinFormsNT {version})"
+        string origin = assembly == typeof(Control).Assembly ? $"WinForms-NT (package IceTeaGroup.WinForms-NT {version})"
             : context is not null && string.Equals(name.Name, context.Outputs.AssemblyName, StringComparison.OrdinalIgnoreCase) ? $"This project ({Path.GetFileName(context.Outputs.ProjectPath)})"
             : context?.Origin(name.Name!) switch
             {

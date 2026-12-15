@@ -58,15 +58,10 @@ public sealed class PackageAndSampleTests
                 <configuration>
                   <packageSources>
                     <clear />
-                    <add key="winforms-nt" value="{Path.Combine(SampleProject.RepoRoot, "packages")}" />
                     <add key="designer-api" value="{feed}" />
                     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
                   </packageSources>
                   <packageSourceMapping>
-                    <packageSource key="winforms-nt">
-                      <package pattern="WinFormsNT" />
-                      <package pattern="Managed.System.Drawing" />
-                    </packageSource>
                     <packageSource key="designer-api">
                       <package pattern="IceTeaGroup.WinForms-NT.Designer.Extensibility" />
                     </packageSource>
@@ -85,7 +80,7 @@ public sealed class PackageAndSampleTests
                   </PropertyGroup>
                   <ItemGroup>
                     <PackageReference Include="IceTeaGroup.WinForms-NT.Designer.Extensibility" Version="{version}" />
-                    <PackageReference Include="WinFormsNT" Version="*-*" />
+                    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="*-*" />
                     <PackageReference Include="System.Drawing.Common" Version="10.0.0" ExcludeAssets="compile" />
                   </ItemGroup>
                 </Project>

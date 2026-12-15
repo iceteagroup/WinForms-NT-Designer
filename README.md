@@ -74,10 +74,10 @@ public class DialDesigner : ControlDesigner
 ## Building
 
 The designer is a .NET server (`src/`), a web client written in TypeScript (`shared/`) and one host per IDE
-(`hosts/visualstudio`, `hosts/vscode`, `hosts/rider`, each with its own README). WinForms-NT and System.Drawing.Managed
-come as NuGet packages from `packages/` ([packages/README.md](packages/README.md)); projects opt in with
-`<ReferencesWinFormsNT>true</ReferencesWinFormsNT>` and never set UseWindowsForms. To move to another WinForms-NT
-commit, run `tools/update-winforms-nt.sh [ref]` (the versions are in Versions.props).
+(`hosts/visualstudio`, `hosts/vscode`, `hosts/rider`, each with its own README). WinForms-NT is the
+IceTeaGroup.WinForms-NT package from nuget.org, which brings System.Drawing.Managed (IceTeaGroup.SystemDrawing-NT);
+the newest version is always used (Versions.props). Projects opt in with
+`<ReferencesWinFormsNT>true</ReferencesWinFormsNT>` and never set UseWindowsForms.
 
 ```bash
 # the web client and protocol types first: dotnet build copies web-client/dist into wwwroot

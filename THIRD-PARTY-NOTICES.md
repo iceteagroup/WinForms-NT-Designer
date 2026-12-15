@@ -5,8 +5,8 @@ below. Each entry names the origin, the license, and which files are affected.
 Third-party source files keep their original license headers. Nothing is copied from dotnet/winforms
 .
 
-No third-party source code has been copied into this repository yet. The binary
-packages in `packages/` redistribute the components below.
+No third-party source code has been copied into this repository yet. The designer uses the components below
+through NuGet packages from nuget.org.
 
 npm packages (`shared/package.json`, `tests/e2e/package.json`) are development tools only (TypeScript, esbuild,
 vitest, vite, Playwright, pngjs); the web client bundle contains no third-party code.
@@ -74,28 +74,28 @@ vitest, vite, Playwright, pngjs); the web client bundle contains no third-party 
 
 ## winforms-nt (binary packages)
 
-- Origin: https://github.com/iceteagroup/WinForms-NT (commit `c3e2675` of `main` before the repository moved to iceteagroup) (`Versions.props`, `packages/README.md`)
+- Origin: https://github.com/iceteagroup/WinForms-NT, the IceTeaGroup.WinForms-NT package on nuget.org (`Versions.props`)
 - License: MIT (Ice Tea Group LLC file headers); it contains source code from dotnet/winforms (below)
-- Files: `packages/WinFormsNT.*.nupkg`
+- Files: none in this repository (restored from nuget.org)
 
 ## dotnet/winforms (inside winforms-nt only)
 
 - Origin: https://github.com/dotnet/winforms at commit `a3dfb370fc259cd36f5a04d2250df506e8c2a239`
 - License: MIT, Copyright (c) .NET Foundation and Contributors
-- Files: compiled into `packages/WinFormsNT.*.nupkg` (part of winforms-nt). The designer contains none of it.
+- Files: compiled into the IceTeaGroup.WinForms-NT package (part of winforms-nt). The designer contains none of it.
 
 ## Selawik font (inside winforms-nt)
 
 - Origin: https://github.com/microsoft/Selawik, embedded in winforms-nt's `System.Windows.Forms` assembly
 - License: SIL Open Font License 1.1
-- Files: embedded in `packages/WinFormsNT.*.nupkg`
+- Files: embedded in the IceTeaGroup.WinForms-NT package
 
 ## System.Drawing.Managed (binary package)
 
-- Origin: https://github.com/iceteagrouplab/System.Drawing.Managed (private), branch `42/no-sixlabors`, commit `6ca7236`
+- Origin: https://github.com/iceteagrouplab/System.Drawing.Managed, the IceTeaGroup.SystemDrawing-NT package on nuget.org (a dependency of IceTeaGroup.WinForms-NT)
 - Owner: Ice Tea Group LLC
-- License: MIT (stated by the project owner, 2026-11-15; the package itself carries no license metadata yet)
-- Files: `packages/Managed.System.Drawing.*.nupkg`
+- License: MIT
+- Files: none in this repository (restored from nuget.org)
 
 <!--
 Template for new entries:
