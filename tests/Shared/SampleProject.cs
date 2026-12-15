@@ -1,5 +1,7 @@
 // Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
 
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -95,6 +97,54 @@ internal sealed partial class SampleProject : IDisposable
             """);
         // A VB sample's project is its .vbproj.
         return new SampleProject(target, project ?? (File.Exists(Path.Combine(source, name + ".vbproj")) ? name + ".vbproj" : name + ".csproj"));
+    }
+
+    private static readonly ConcurrentDictionary<string, Lazy<SampleProject>> s_built = new(StringComparer.Ordinal);
+
+    /// <summary>
+    ///  A copy of samples/<paramref name="name"/> as <see cref="Copy"/> makes it, with the output of a build: one build per
+    ///  test run, copied with its files' times, so a server opening the copy loads that output instead of building the
+    ///  project again (the output is newer than every source). A test that edits a source still gets a build.
+    /// </summary>
+    public static SampleProject CopyBuilt(string name)
+    {
+        SampleProject built = s_built.GetOrAdd(name, n => new Lazy<SampleProject>(() => Build(n))).Value;
+        string target = System.IO.Directory.CreateTempSubdirectory("designer-sample-").FullName;
+        foreach (string file in System.IO.Directory.EnumerateFiles(built.Directory, "*", SearchOption.AllDirectories))
+        {
+            string destination = Path.Combine(target, Path.GetRelativePath(built.Directory, file));
+            System.IO.Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination);
+            File.SetLastWriteTimeUtc(destination, File.GetLastWriteTimeUtc(file));
+        }
+
+        return new SampleProject(target, Path.GetFileName(built.ProjectPath));
+    }
+
+    /// <summary>Copies samples/<paramref name="name"/> and builds it as the designer does (Debug), for <see cref="CopyBuilt"/>.</summary>
+    private static SampleProject Build(string name)
+    {
+        SampleProject sample = Copy(name);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => sample.Dispose();
+        ProcessStartInfo start = new("dotnet") { WorkingDirectory = sample.Directory, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (string argument in new[] { "build", sample.ProjectPath, "-c", "Debug", "-nologo", "-v:q" })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        start.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
+        start.Environment["UseSharedCompilation"] = "false";
+        using Process process = Process.Start(start)!;
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        process.WaitForExit();
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"The build of samples/{name} failed:\n{output.Result}{error.Result}");
+        }
+
+        return sample;
     }
 
     /// <summary>Changes the gauge's fill color in the source (the next build changes the rendering).</summary>

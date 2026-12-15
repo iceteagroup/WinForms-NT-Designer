@@ -15,8 +15,11 @@ public abstract class FormServerTests : IAsyncLifetime
     private protected DesignerServer _server = null!;
     private int _requestId = 10;
 
-    /// <summary>The project the server opens: a copy of samples/Corpus unless a test class needs another.</summary>
-    private protected virtual SampleProject CreateSample() => SampleProject.Copy("Corpus");
+    /// <summary>
+    ///  The project the server opens: a copy of samples/Corpus with the output of its one build (the server loads that
+    ///  output without building), unless a test class needs another.
+    /// </summary>
+    private protected virtual SampleProject CreateSample() => SampleProject.CopyBuilt("Corpus");
 
     /// <summary>The extension of the forms' files the tests open (.cs; a VB sample's are .vb).</summary>
     private protected virtual string Extension => ".cs";
