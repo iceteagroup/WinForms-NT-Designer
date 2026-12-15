@@ -54,10 +54,10 @@ jobs:
         run: dotnet build WinFormsNT.Designer.slnx -c Release
 
       # Includes FixtureTests.GeneratedFiles_AreUpToDate: shared/protocol-ts matches tools/ProtocolGen's output.
-      # The server tests alone take about half an hour on a hosted runner (the first CI run stopped at the old
-      # 30-minute limit with them still running); a hung test is stopped by --blame-hang-timeout, not by this limit.
+      # The whole step takes about 75 minutes on a hosted runner (74 on Linux, over 75 on Windows in December 2026; the
+      # limit was 30, then 75); a hung test is stopped by --blame-hang-timeout, not by this limit.
       - name: Test
-        timeout-minutes: 75
+        timeout-minutes: 120
         run: dotnet test WinFormsNT.Designer.slnx -c Release --no-build --logger "trx" --blame-hang-timeout 3m --blame-hang-dump-type none
 
       # Performance regression check (plan: fail on a 20% regression): on a branch other than main, build main
@@ -74,7 +74,8 @@ jobs:
 
       - name: End-to-end (Playwright)
         working-directory: tests/e2e
-        timeout-minutes: 10
+        # Over 10 minutes for 130-odd specs at about 5 s each (December 2026).
+        timeout-minutes: 20
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
