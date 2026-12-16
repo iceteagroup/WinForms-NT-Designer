@@ -473,19 +473,24 @@ Nothing in the toolbox is listed by name: it reflects over winforms-nt's assembl
 restores), then the project's own, its packages' (also those its code does not use yet) and its project references'.
 
 - **What is offered**: public, creatable components (a parameterless constructor or one taking an `IContainer`) that do
-  not hide themselves, the way Visual Studio reads it, inherited: `[ToolboxItem(false)]` (a `ToolboxItemAttribute`
-  without a type) hides a type and the types derived from it until one says `[ToolboxItem(true)]`; so do
-  `[DesignTimeVisible(false)]`, `[Browsable(false)]` and `[Obsolete]`. Forms, and a type declaring a root designer itself
-  (`UserControl`), are documents rather than items, unless the type declares `[ToolboxItem]` itself.
+  not hide themselves. The nearest `[ToolboxItem]` up the base chain decides: `[ToolboxItem(false)]` (a
+  `ToolboxItemAttribute` without a type) hides a type and the types derived from it in the same assembly until one says
+  `[ToolboxItem(true)]`. A `false` declared in another assembly does not hide: winforms-nt marks `Control`,
+  `ScrollableControl` and `ContainerControl` false and each of its controls true, and your control derived from them is
+  an item without saying so. `[DesignTimeVisible(false)]`, `[Browsable(false)]`, `[EditorBrowsable(Never)]` and
+  `[Obsolete]` hide too. Forms, and a type declaring a root designer itself (`UserControl`), are documents rather than
+  items, unless the type declares `[ToolboxItem]` itself. The WPF NT and MAUI NT designers read these the same way.
 - **Categories**: a type's `[Category]` ("Modern" for winforms-nt's Modern controls). Else winforms-nt's types go by
   kind (Common Controls, Containers, Menus & Toolbars, Data, Components, Printing, Dialogs) and the others in their
   assembly's own ("Vendor.Gauges Components").
-- **Filters**: `[ToolboxItemFilter]` as Visual Studio applies it. The designer's filters are those of the root component
-  and of its root designer; the item's those of its type (both inherited, as `TypeDescriptor` reads them). An item is
+- **Filters**: `[ToolboxItemFilter]` as Visual Studio applies it, where the selection is. The designer's filters are those
+  of the selected container (else the selection's nearest container, else the root component) and of its designer; the
+  item's those of its type (both inherited, as `TypeDescriptor` reads them). An item is
   offered unless a `Require` filter of either side has no filter of the same string on the other, or a filter string
   both share is of type `Prevent` on either side. When the designer has a `Custom` filter, or the item a `Custom` filter
-  whose string the designer shares, a root
-  designer that implements `IToolboxUser` decides (since API level 3). `Allow` filters change nothing. An item a design
-  does not take is not listed for it, and adding it is refused.
+  whose string the designer shares, that
+  designer decides if it implements `IToolboxUser` (since API level 3). `Allow` filters change nothing. An item the
+  container does not take is greyed in the toolbox, and adding it there is refused. A filter is inherited and a root's
+  filters are its designer's: put `Require` only on types that are never the root of a document.
 - **Icons**: a vendor's `[ToolboxBitmap]` or embedded `Type.png`/`Type.bmp` image; winforms-nt's controls, the Modern
   ones included, are drawn by the page.

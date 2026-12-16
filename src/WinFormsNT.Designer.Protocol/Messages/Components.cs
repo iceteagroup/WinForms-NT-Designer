@@ -174,6 +174,22 @@ public sealed record ToolboxItem(string Id, string DisplayName)
 
     /// <summary>A <c>data:image/png;base64,…</c> URL.</summary>
     public string? Icon { get; init; }
+
+    /// <summary>
+    ///  The item is not available where the selection is (the [ToolboxItemFilter]s of the item and of the context, as in
+    ///  Visual Studio): the toolbox shows it greyed, and it is not added or dragged (protocol version 24).
+    /// </summary>
+    public bool? Disabled { get; init; }
+}
+
+/// <summary>
+///  <c>toolbox/list</c>: the toolbox of a document, for the selection <see cref="ComponentId"/> (protocol version 24):
+///  the context the items' filters are matched against is the selected component if it takes children, else its nearest
+///  ancestor that does, else the root. Without it, the root.
+/// </summary>
+public sealed record ToolboxListParams(int DocumentId)
+{
+    public string? ComponentId { get; init; }
 }
 
 public sealed record ToolboxCategory(string Name, IReadOnlyList<ToolboxItem> Items);

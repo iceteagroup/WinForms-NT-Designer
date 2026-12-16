@@ -69,6 +69,40 @@ public sealed class ToolboxFilterTests
     {
     }
 
+    // A vendor's base that is no item, and a control derived from it in the same assembly, and one that says true again.
+    [ToolboxItem(false)]
+    public class HiddenBase : Control
+    {
+    }
+
+    public sealed class DerivedFromHiddenBase : HiddenBase
+    {
+    }
+
+    [ToolboxItem(true)]
+    public sealed class ShownAgain : HiddenBase
+    {
+    }
+
+    public sealed class DerivedFromControl : Control
+    {
+    }
+
+    /// <summary>
+    ///  The three designers' rule (WinForms, WPF, MAUI): the nearest [ToolboxItem] up the base chain decides, and a false
+    ///  declared in another assembly does not hide: winforms-nt's Control may say false, a control derived from it is
+    ///  still an item.
+    /// </summary>
+    [Fact]
+    public void TheNearestToolboxItem_Decides_AndAFalseOfAnotherAssemblyDoesNotHide()
+    {
+        Assert.True(DocumentHost.ToolboxItemHides(typeof(HiddenBase)));
+        Assert.True(DocumentHost.ToolboxItemHides(typeof(DerivedFromHiddenBase)));
+        Assert.False(DocumentHost.ToolboxItemHides(typeof(ShownAgain)));
+        Assert.False(DocumentHost.ToolboxItemHides(typeof(DerivedFromControl)));
+        Assert.False(DocumentHost.ToolboxItemHides(typeof(Button)));
+    }
+
     [Fact]
     public void AWinFormsNTType_IsInTheCategoryItNames_ElseInThatOfItsKind()
     {

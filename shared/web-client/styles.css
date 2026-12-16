@@ -1284,6 +1284,12 @@ button.tool[aria-pressed="true"] {
   color: var(--p-disabled);
 }
 
+/* An item the selection's container does not take ([ToolboxItemFilter]): greyed, its icon too. */
+#toolbox button[data-item][data-unavailable] svg,
+#toolbox button[data-item][data-unavailable] img {
+  opacity: 0.4;
+}
+
 /* A folded category shows its header alone; a filter shows its matches all the same. */
 #toolbox:not([data-filtered]) section[data-folded] button[data-item] {
   display: none;

@@ -7,7 +7,7 @@ export const messageFixtures = [
     key: "session/initialize.params",
     file: "messages/session-initialize.params.json",
     value: {
-      "protocolVersion": 23,
+      "protocolVersion": 24,
       "dpr": 1.5,
       "theme": "highContrast",
       "host": "vscode"
@@ -17,7 +17,7 @@ export const messageFixtures = [
     key: "session/initialize.result",
     file: "messages/session-initialize.result.json",
     value: {
-      "protocolVersion": 23,
+      "protocolVersion": 24,
       "serverVersion": "0.1.0",
       "sessionId": "c5b4b7f0a3a54d1b",
       "surfaceBackground": "#f0f0f0"
@@ -821,8 +821,9 @@ export const messageFixtures = [
     key: "toolbox/list.params",
     file: "messages/toolbox-list.params.json",
     value: {
-      "documentId": 3
-    } satisfies P.DocumentRef,
+      "documentId": 3,
+      "componentId": "panel1"
+    } satisfies P.ToolboxListParams,
   },
   {
     key: "toolbox/list.result",
@@ -840,6 +841,11 @@ export const messageFixtures = [
               "assembly": "System.Windows.Forms 0.1.0-nt.20261117.8ea3fd0",
               "origin": "WinForms-NT (package WinFormsNT 0.1.0-nt.20261117.8ea3fd0)",
               "icon": "data:image/png;base64,iVBORw0KGgo="
+            },
+            {
+              "id": "System.Windows.Forms.ToolStripStatusLabel",
+              "displayName": "ToolStripStatusLabel",
+              "disabled": true
             }
           ]
         }

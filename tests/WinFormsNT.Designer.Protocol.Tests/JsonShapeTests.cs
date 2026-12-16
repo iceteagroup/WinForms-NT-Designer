@@ -101,11 +101,23 @@ public class JsonShapeTests
             ProtocolJson.Deserialize<ViewportSetParams>("""{"documentId":1,"zoom":1,"dpr":1,"scrollX":0,"scrollY":0,"width":1,"height":1,"visibleArea":{"x":-312,"y":-180.5,"width":1280,"height":720}}""").VisibleArea);
     }
 
+    /// <summary>Version 24: the toolbox follows the selection; its additions are optional.</summary>
+    [Fact]
+    public void Version24_IsTheVersion_AndItsMembersAreOptional()
+    {
+        Assert.Equal(24, ProtocolInfo.Version);
+
+        // A version 23 toolbox/list (a DocumentRef) still reads; an item is not disabled unless it says so.
+        Assert.Null(ProtocolJson.Deserialize<ToolboxListParams>("""{"documentId":1}""").ComponentId);
+        Assert.Equal("panel1", ProtocolJson.Deserialize<ToolboxListParams>("""{"documentId":1,"componentId":"panel1"}""").ComponentId);
+        Assert.Equal("""{"id":"A.B","displayName":"B"}""", ProtocolJson.Serialize(new ToolboxItem("A.B", "B")));
+        Assert.Contains("\"disabled\":true", ProtocolJson.Serialize(new ToolboxItem("A.B", "B") { Disabled = true }), StringComparison.Ordinal);
+    }
+
     /// <summary>Version 23: inherited components marked, bands inside containers. Every addition is optional.</summary>
     [Fact]
-    public void Version23_IsTheVersion_AndItsMembersAreOptional()
+    public void Version23_MembersAreOptional()
     {
-        Assert.Equal(23, ProtocolInfo.Version);
 
         // What a version 22 peer wrote still reads, and the members of version 23 are absent.
         Assert.False(ProtocolJson.Deserialize<HitTestResult>("""{"componentId":"panel1"}""").BandsInside);

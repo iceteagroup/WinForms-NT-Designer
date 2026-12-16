@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { droppedToolboxItem, storedView, toolboxDragText, toolboxDragType } from "../src/toolbox";
+import { droppedToolboxItem, storedView, toolboxDragText, toolboxDragType, unavailableItems } from "../src/toolbox";
 
 const data = (entries: Record<string, string>) => ({ getData: (type: string) => entries[type] ?? "" });
 
@@ -24,5 +24,16 @@ describe("storedView", () => {
     expect(storedView(null)).toEqual({ iconsOnly: false });
     expect(storedView("null")).toEqual({ iconsOnly: false });
     expect(storedView("{")).toEqual({ iconsOnly: false });
+  });
+});
+
+describe("unavailableItems", () => {
+  it("is the items the server lists disabled for the selection ([ToolboxItemFilter]), in every category", () => {
+    const categories = [
+      { name: "Common Controls", items: [{ id: "A.Button", displayName: "Button" }, { id: "A.Label", displayName: "Label", disabled: false }] },
+      { name: "Vendor", items: [{ id: "V.Tick", displayName: "Tick", disabled: true }] },
+    ];
+    expect([...unavailableItems(categories)]).toEqual(["V.Tick"]);
+    expect(unavailableItems([]).size).toBe(0);
   });
 });

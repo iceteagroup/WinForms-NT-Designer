@@ -912,12 +912,35 @@ async function openDocument(
     const panel = new ToolboxPanel(toolbox, (item) => editor.setTool(item), (item) => editor.addDefault(item));
     toolboxPanel = panel;
     editor.onPlaced = () => panel.choose(null);
+    // The toolbox for the selection: its items' [ToolboxItemFilter]s are matched against the selected container (else
+    // the selection's container, else the form); an item it does not take is greyed.
+    const listToolbox = async () => {
+      const componentId = editor.selectionIds[0];
+      return (await client.request("toolbox/list", componentId === undefined ? { documentId } : { documentId, componentId })).categories;
+    };
+    // After a selection change (debounced), the availability again; an answer for an older selection is dropped.
+    let availabilityTimer: ReturnType<typeof setTimeout> | undefined;
+    client.on("selection/changed", (p) => {
+      if (p.documentId !== documentId) {
+        return;
+      }
+
+      clearTimeout(availabilityTimer);
+      availabilityTimer = setTimeout(() => {
+        const asked = editor.selectionIds[0];
+        void listToolbox().then((categories) => {
+          if (editor.selectionIds[0] === asked) {
+            panel.setAvailability(categories);
+          }
+        }, () => undefined);
+      }, 120);
+    });
     // Refresh: rebuild the project (its references reload with it), then list the toolbox again.
     panel.onRefresh = async () => {
       setStatus("connecting", "Building the project…");
       try {
         const build = await buildProject(client);
-        panel.show((await client.request("toolbox/list", { documentId })).categories);
+        panel.show(await listToolbox());
         if (build.succeeded) {
           // What an earlier Refresh failed for is over.
           notices.ok("toolbox");
@@ -933,7 +956,7 @@ async function openDocument(
         }
       }
     };
-    panel.show((await client.request("toolbox/list", { documentId })).categories);
+    panel.show(await listToolbox());
     panelToggle("toolbox-toggle", toolbox);
 
     // The property grid follows the selection (its own requests; a host can also show it as an attached view).

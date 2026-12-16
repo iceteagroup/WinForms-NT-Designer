@@ -176,7 +176,7 @@ public static class RpcMethods
         Request(GuideMove, typeof(GuideMoveParams), null),
         Request(ActionList, typeof(ComponentRef), typeof(ActionListResult)),
         Request(ActionInvoke, typeof(ActionInvokeParams), null),
-        Request(ToolboxList, typeof(DocumentRef), typeof(ToolboxListResult)),
+        Request(ToolboxList, typeof(ToolboxListParams), typeof(ToolboxListResult)),
         Request(ProjectBuild, null, typeof(ProjectBuildResult)) with { Concurrent = true },
         Request(CommandList, typeof(DocumentRef), typeof(CommandListResult)),
         Request(CommandStatus, typeof(DocumentRef), typeof(CommandStatusResult)),

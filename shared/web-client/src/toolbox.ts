@@ -78,6 +78,11 @@ export function itemTooltip(item: ToolboxItem): string {
   return item.description ? `${head.join("\n")}\n\n${item.description}` : head.join("\n");
 }
 
+/** The ids of the items not available where the selection is (ToolboxItem.disabled). */
+export function unavailableItems(categories: readonly ToolboxCategory[]): ReadonlySet<string> {
+  return new Set(categories.flatMap((c) => c.items.filter((i) => i.disabled === true).map((i) => i.id)));
+}
+
 /** Whether an item's name matches the filter text (case-insensitive; an empty filter matches all). */
 export function matchesFilter(name: string, filter: string): boolean {
   const text = filter.trim().toLowerCase();
@@ -269,6 +274,8 @@ export class ToolboxPanel {
 
   private held = false;
   private reason: string | null = null;
+  /** The items not available where the selection is (ToolboxItem.disabled: their [ToolboxItemFilter]s): greyed. */
+  private unavailable: ReadonlySet<string> = new Set();
 
   /** Whether the items cannot be used: the document is read-only, or the toolbox is disabled for a reason. */
   private get locked(): boolean {
@@ -313,17 +320,24 @@ export class ToolboxPanel {
   private lock(): void {
     const locked = this.locked;
     for (const button of this.element.querySelectorAll<HTMLButtonElement>("button[data-item]")) {
-      button.disabled = locked;
-      button.draggable = !locked && this.hostDrag === null;
-      if (locked) {
+      const unavailable = this.unavailable.has(button.dataset["item"] ?? "");
+      button.disabled = locked || unavailable;
+      button.draggable = !button.disabled && this.hostDrag === null;
+      if (button.disabled) {
         button.setAttribute("aria-disabled", "true");
       } else {
         button.removeAttribute("aria-disabled");
       }
 
+      if (unavailable) {
+        button.dataset["unavailable"] = "";
+      } else {
+        delete button.dataset["unavailable"];
+      }
+
       // The item's own tooltip is kept for when the reason goes.
       button.dataset["tip"] ??= button.title;
-      button.title = this.reason ?? button.dataset["tip"];
+      button.title = this.reason ?? (unavailable ? `${button.dataset["tip"]}\n\nNot available here.` : button.dataset["tip"]);
     }
 
     let note = this.element.querySelector<HTMLElement>(".toolbox-note");
@@ -347,9 +361,18 @@ export class ToolboxPanel {
       this.element.dataset["disabled"] = "";
     }
 
-    if (locked && this.selected !== null) {
+    if (this.selected !== null && (locked || this.unavailable.has(this.selected))) {
       this.choose(null);
     }
+  }
+
+  /**
+   * The items not available where the selection now is (toolbox/list for it: the items' disabled flags), greyed as in
+   * Visual Studio: not chosen, added or dragged. The other items are available again.
+   */
+  setAvailability(categories: readonly ToolboxCategory[]): void {
+    this.unavailable = unavailableItems(categories);
+    this.lock();
   }
 
   constructor(
@@ -361,6 +384,7 @@ export class ToolboxPanel {
   ) {}
 
   show(categories: readonly ToolboxCategory[]): void {
+    this.unavailable = unavailableItems(categories);
     const filter = document.createElement("input");
     filter.type = "search";
     filter.className = "toolbox-filter";
@@ -491,7 +515,7 @@ export class ToolboxPanel {
         // events instead: released over the design surface, the item is placed there (toolboxPointerDrop). Where the
         // host carries the drag to the designer (hostDrag), it is the only drag.
         button.addEventListener("pointerdown", (e) => {
-          if (!this.locked) {
+          if (!button.disabled) {
             // The item is armed in the designer too: a click on the form places it if the drop does not.
             followPointerDrag(e, item.id, this.hostDrag, () => {
               if (this.hostDrag && this.armOnDrag) {
@@ -571,8 +595,9 @@ export class ToolboxPanel {
   }
 
   choose(itemId: string | null): void {
-    // Nothing is armed in a read-only document (a drag from a tool window, the host's own message).
-    if (this.locked && itemId !== null) {
+    // Nothing is armed in a read-only document (a drag from a tool window, the host's own message), nor an item not
+    // available where the selection is.
+    if ((this.locked || this.unavailable.has(itemId ?? "")) && itemId !== null) {
       return;
     }
 

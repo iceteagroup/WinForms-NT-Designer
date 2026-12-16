@@ -34,7 +34,9 @@ public static class ProtocolInfo
     ///  GlyphKind.Lock sent for a selected locked or read-only inherited control, OutlineNode.Inheritance;
     ///  HitTestResult.BandsInside and SelectionSelectRectParams.ContainerId (a rubber band inside a container);
     ///  EventItem.IsReadOnly, GlyphKind.DesignBorder, ActionListResult.Title.
-    public const int Version = 23;
+    ///  Version 24 (the toolbox's filters follow the selection; optional additions): ToolboxListParams.ComponentId (toolbox/list
+    ///  takes ToolboxListParams instead of DocumentRef, the same JSON without it), ToolboxItem.Disabled.
+    public const int Version = 24;
 
     /// <summary>The WebSocket path on the server.</summary>
     public const string WebSocketPath = "/ws";

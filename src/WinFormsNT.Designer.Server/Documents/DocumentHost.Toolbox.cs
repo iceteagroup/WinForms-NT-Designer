@@ -34,7 +34,7 @@ public sealed partial class DocumentHost
 
     private void RegisterToolbox(RpcSession session)
     {
-        session.Handle<DocumentRef, ToolboxListResult>(RpcMethods.ToolboxList, ListToolboxAsync);
+        session.Handle<ToolboxListParams, ToolboxListResult>(RpcMethods.ToolboxList, ListToolboxAsync);
         session.Handle<ComponentAddParams, ComponentAddResult>(RpcMethods.ComponentAdd, AddComponentAsync);
         session.Handle<ComponentsRef, object>(RpcMethods.ClipboardCopy, async (p, c) =>
         {
@@ -51,32 +51,30 @@ public sealed partial class DocumentHost
         session.Handle<ClipboardPasteParams, ClipboardPasteResult>(RpcMethods.ClipboardPaste, (p, c) => PasteAsync(p!.DocumentId, p.ParentId, c));
     }
 
-    private async ValueTask<ToolboxListResult?> ListToolboxAsync(DocumentRef? parameters, CancellationToken cancellationToken)
+    private async ValueTask<ToolboxListResult?> ListToolboxAsync(ToolboxListParams? parameters, CancellationToken cancellationToken)
     {
         (_, DesignerFile file) = Editable(parameters!.DocumentId);
         ProjectLoadContext? context = _project?.Current;
+        string? selected = parameters.ComponentId;
         IReadOnlyList<ToolboxCategory> categories = await _ui.InvokeAsync(() =>
         {
             LoadedDesign design = file.Design!;
-            return ToolboxCategories(context, type => Takes(design, type));
+            IComponent? where = design.Root is null ? null : ContainerAt(design, selected);
+            return ToolboxCategories(context, where is null ? null : type => Takes(design, where, type));
         }).ConfigureAwait(false);
         return new ToolboxListResult(categories);
     }
 
     /// <summary>
-    ///  Whether a design takes a component of <paramref name="type"/> from the toolbox, by the [ToolboxItemFilter]s of
-    ///  the type and of the design's root component and root designer (<see cref="FiltersAllow"/>); a root designer that
-    ///  implements <see cref="WinFormsNT.Design.IToolboxUser"/> decides when a Custom filter asks it. UI thread.
+    ///  Whether a component of <paramref name="type"/> may be added to <paramref name="where"/> (the context: the selected
+    ///  container, else the nearest container of the selection, else the root; <see cref="ContainerAt"/>), by the
+    ///  [ToolboxItemFilter]s of the type and of the context component and its designer (<see cref="FiltersAllow"/>); a
+    ///  designer that implements <see cref="WinFormsNT.Design.IToolboxUser"/> decides when a Custom filter asks it. UI thread.
     /// </summary>
-    internal static bool Takes(LoadedDesign design, Type type)
+    internal static bool Takes(LoadedDesign design, IComponent where, Type type)
     {
-        if (design.Root is not { } root)
-        {
-            return true;
-        }
-
-        ComponentDesigner rootDesigner = ComponentDesigners.Of(design, root);
-        ToolboxItemFilterAttribute[] designer = [.. TypeDescriptor.GetAttributes(root).OfType<ToolboxItemFilterAttribute>(), .. TypeDescriptor.GetAttributes(rootDesigner).OfType<ToolboxItemFilterAttribute>()];
+        ComponentDesigner whereDesigner = ComponentDesigners.Of(design, where);
+        ToolboxItemFilterAttribute[] designer = [.. TypeDescriptor.GetAttributes(where).OfType<ToolboxItemFilterAttribute>(), .. TypeDescriptor.GetAttributes(whereDesigner).OfType<ToolboxItemFilterAttribute>()];
         ToolboxItemFilterAttribute[] item;
         try
         {
@@ -87,7 +85,7 @@ public sealed partial class DocumentHost
             return false;
         }
 
-        return FiltersAllow(item, designer, () => ComponentDesigners.Call<ComponentDesigner, bool>(design, root, d => d is not WinFormsNT.Design.IToolboxUser user || user.GetToolSupported(type)));
+        return FiltersAllow(item, designer, () => ComponentDesigners.Call<ComponentDesigner, bool>(design, where, d => d is not WinFormsNT.Design.IToolboxUser user || user.GetToolSupported(type)));
     }
 
     /// <summary>
@@ -129,6 +127,7 @@ public sealed partial class DocumentHost
     ///  in their assembly's, as Visual Studio's "&lt;Assembly&gt; Components". winforms-nt's categories come first, in
     ///  alphabetical order; each lists its items by name. Without a build: winforms-nt's System.Windows.Forms only. UI thread.
     /// </summary>
+    /// <remarks>An item <paramref name="takes"/> refuses is listed disabled (ToolboxItem.Disabled), as Visual Studio greys it.</remarks>
     internal static IReadOnlyList<ToolboxCategory> ToolboxCategories(ProjectLoadContext? context, Func<Type, bool>? takes = null)
     {
         List<(string Name, List<(Type Type, ProtocolToolboxItem Item)> Items)> categories = [];
@@ -138,14 +137,13 @@ public sealed partial class DocumentHost
             ProtocolToolboxItem item;
             try
             {
-                if (takes is not null && !takes(type))
-                {
-                    // The design does not take it ([ToolboxItemFilter]): not offered for it.
-                    return;
-                }
-
                 name = category();
                 item = Item(type, context);
+                if (takes is not null && !takes(type))
+                {
+                    // The context does not take it ([ToolboxItemFilter]): listed, greyed.
+                    item = item with { Disabled = true };
+                }
             }
             catch (Exception ex) when (IsLoadFailure(ex))
             {
@@ -231,6 +229,7 @@ public sealed partial class DocumentHost
             {
                 return IsToolboxType(type)
                     && type.GetCustomAttribute<BrowsableAttribute>() is not { Browsable: false }
+                    && type.GetCustomAttribute<EditorBrowsableAttribute>() is not { State: EditorBrowsableState.Never }
                     && type.GetCustomAttribute<ObsoleteAttribute>() is null
                     && (type.GetCustomAttribute<ToolboxItemAttribute>(inherit: false) is not null || !IsDocumentRoot(type));
             }
@@ -350,22 +349,47 @@ public sealed partial class DocumentHost
     private static bool IsLoadFailure(Exception ex)
         => ex is FileNotFoundException or FileLoadException or BadImageFormatException or TypeLoadException or NotSupportedException or MissingMemberException or CustomAttributeFormatException;
 
-    /// <summary>Refuses a toolbox item the design does not take ([ToolboxItemFilter], <see cref="Takes"/>).</summary>
-    private async ValueTask RefuseNotTakenAsync(DesignerFile file, Type type)
+    /// <summary>
+    ///  Refuses a toolbox item the container it goes in does not take (<paramref name="parentId"/>'s container, else the
+    ///  root; [ToolboxItemFilter], <see cref="Takes"/>).
+    /// </summary>
+    private async ValueTask RefuseNotTakenAsync(DesignerFile file, Type type, string? parentId)
     {
-        if (!await _ui.InvokeAsync(() => Takes(file.Design!, type)).ConfigureAwait(false))
+        if (!await _ui.InvokeAsync(() => file.Design!.Root is null || Takes(file.Design, ContainerAt(file.Design, parentId), type)).ConfigureAwait(false))
         {
-            throw new RpcException(RpcErrorCodes.InvalidParams, $"This design does not take {type.Name} from the toolbox: its [ToolboxItemFilter] and the designer's do not match.");
+            throw new RpcException(RpcErrorCodes.InvalidParams, $"{type.Name} cannot be added here: its [ToolboxItemFilter] and the container's do not match.");
         }
     }
 
-    /// <summary>A type the toolbox offers: a public, concrete component that can be created and is not hidden from the toolbox.</summary>
+    /// <summary>
+    ///  A type the toolbox offers: a public, concrete component that can be created and is not hidden from the toolbox
+    ///  ([DesignTimeVisible(false)], or [ToolboxItem(false)] as <see cref="ToolboxItemHides"/> reads it).
+    /// </summary>
     private static bool IsToolboxType(Type type)
         => type is { IsPublic: true, IsAbstract: false, IsGenericTypeDefinition: false }
             && typeof(IComponent).IsAssignableFrom(type)
             && (type.GetConstructor(Type.EmptyTypes) is not null || type.GetConstructor([typeof(IContainer)]) is not null)
-            && type.GetCustomAttribute<ToolboxItemAttribute>() is not { ToolboxItemTypeName.Length: 0 }
+            && !ToolboxItemHides(type)
             && type.GetCustomAttribute<DesignTimeVisibleAttribute>() is not { Visible: false };
+
+    /// <summary>
+    ///  Whether [ToolboxItem] hides a type, as the three designers read it (WinForms, WPF, MAUI): the nearest declaration
+    ///  up the base chain decides; false hides, true or none shows. A false declared in another assembly than the type's
+    ///  own does not hide it: winforms-nt marks Control, ScrollableControl and ContainerControl false and each of its
+    ///  items true, and a user's or a vendor's control derived from them is still an item.
+    /// </summary>
+    internal static bool ToolboxItemHides(Type type)
+    {
+        for (Type? t = type; t is not null; t = t.BaseType)
+        {
+            if (t.GetCustomAttribute<ToolboxItemAttribute>(inherit: false) is { } attribute)
+            {
+                return attribute.ToolboxItemTypeName.Length == 0 && t.Assembly == type.Assembly;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     ///  Adds a component from the toolbox at a place on the surface (a click: the default size; a drag: the dragged
@@ -384,7 +408,7 @@ public sealed partial class DocumentHost
         Type type = new TypeResolver(context?.DesignAssemblies() ?? []).Resolve(p.ToolboxItemId) is { } t && IsToolboxType(t)
             ? t
             : throw new RpcException(RpcErrorCodes.NotFound, $"No toolbox item {p.ToolboxItemId}.");
-        await RefuseNotTakenAsync(file, type).ConfigureAwait(false);
+        await RefuseNotTakenAsync(file, type, p.ParentId).ConfigureAwait(false);
 
         LayoutPlace? place = null;
         // The controls a container drawn around them takes in: their names and their locations in it.

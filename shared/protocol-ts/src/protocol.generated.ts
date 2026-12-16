@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const ProtocolInfo = {
-  version: 23,
+  version: 24,
   webSocketPath: "/ws",
   tokenQueryParameter: "token",
 } as const;
@@ -492,6 +492,11 @@ export interface ActionInvokeParams {
   value?: unknown;
 }
 
+export interface ToolboxListParams {
+  documentId: number;
+  componentId?: string;
+}
+
 export interface ToolboxListResult {
   categories: ToolboxCategory[];
 }
@@ -509,6 +514,7 @@ export interface ToolboxItem {
   assembly?: string;
   origin?: string;
   icon?: string;
+  disabled?: boolean;
 }
 
 export interface ProjectBuildResult {
@@ -872,7 +878,7 @@ export interface ClientRequests {
   "guide/move": { params: GuideMoveParams; result: null };
   "action/list": { params: ComponentRef; result: ActionListResult };
   "action/invoke": { params: ActionInvokeParams; result: null };
-  "toolbox/list": { params: DocumentRef; result: ToolboxListResult };
+  "toolbox/list": { params: ToolboxListParams; result: ToolboxListResult };
   "project/build": { params: undefined; result: ProjectBuildResult };
   "command/list": { params: DocumentRef; result: CommandListResult };
   "command/status": { params: DocumentRef; result: CommandStatusResult };

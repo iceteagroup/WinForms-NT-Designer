@@ -54,6 +54,7 @@ namespace WinFormsNT.Designer.Protocol;
 [JsonSerializable(typeof(PropertyOpenEditorResult))]
 [JsonSerializable(typeof(ActionListResult))]
 [JsonSerializable(typeof(ActionInvokeParams))]
+[JsonSerializable(typeof(ToolboxListParams))]
 [JsonSerializable(typeof(ToolboxListResult))]
 [JsonSerializable(typeof(FrameAckParams))]
 [JsonSerializable(typeof(GlyphsUpdateParams))]

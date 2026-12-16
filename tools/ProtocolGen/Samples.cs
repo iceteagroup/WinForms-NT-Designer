@@ -32,6 +32,7 @@ internal static class Samples
         [typeof(InitializeParams)] = new InitializeParams(ProtocolInfo.Version, 1.5, ThemeKind.HighContrast, HostName.Vscode),
         [typeof(InitializeResult)] = new InitializeResult(ProtocolInfo.Version, "0.1.0", "c5b4b7f0a3a54d1b", "#f0f0f0"),
         [typeof(DocumentRef)] = new DocumentRef(3),
+        [typeof(ToolboxListParams)] = new ToolboxListParams(3) { ComponentId = "panel1" },
         [typeof(ComponentRef)] = new ComponentRef(3, "button1"),
         [typeof(ComponentsRef)] = new ComponentsRef(3, ["button1", "label1"]),
         [typeof(DocumentOpenParams)] = new DocumentOpenParams("/repo/App/Form1.cs"),
@@ -102,7 +103,7 @@ internal static class Samples
         [typeof(ActionInvokeParams)] = new ActionInvokeParams(3, "button1", "text") { Value = Json("\"OK\"") },
         [typeof(ToolboxListResult)] = new ToolboxListResult(
         [
-            new ToolboxCategory("Common Controls", [new ToolboxItem("System.Windows.Forms.Button", "Button") { Description = "Raises an event when clicked.", Icon = "data:image/png;base64,iVBORw0KGgo=", FullName = "System.Windows.Forms.Button", Assembly = "System.Windows.Forms 0.1.0-nt.20261117.8ea3fd0", Origin = "WinForms-NT (package WinFormsNT 0.1.0-nt.20261117.8ea3fd0)" }]),
+            new ToolboxCategory("Common Controls", [new ToolboxItem("System.Windows.Forms.Button", "Button") { Description = "Raises an event when clicked.", Icon = "data:image/png;base64,iVBORw0KGgo=", FullName = "System.Windows.Forms.Button", Assembly = "System.Windows.Forms 0.1.0-nt.20261117.8ea3fd0", Origin = "WinForms-NT (package WinFormsNT 0.1.0-nt.20261117.8ea3fd0)" }, new ToolboxItem("System.Windows.Forms.ToolStripStatusLabel", "ToolStripStatusLabel") { Disabled = true }]),
         ]),
         [typeof(FrameAckParams)] = new FrameAckParams(3, 4000000000),
         [typeof(GlyphsUpdateParams)] = new GlyphsUpdateParams(3,

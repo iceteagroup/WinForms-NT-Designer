@@ -59,8 +59,9 @@ public sealed class ToolboxTests : FormServerTests
 
             // The base and helper types: their [ToolboxItem] decides, read inherited as Visual Studio reads it (winforms-nt
             // marks them [ToolboxItem(false)] after 1.0.0-preview.7); a type derived from a hidden one shows when it says
-            // [ToolboxItem(true)] (a context menu strip).
-            foreach (Type type in new[] { typeof(System.Windows.Forms.ToolStripDropDown), typeof(System.Windows.Forms.ToolStripDropDownMenu), typeof(System.Windows.Forms.ToolStripPanel), typeof(System.Windows.Forms.DataGridViewTextBoxEditingControl), typeof(System.Windows.Forms.DataGridViewComboBoxEditingControl) })
+            // [ToolboxItem(true)] (a context menu strip). Corpus's controls derive from Control: a false of winforms-nt
+            // does not hide them.
+            foreach (Type type in new[] { typeof(System.Windows.Forms.Control), typeof(System.Windows.Forms.ScrollableControl), typeof(System.Windows.Forms.ContainerControl), typeof(System.Windows.Forms.ToolStripDropDown), typeof(System.Windows.Forms.ToolStripDropDownMenu), typeof(System.Windows.Forms.ToolStripPanel), typeof(System.Windows.Forms.DataGridViewTextBoxEditingControl), typeof(System.Windows.Forms.DataGridViewComboBoxEditingControl) })
             {
                 bool hiddenByItself = type.GetCustomAttributes(typeof(System.ComponentModel.ToolboxItemAttribute), true) is [System.ComponentModel.ToolboxItemAttribute { ToolboxItemTypeName.Length: 0 }];
                 Assert.Equal(!hiddenByItself, all.Contains(type.FullName));
