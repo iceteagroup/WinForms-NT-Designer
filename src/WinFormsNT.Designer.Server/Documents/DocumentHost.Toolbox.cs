@@ -275,7 +275,10 @@ public sealed partial class DocumentHost
             Control sample = (Control)instance;
             Control parent = ContainerAt(design, p.ParentId);
             Rectangle client = DesignSnapLines.ClientBounds(parent, document.Form);
-            Size size = p.Bounds.Width >= 1 && p.Bounds.Height >= 1 ? new Size((int)Math.Round(p.Bounds.Width), (int)Math.Round(p.Bounds.Height)) : sample.Size;
+            // Each dimension given is kept, the other is the control's default: an agent sets only a TextBox's width.
+            Size size = new(
+                p.Bounds.Width >= 1 ? (int)Math.Round(p.Bounds.Width) : sample.Width,
+                p.Bounds.Height >= 1 ? (int)Math.Round(p.Bounds.Height) : sample.Height);
             Point location = new((int)Math.Round(p.Bounds.X) - client.X, (int)Math.Round(p.Bounds.Y) - client.Y);
             // A control that docks by itself (the runtime's DockingAttribute, AutoDock: a split container), alone in a
             // container that is neither a layout panel nor the root, fills it: no Location, no Size. Decided

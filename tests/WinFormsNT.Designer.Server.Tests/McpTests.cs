@@ -254,6 +254,31 @@ public sealed class McpTests : FormServerTests
     }
 
     /// <summary>
+    ///  A width or a height given alone is kept, the other dimension is the control's default: an agent sizes a
+    ///  TextBox by its width only (its height follows the font).
+    /// </summary>
+    [Fact]
+    public async Task AddComponent_KeepsAWidthOrAHeightGivenAlone()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        await using (McpClient client = await ConnectAsync())
+        {
+            string plain = (await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "TextBox", ["x"] = 200, ["y"] = 10 })).GetProperty("element").GetString()!;
+            string wide = (await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "TextBox", ["x"] = 200, ["y"] = 40, ["width"] = 260 })).GetProperty("element").GetString()!;
+            string tall = (await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "Button", ["x"] = 200, ["y"] = 70, ["height"] = 40 })).GetProperty("element").GetString()!;
+            string button = (await CallJsonAsync(client, "winforms_add_component", new() { ["document"] = documentId, ["type"] = "Button", ["x"] = 200, ["y"] = 120 })).GetProperty("element").GetString()!;
+            JsonElement[] children = [.. (await CallJsonAsync(client, "winforms_get_outline", new() { ["document"] = documentId })).GetProperty("root").GetProperty("children").EnumerateArray()];
+            JsonElement Bounds(string name) => children.Single(c => c.GetProperty("name").GetString() == name).GetProperty("bounds");
+
+            Assert.Equal(260, Bounds(wide).GetProperty("width").GetInt32());
+            Assert.Equal(Bounds(plain).GetProperty("height").GetInt32(), Bounds(wide).GetProperty("height").GetInt32());
+            Assert.Equal(40, Bounds(tall).GetProperty("height").GetInt32());
+            Assert.Equal(Bounds(button).GetProperty("width").GetInt32(), Bounds(tall).GetProperty("width").GetInt32());
+        }
+    }
+
+    /// <summary>
     ///  What the user means by "this": the context names the active form and its selection, set_selection shows the
     ///  user a control, and smart-tag actions are listed and run like the designer's commands.
     /// </summary>
