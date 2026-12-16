@@ -1,9 +1,10 @@
-<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.7">
+<Project Sdk="Microsoft.NET.Sdk">
   <!--
     The Phase 4 round-trip corpus: forms in the usual designer-generated shape, written for this
     project. The tests load and save each one; building it proves every form is valid C#.
-    It is built on the WinForms-NT project SDK: the IceTeaGroup.WinForms-NT package from nuget.org,
-    which the SDK references implicitly (with System.Drawing.Managed), and the version is the one on the first line.
+    It references the IceTeaGroup.WinForms-NT package from nuget.org (which brings System.Drawing.Managed) at the
+    newest version, as the other samples do (Versions.props: never pinned). Not the WinForms-NT project SDK: an SDK
+    resolves to one exact version, in its Sdk attribute or in global.json.
   -->
   <PropertyGroup>
     <!-- Runnable (Program.cs: a form of the corpus by name, LoginForm by default); the tests load it as before. -->
@@ -14,6 +15,9 @@
     <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
     <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNTVersion)" />
+  </ItemGroup>
   <ItemGroup>
     <!-- Typed (non-string) .resx entries are embedded pre-serialized and read back through this package at run time.
          A UseWindowsForms project gets it implicitly; a winforms-nt project references it like any package. -->

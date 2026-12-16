@@ -1,8 +1,9 @@
-<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.7">
+<Project Sdk="Microsoft.NET.Sdk">
   <!--
     Visual Basic forms in the usual designer-generated shape: .vb with .Designer.vb, events
     wired by Handles, the project's root namespace not written in the files. The tests load, edit and save them;
-    building it proves every form is valid VB against winforms-nt.
+    building it proves every form is valid VB against winforms-nt. It references the IceTeaGroup.WinForms-NT package at the
+    newest version, as the other samples do (Versions.props: never pinned).
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -19,6 +20,7 @@
     <Import Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNTVersion)" />
     <PackageReference Include="System.Resources.Extensions" Version="10.0.0" />
   </ItemGroup>
 </Project>

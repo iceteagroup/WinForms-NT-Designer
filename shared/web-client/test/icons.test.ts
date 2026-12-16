@@ -19,9 +19,12 @@ describe("iconKey", () => {
       expect(iconKey(`System.Windows.Forms.${name}`)).toBe(name);
     }
 
-    // MAUI NT draws a chart and a sparkline alike (its polyline), a gauge and a meter alike (its progress bar).
-    expect(iconMarkup("System.Windows.Forms.ChartView")).toBe(iconMarkup("System.Windows.Forms.Sparkline"));
-    expect(iconMarkup("System.Windows.Forms.RadialGauge")).toBe(iconMarkup("System.Windows.Forms.MeterBar"));
+    // Each is a drawing of its own, with one part in the product colour.
+    const drawings = new Set(modern.map((name) => iconMarkup(`System.Windows.Forms.${name}`)));
+    expect(drawings.size).toBe(modern.length);
+    for (const svg of drawings) {
+      expect(svg).toContain("var(--nt-accent)");
+    }
   });
 
   it("reads what a vendor's type name says, and falls back to a control or a component", () => {
