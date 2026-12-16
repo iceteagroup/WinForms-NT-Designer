@@ -30,9 +30,30 @@ public sealed class ToolboxTests : FormServerTests
                 c => c.GetProperty("name").GetString()!,
                 c => c.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToArray());
 
+            // winforms-nt's, found in its assemblies and put in the category of their kind: the classic controls and the
+            // Modern ones.
             Assert.Contains("System.Windows.Forms.Button", categories["Common Controls"]);
+            Assert.Contains("System.Windows.Forms.KpiPanel", categories["Common Controls"]);
+            Assert.Contains("System.Windows.Forms.ChartView", categories["Common Controls"]);
             Assert.Contains("System.Windows.Forms.TableLayoutPanel", categories["Containers"]);
+            Assert.Contains("System.Windows.Forms.SplitContainer", categories["Containers"]);
+            Assert.Contains("System.Windows.Forms.ContextMenuStrip", categories["Menus & Toolbars"]);
+            Assert.Contains("System.Windows.Forms.DataGridView", categories["Data"]);
+            Assert.Contains("System.Windows.Forms.BindingNavigator", categories["Data"]);
+            Assert.Contains("System.Windows.Forms.KanbanBoard", categories["Data"]);
             Assert.Contains("System.Windows.Forms.Timer", categories["Components"]);
+            Assert.Contains("System.Windows.Forms.OpenFileDialog", categories["Dialogs"]);
+            Assert.Contains("System.Windows.Forms.PrintPreviewDialog", categories["Printing"]);
+            Assert.Equal(categories.Keys.Take(7).Order(StringComparer.Ordinal), categories.Keys.Take(7));
+
+            // Not offered: base classes and building blocks, the obsolete controls, the roots of documents.
+            string[] all = [.. categories.Values.SelectMany(i => i)];
+            Assert.Equal(all.Length, all.Distinct().Count());
+            foreach (string hidden in new[] { "Control", "ContainerControl", "ScrollableControl", "DataGridViewTextBoxEditingControl", "MainMenu", "DataGrid", "UserControl", "Form" })
+            {
+                Assert.DoesNotContain("System.Windows.Forms." + hidden, all);
+            }
+
             Assert.Contains("Corpus.Controls.Badge", categories["Corpus Components"]);
             Assert.Contains("Corpus.AddressControl", categories["Corpus Components"]);
             Assert.DoesNotContain("Corpus.LoginForm", categories["Corpus Components"]);

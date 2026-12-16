@@ -182,7 +182,7 @@ public sealed partial class DocumentHost : IDisposable
         {
             // Without a build (the project's first build failed) the form loads against winforms-nt alone: its
             // own controls and types are reported, and the next good build reloads it with them.
-            LoadedDesign design = file.Load(loaded?.ProjectAssemblies() ?? [], GlobalUsings(loaded));
+            LoadedDesign design = file.Load(loaded?.DesignAssemblies() ?? [], GlobalUsings(loaded));
             Prepare(design, () => file.Language is not null);
             try
             {

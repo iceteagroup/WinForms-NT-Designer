@@ -26,25 +26,11 @@ public sealed partial class DocumentHost
     public const string CutCommand = "edit.cut";
     public const string PasteCommand = "edit.paste";
 
-    /// <summary>The Windows Forms toolbox's categories, with the types winforms-nt provides (others are left out).</summary>
-    private static readonly (string Category, string[] Types)[] s_toolbox =
-    [
-        ("Common Controls",
-        [
-            "Button", "CheckBox", "CheckedListBox", "ComboBox", "DateTimePicker", "DomainUpDown", "HScrollBar", "Label", "LinkLabel", "ListBox",
-            "ListView", "MaskedTextBox", "MonthCalendar", "NumericUpDown", "PictureBox", "ProgressBar", "RadioButton", "RichTextBox", "TextBox",
-            "TrackBar", "TreeView", "VScrollBar",
-        ]),
-        ("Containers", ["FlowLayoutPanel", "GroupBox", "Panel", "SplitContainer", "TabControl", "TableLayoutPanel"]),
-        ("Menus & Toolbars", ["ContextMenuStrip", "MenuStrip", "StatusStrip", "ToolStrip", "ToolStripContainer"]),
-        ("Data", ["DataGridView", "BindingSource", "BindingNavigator"]),
-        ("Components", ["ErrorProvider", "HelpProvider", "ImageList", "NotifyIcon", "Timer", "ToolTip"]),
-        ("Dialogs", ["ColorDialog", "FolderBrowserDialog", "FontDialog", "OpenFileDialog", "SaveFileDialog"]),
-    ];
-
-    /// <summary>The built-in types the toolbox offers (the editor catalog's audit lists their properties).</summary>
-    internal static IReadOnlyList<Type> BuiltInToolboxTypes()
-        => [.. s_toolbox.SelectMany(c => c.Types).Select(n => typeof(Control).Assembly.GetType("System.Windows.Forms." + n)).OfType<Type>().Where(IsToolboxType)];
+    /// <summary>
+    ///  The winforms-nt types the toolbox offers, found in its assemblies (the editor catalog's audit lists their
+    ///  properties). Without a project: those of System.Windows.Forms.
+    /// </summary>
+    internal static IReadOnlyList<Type> BuiltInToolboxTypes() => [.. WinFormsNTAssemblies(null).SelectMany(OfferedTypes)];
 
     private void RegisterToolbox(RpcSession session)
     {
@@ -68,29 +54,181 @@ public sealed partial class DocumentHost
     private async ValueTask<ToolboxListResult?> ListToolboxAsync(DocumentRef? parameters, CancellationToken cancellationToken)
     {
         Editable(parameters!.DocumentId);
-        // Without a build: winforms-nt's controls only.
         ProjectLoadContext? context = _project?.Current;
-        List<ToolboxCategory> categories = [];
-        foreach ((string category, string[] names) in s_toolbox)
+        IReadOnlyList<ToolboxCategory> categories = await _ui.InvokeAsync(() => ToolboxCategories(context)).ConfigureAwait(false);
+        return new ToolboxListResult(categories);
+    }
+
+    /// <summary>
+    ///  The toolbox: what winforms-nt's assemblies offer (<see cref="OfferedTypes"/>), then the project's own
+    ///  assemblies, its packages' and its project references'. No type is listed by name. A type is in the category its
+    ///  [Category] names; else winforms-nt's are in the category of their kind (<see cref="KindCategory"/>), and the others
+    ///  in their assembly's, as Visual Studio's "&lt;Assembly&gt; Components". winforms-nt's categories come first, in
+    ///  alphabetical order; each lists its items by name. Without a build: winforms-nt's System.Windows.Forms only. UI thread.
+    /// </summary>
+    internal static IReadOnlyList<ToolboxCategory> ToolboxCategories(ProjectLoadContext? context)
+    {
+        List<(string Name, List<(Type Type, ProtocolToolboxItem Item)> Items)> categories = [];
+        void Add(Type type, Func<string> category)
         {
-            ProtocolToolboxItem[] items = [.. names.Select(n => typeof(Control).Assembly.GetType("System.Windows.Forms." + n)).OfType<Type>().Where(IsToolboxType).Select(t => Item(t, context))];
-            if (items.Length > 0)
+            string name;
+            ProtocolToolboxItem item;
+            try
             {
-                categories.Add(new ToolboxCategory(category, items));
+                name = category();
+                item = Item(type, context);
+            }
+            catch (Exception ex) when (IsLoadFailure(ex))
+            {
+                // A type that cannot be inspected (a dependency missing) is not offered.
+                return;
+            }
+
+            int at = categories.FindIndex(c => c.Name == name);
+            if (at < 0)
+            {
+                categories.Add((name, []));
+                at = categories.Count - 1;
+            }
+
+            categories[at].Items.Add((type, item));
+        }
+
+        foreach (Type type in WinFormsNTAssemblies(context).SelectMany(OfferedTypes))
+        {
+            Add(type, () => OwnCategory(type) ?? KindCategory(type));
+        }
+
+        categories.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
+        foreach (Assembly assembly in context?.DesignAssemblies() ?? [])
+        {
+            string assemblyCategory = $"{assembly.GetName().Name} Components";
+            foreach (Type type in OfferedTypes(assembly))
+            {
+                Add(type, () => OwnCategory(type) ?? assemblyCategory);
             }
         }
 
-        // The project's own controls and components, then those of its references (project references and packages), each
-        // assembly in a category of its own (as Visual Studio's "<Assembly> Components").
-        IReadOnlyList<(string Name, ProtocolToolboxItem[] Items)> own = await _ui.InvokeAsync(() => (context?.ProjectAssemblies() ?? []).Select(a =>
-            (a.GetName().Name!, ExportedTypes(a).Where(t => IsToolboxType(t) && !typeof(Form).IsAssignableFrom(t)).OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => Item(t, context)).ToArray()))
-            .ToList()).ConfigureAwait(false);
-        foreach ((string name, ProtocolToolboxItem[] items) in own.Where(o => o.Items.Length > 0))
+        return [.. categories.Select(c => new ToolboxCategory(c.Name,
+            [.. c.Items.OrderBy(i => i.Type.Name, StringComparer.Ordinal).ThenBy(i => i.Type.FullName, StringComparer.Ordinal).Select(i => i.Item)]))];
+    }
+
+    /// <summary>
+    ///  winforms-nt's assemblies: System.Windows.Forms and the others its package brings (WebView2's...), as the
+    ///  project's deps file names them, those the server can load (it shares winforms-nt with the project).
+    /// </summary>
+    private static IReadOnlyList<Assembly> WinFormsNTAssemblies(ProjectLoadContext? context)
+    {
+        Assembly forms = typeof(Control).Assembly;
+        List<Assembly> result = [forms];
+        if (context?.Origin(forms.GetName().Name!) is { } package)
         {
-            categories.Add(new ToolboxCategory($"{name} Components", items));
+            foreach (string name in context.AssembliesOf(package))
+            {
+                try
+                {
+                    Assembly assembly = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName(name));
+                    if (!result.Contains(assembly))
+                    {
+                        result.Add(assembly);
+                    }
+                }
+                catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException or ArgumentException)
+                {
+                    // Not loadable on this platform: it offers nothing.
+                }
+            }
         }
 
-        return new ToolboxListResult(categories);
+        return result;
+    }
+
+    /// <summary>
+    ///  The types of an assembly the toolbox offers: its <see cref="IsToolboxType">toolbox types</see> but those hidden by
+    ///  what they say of themselves: [Browsable(false)] or [Obsolete] (winforms-nt's MainMenu, DataGrid...), and the roots
+    ///  of documents (forms, and a user control, which declares its root designer), unless the type itself asks for a
+    ///  toolbox item (a print preview dialog). An assembly that describes its toolbox types ([Description]) offers only
+    ///  those it describes: the others are building blocks (winforms-nt's Control, ContainerControl, a grid's editing
+    ///  controls).
+    /// </summary>
+    private static IEnumerable<Type> OfferedTypes(Assembly assembly)
+    {
+        Type[] types = [.. ExportedTypes(assembly).Where(Offered)];
+        return types.Any(Describes) ? types.Where(Describes) : types;
+
+        // A type whose attributes or base types cannot be loaded is not offered.
+        static bool Offered(Type type)
+        {
+            try
+            {
+                return IsToolboxType(type)
+                    && type.GetCustomAttribute<BrowsableAttribute>() is not { Browsable: false }
+                    && type.GetCustomAttribute<ObsoleteAttribute>() is null
+                    && (type.GetCustomAttribute<ToolboxItemAttribute>(inherit: false) is not null || !IsDocumentRoot(type));
+            }
+            catch (Exception ex) when (IsLoadFailure(ex))
+            {
+                return false;
+            }
+        }
+
+        static bool IsDocumentRoot(Type type)
+            => typeof(Form).IsAssignableFrom(type)
+                || type.GetCustomAttributes<DesignerAttribute>(inherit: false).Any(d => d.DesignerBaseTypeName.StartsWith(typeof(System.ComponentModel.Design.IRootDesigner).FullName!, StringComparison.Ordinal));
+
+        static bool Describes(Type type)
+        {
+            try
+            {
+                return type.GetCustomAttributes<System.ComponentModel.DescriptionAttribute>(inherit: false).Any(d => !string.IsNullOrEmpty(d.Description));
+            }
+            catch (Exception ex) when (IsLoadFailure(ex))
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>The category a type names itself ([Category] on the type), or null.</summary>
+    private static string? OwnCategory(Type type)
+        => type.GetCustomAttribute<CategoryAttribute>() is { Category: { Length: > 0 } category } ? category : null;
+
+    /// <summary>
+    ///  The category of a winforms-nt type by its kind: Printing when its default property is a print document; Data
+    ///  when it binds a list (a binding source, a data source or binding source by default, [ComplexBindingProperties] on
+    ///  a control); Menus &amp; Toolbars for a tool strip; Containers for a control whose designer takes children or that
+    ///  is made of panels (a split container); Dialogs for a common dialog; else Common Controls or Components.
+    /// </summary>
+    private static string KindCategory(Type type)
+    {
+        bool isControl = typeof(Control).IsAssignableFrom(type);
+        PropertyDescriptor? defaultProperty = TypeDescriptor.GetDefaultProperty(type);
+        if (defaultProperty is not null && typeof(System.Drawing.Printing.PrintDocument).IsAssignableFrom(defaultProperty.PropertyType))
+        {
+            return "Printing";
+        }
+
+        if (typeof(BindingSource).IsAssignableFrom(type)
+            || defaultProperty is not null && (typeof(BindingSource).IsAssignableFrom(defaultProperty.PropertyType)
+                || defaultProperty.Attributes[typeof(AttributeProviderAttribute)] is AttributeProviderAttribute { TypeName: { } provider }
+                    && provider.StartsWith(typeof(IListSource).FullName!, StringComparison.Ordinal))
+            || isControl && type.GetCustomAttribute<ComplexBindingPropertiesAttribute>() is { DataSource.Length: > 0 })
+        {
+            return "Data";
+        }
+
+        if (typeof(ToolStrip).IsAssignableFrom(type))
+        {
+            return "Menus & Toolbars";
+        }
+
+        if (isControl && (typeof(ParentControlDesigner).IsAssignableFrom(WinFormsNT.Design.Designers.BuiltInDesigners.DesignerType(type, isRoot: false))
+            || type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(p => typeof(Panel).IsAssignableFrom(p.PropertyType) && p.GetIndexParameters().Length == 0)))
+        {
+            return "Containers";
+        }
+
+        return typeof(CommonDialog).IsAssignableFrom(type) ? "Dialogs" : isControl ? "Common Controls" : "Components";
     }
 
     /// <summary>The winforms-nt package the designer runs (the project's, ProjectHost.ServerWinFormsNTVersion), or null.</summary>
@@ -142,7 +280,16 @@ public sealed partial class DocumentHost
         {
             return [.. ex.Types.OfType<Type>()];
         }
+        catch (Exception ex) when (IsLoadFailure(ex))
+        {
+            // A dependency of the assembly is missing: it offers nothing.
+            return [];
+        }
     }
+
+    /// <summary>A type or assembly that cannot be loaded or inspected (a dependency missing, another platform's).</summary>
+    private static bool IsLoadFailure(Exception ex)
+        => ex is FileNotFoundException or FileLoadException or BadImageFormatException or TypeLoadException or NotSupportedException or MissingMemberException or CustomAttributeFormatException;
 
     /// <summary>A type the toolbox offers: a public, concrete component that can be created and is not hidden from the toolbox.</summary>
     private static bool IsToolboxType(Type type)
@@ -166,7 +313,7 @@ public sealed partial class DocumentHost
         }
 
         ProjectLoadContext? context = _project?.Current;
-        Type type = new TypeResolver(context?.ProjectAssemblies() ?? []).Resolve(p.ToolboxItemId) is { } t && IsToolboxType(t)
+        Type type = new TypeResolver(context?.DesignAssemblies() ?? []).Resolve(p.ToolboxItemId) is { } t && IsToolboxType(t)
             ? t
             : throw new RpcException(RpcErrorCodes.NotFound, $"No toolbox item {p.ToolboxItemId}.");
 

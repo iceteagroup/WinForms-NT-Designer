@@ -64,7 +64,7 @@ public sealed class ProjectLoadContext : AssemblyLoadContext
     /// <summary>
     ///  The project's own assemblies: the main one and, transitively, the references it brings itself (project
     ///  references and packages, loaded in this context), not the ones shared with the server (winforms-nt, the
-    ///  framework). Forms use their types, and the toolbox lists them.
+    ///  framework). The settings and data sources look through them; designs and the toolbox use <see cref="DesignAssemblies"/>.
     /// </summary>
     public IReadOnlyList<Assembly> ProjectAssemblies()
     {
@@ -100,6 +100,44 @@ public sealed class ProjectLoadContext : AssemblyLoadContext
 
         return result;
     }
+
+    /// <summary>
+    ///  The assemblies a design can use, which the toolbox looks through and its items resolve in: <see cref="ProjectAssemblies"/>
+    ///  and every other assembly of the project's packages and project references (its deps file), loaded in this
+    ///  context. A package whose controls the project's code does not use yet is offered and can be added too. Assemblies
+    ///  shared with the server (winforms-nt, the framework) are not among them.
+    /// </summary>
+    public IReadOnlyList<Assembly> DesignAssemblies()
+    {
+        List<Assembly> result = [.. ProjectAssemblies()];
+        HashSet<string> seen = new(result.Select(a => a.GetName().Name!), StringComparer.OrdinalIgnoreCase);
+        foreach (string name in _origins.Keys.Order(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!seen.Add(name))
+            {
+                continue;
+            }
+
+            try
+            {
+                Assembly loaded = LoadFromAssemblyName(new AssemblyName(name));
+                if (GetLoadContext(loaded) == this)
+                {
+                    result.Add(loaded);
+                }
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException or ArgumentException)
+            {
+                // Not loadable here (a reference assembly, another platform's): it offers nothing.
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The names of the assemblies a library of the deps file (a package or a project reference) brings.</summary>
+    public IReadOnlyList<string> AssembliesOf(AssemblyOrigin origin)
+        => [.. _origins.Where(o => o.Value == origin).Select(o => o.Key).Order(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The file of a package's assembly (in the NuGet package folder), or null when no package brings it.</summary>
     public string? PackageAsset(string assemblyName) => _packageAssets.GetValueOrDefault(assemblyName);

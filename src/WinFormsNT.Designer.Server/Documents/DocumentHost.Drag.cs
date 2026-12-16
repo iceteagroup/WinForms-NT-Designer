@@ -276,7 +276,7 @@ public sealed partial class DocumentHost
     private async ValueTask<DragPackage?> BeginCreateAsync(DesignDocument document, DesignerFile file, DragBeginParams p)
     {
         ProjectLoadContext? context = _project?.Current;
-        Type type = p.ToolboxItemId is { } item && new TypeResolver(context?.ProjectAssemblies() ?? []).Resolve(item) is { } t && IsToolboxType(t)
+        Type type = p.ToolboxItemId is { } item && new TypeResolver(context?.DesignAssemblies() ?? []).Resolve(item) is { } t && IsToolboxType(t)
             ? t
             : throw new RpcException(RpcErrorCodes.NotFound, $"No toolbox item {p.ToolboxItemId}.");
         return await _ui.InvokeAsync(() =>
