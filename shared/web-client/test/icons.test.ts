@@ -9,6 +9,21 @@ describe("iconKey", () => {
     expect(iconKey("System.Windows.Forms.Timer", false)).toBe("Timer");
   });
 
+  it("has its own icon for each of winforms-nt's Modern controls, drawn as MAUI NT's designer draws the ones it has", () => {
+    const modern = [
+      "ActionCard", "ActionCardList", "ApprovalTrail", "Avatar", "AvatarGroup", "ChartView", "ChipGroup", "ChipLabel", "CommandPalette",
+      "DiffViewer", "DropZone", "EmptyState", "GanttView", "HeatmapCalendar", "KanbanBoard", "KpiPanel", "MapView", "MediaPlayerView",
+      "MeterBar", "OrgChart", "QueryBuilder", "RadialGauge", "SchedulerView", "SegmentedButton", "Sparkline", "Stepper", "Timeline",
+    ];
+    for (const name of modern) {
+      expect(iconKey(`System.Windows.Forms.${name}`)).toBe(name);
+    }
+
+    // MAUI NT draws a chart and a sparkline alike (its polyline), a gauge and a meter alike (its progress bar).
+    expect(iconMarkup("System.Windows.Forms.ChartView")).toBe(iconMarkup("System.Windows.Forms.Sparkline"));
+    expect(iconMarkup("System.Windows.Forms.RadialGauge")).toBe(iconMarkup("System.Windows.Forms.MeterBar"));
+  });
+
   it("reads what a vendor's type name says, and falls back to a control or a component", () => {
     expect(iconKey("Vendor.Controls.FancyButton")).toBe("Button");
     expect(iconKey("Vendor.Data.OrderGrid")).toBe("DataGridView");

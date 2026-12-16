@@ -30,28 +30,40 @@ public sealed class ToolboxTests : FormServerTests
                 c => c.GetProperty("name").GetString()!,
                 c => c.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToArray());
 
-            // winforms-nt's, found in its assemblies and put in the category of their kind: the classic controls and the
-            // Modern ones.
+            // winforms-nt's, found in its assemblies: the classic controls in the category of their kind, the Modern ones
+            // in "Modern" once the package says [Category("Modern")] (after 1.0.0-preview.7), by kind before.
+            bool modern = typeof(System.Windows.Forms.KpiPanel).GetCustomAttributes(typeof(System.ComponentModel.CategoryAttribute), true) is [System.ComponentModel.CategoryAttribute { Category: "Modern" }];
             Assert.Contains("System.Windows.Forms.Button", categories["Common Controls"]);
-            Assert.Contains("System.Windows.Forms.KpiPanel", categories["Common Controls"]);
-            Assert.Contains("System.Windows.Forms.ChartView", categories["Common Controls"]);
+            Assert.Contains("System.Windows.Forms.KpiPanel", categories[modern ? "Modern" : "Common Controls"]);
+            Assert.Contains("System.Windows.Forms.ChartView", categories[modern ? "Modern" : "Common Controls"]);
+            Assert.Contains("System.Windows.Forms.KanbanBoard", categories[modern ? "Modern" : "Data"]);
             Assert.Contains("System.Windows.Forms.TableLayoutPanel", categories["Containers"]);
             Assert.Contains("System.Windows.Forms.SplitContainer", categories["Containers"]);
             Assert.Contains("System.Windows.Forms.ContextMenuStrip", categories["Menus & Toolbars"]);
             Assert.Contains("System.Windows.Forms.DataGridView", categories["Data"]);
             Assert.Contains("System.Windows.Forms.BindingNavigator", categories["Data"]);
-            Assert.Contains("System.Windows.Forms.KanbanBoard", categories["Data"]);
+
             Assert.Contains("System.Windows.Forms.Timer", categories["Components"]);
             Assert.Contains("System.Windows.Forms.OpenFileDialog", categories["Dialogs"]);
             Assert.Contains("System.Windows.Forms.PrintPreviewDialog", categories["Printing"]);
-            Assert.Equal(categories.Keys.Take(7).Order(StringComparer.Ordinal), categories.Keys.Take(7));
+            string[] winFormsNT = [.. categories.Keys.TakeWhile(k => k != "Corpus Components")];
+            Assert.Equal(winFormsNT.Order(StringComparer.Ordinal), winFormsNT);
 
-            // Not offered: base classes and building blocks, the obsolete controls, the roots of documents.
+            // Not offered: the obsolete controls, the roots of documents.
             string[] all = [.. categories.Values.SelectMany(i => i)];
             Assert.Equal(all.Length, all.Distinct().Count());
-            foreach (string hidden in new[] { "Control", "ContainerControl", "ScrollableControl", "DataGridViewTextBoxEditingControl", "MainMenu", "DataGrid", "UserControl", "Form" })
+            foreach (string hidden in new[] { "MainMenu", "DataGrid", "StatusBar", "UserControl", "Form" })
             {
                 Assert.DoesNotContain("System.Windows.Forms." + hidden, all);
+            }
+
+            // The base and helper types: their [ToolboxItem] decides, read inherited as Visual Studio reads it (winforms-nt
+            // marks them [ToolboxItem(false)] after 1.0.0-preview.7); a type derived from a hidden one shows when it says
+            // [ToolboxItem(true)] (a context menu strip).
+            foreach (Type type in new[] { typeof(System.Windows.Forms.ToolStripDropDown), typeof(System.Windows.Forms.ToolStripDropDownMenu), typeof(System.Windows.Forms.ToolStripPanel), typeof(System.Windows.Forms.DataGridViewTextBoxEditingControl), typeof(System.Windows.Forms.DataGridViewComboBoxEditingControl) })
+            {
+                bool hiddenByItself = type.GetCustomAttributes(typeof(System.ComponentModel.ToolboxItemAttribute), true) is [System.ComponentModel.ToolboxItemAttribute { ToolboxItemTypeName.Length: 0 }];
+                Assert.Equal(!hiddenByItself, all.Contains(type.FullName));
             }
 
             Assert.Contains("Corpus.Controls.Badge", categories["Corpus Components"]);

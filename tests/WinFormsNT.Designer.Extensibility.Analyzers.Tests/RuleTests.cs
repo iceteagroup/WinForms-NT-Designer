@@ -636,7 +636,7 @@ public sealed class RuleTests
             Assert.False(ApiLevels.Types.ContainsKey(name.Split('.')[0]), $"{name}: its type is of a later level itself, its members are not listed.");
         }
 
-        // The types of level 2 as the architecture tests list them (PublicApiTests): every type that is not of level 1.
+        // The types of level 2 and later as the architecture tests list them (PublicApiTests): every type that is not of level 1.
         string[] levelOne =
         [
             "Adorner", "ComponentDesigner", "ControlDesigner", "DesignerActionHeaderItem", "DesignerActionItem", "DesignerActionList",

@@ -53,10 +53,73 @@ public sealed partial class DocumentHost
 
     private async ValueTask<ToolboxListResult?> ListToolboxAsync(DocumentRef? parameters, CancellationToken cancellationToken)
     {
-        Editable(parameters!.DocumentId);
+        (_, DesignerFile file) = Editable(parameters!.DocumentId);
         ProjectLoadContext? context = _project?.Current;
-        IReadOnlyList<ToolboxCategory> categories = await _ui.InvokeAsync(() => ToolboxCategories(context)).ConfigureAwait(false);
+        IReadOnlyList<ToolboxCategory> categories = await _ui.InvokeAsync(() =>
+        {
+            LoadedDesign design = file.Design!;
+            return ToolboxCategories(context, type => Takes(design, type));
+        }).ConfigureAwait(false);
         return new ToolboxListResult(categories);
+    }
+
+    /// <summary>
+    ///  Whether a design takes a component of <paramref name="type"/> from the toolbox, by the [ToolboxItemFilter]s of
+    ///  the type and of the design's root component and root designer (<see cref="FiltersAllow"/>); a root designer that
+    ///  implements <see cref="WinFormsNT.Design.IToolboxUser"/> decides when a Custom filter asks it. UI thread.
+    /// </summary>
+    internal static bool Takes(LoadedDesign design, Type type)
+    {
+        if (design.Root is not { } root)
+        {
+            return true;
+        }
+
+        ComponentDesigner rootDesigner = ComponentDesigners.Of(design, root);
+        ToolboxItemFilterAttribute[] designer = [.. TypeDescriptor.GetAttributes(root).OfType<ToolboxItemFilterAttribute>(), .. TypeDescriptor.GetAttributes(rootDesigner).OfType<ToolboxItemFilterAttribute>()];
+        ToolboxItemFilterAttribute[] item;
+        try
+        {
+            item = [.. TypeDescriptor.GetAttributes(type).OfType<ToolboxItemFilterAttribute>()];
+        }
+        catch (Exception ex) when (IsLoadFailure(ex))
+        {
+            return false;
+        }
+
+        return FiltersAllow(item, designer, () => ComponentDesigners.Call<ComponentDesigner, bool>(design, root, d => d is not WinFormsNT.Design.IToolboxUser user || user.GetToolSupported(type)));
+    }
+
+    /// <summary>
+    ///  Visual Studio's rules for [ToolboxItemFilter]: an item is refused when a Require filter of either side has no
+    ///  filter of the same string on the other, or when a filter string both share is Prevent on either side. It is asked
+    ///  for (<paramref name="custom"/>: the root designer's IToolboxUser) when the designer has a Custom filter, or the
+    ///  item a Custom filter whose string the designer shares. Allow filters change nothing.
+    /// </summary>
+    internal static bool FiltersAllow(IReadOnlyCollection<ToolboxItemFilterAttribute> item, IReadOnlyCollection<ToolboxItemFilterAttribute> designer, Func<bool> custom)
+    {
+        static bool Has(IEnumerable<ToolboxItemFilterAttribute> side, string filter) => side.Any(f => string.Equals(f.FilterString, filter, StringComparison.Ordinal));
+        if (designer.Any(d => d.FilterType == ToolboxItemFilterType.Require && !Has(item, d.FilterString))
+            || item.Any(i => i.FilterType == ToolboxItemFilterType.Require && !Has(designer, i.FilterString)))
+        {
+            return false;
+        }
+
+        bool ask = designer.Any(d => d.FilterType == ToolboxItemFilterType.Custom);
+        foreach (ToolboxItemFilterAttribute i in item)
+        {
+            foreach (ToolboxItemFilterAttribute d in designer.Where(d => string.Equals(d.FilterString, i.FilterString, StringComparison.Ordinal)))
+            {
+                if (i.FilterType == ToolboxItemFilterType.Prevent || d.FilterType == ToolboxItemFilterType.Prevent)
+                {
+                    return false;
+                }
+
+                ask |= i.FilterType == ToolboxItemFilterType.Custom;
+            }
+        }
+
+        return !ask || custom();
     }
 
     /// <summary>
@@ -66,7 +129,7 @@ public sealed partial class DocumentHost
     ///  in their assembly's, as Visual Studio's "&lt;Assembly&gt; Components". winforms-nt's categories come first, in
     ///  alphabetical order; each lists its items by name. Without a build: winforms-nt's System.Windows.Forms only. UI thread.
     /// </summary>
-    internal static IReadOnlyList<ToolboxCategory> ToolboxCategories(ProjectLoadContext? context)
+    internal static IReadOnlyList<ToolboxCategory> ToolboxCategories(ProjectLoadContext? context, Func<Type, bool>? takes = null)
     {
         List<(string Name, List<(Type Type, ProtocolToolboxItem Item)> Items)> categories = [];
         void Add(Type type, Func<string> category)
@@ -75,6 +138,12 @@ public sealed partial class DocumentHost
             ProtocolToolboxItem item;
             try
             {
+                if (takes is not null && !takes(type))
+                {
+                    // The design does not take it ([ToolboxItemFilter]): not offered for it.
+                    return;
+                }
+
                 name = category();
                 item = Item(type, context);
             }
@@ -96,7 +165,7 @@ public sealed partial class DocumentHost
 
         foreach (Type type in WinFormsNTAssemblies(context).SelectMany(OfferedTypes))
         {
-            Add(type, () => OwnCategory(type) ?? KindCategory(type));
+            Add(type, () => WinFormsNTCategory(type));
         }
 
         categories.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
@@ -147,14 +216,13 @@ public sealed partial class DocumentHost
     ///  The types of an assembly the toolbox offers: its <see cref="IsToolboxType">toolbox types</see> but those hidden by
     ///  what they say of themselves: [Browsable(false)] or [Obsolete] (winforms-nt's MainMenu, DataGrid...), and the roots
     ///  of documents (forms, and a user control, which declares its root designer), unless the type itself asks for a
-    ///  toolbox item (a print preview dialog). An assembly that describes its toolbox types ([Description]) offers only
-    ///  those it describes: the others are building blocks (winforms-nt's Control, ContainerControl, a grid's editing
-    ///  controls).
+    ///  toolbox item (a print preview dialog). Whether a type is an item is its [ToolboxItem]'s to say, read inherited as
+    ///  Visual Studio reads it (<see cref="IsToolboxType"/>): winforms-nt marks its base and helper types
+    ///  [ToolboxItem(false)].
     /// </summary>
     private static IEnumerable<Type> OfferedTypes(Assembly assembly)
     {
-        Type[] types = [.. ExportedTypes(assembly).Where(Offered)];
-        return types.Any(Describes) ? types.Where(Describes) : types;
+        return ExportedTypes(assembly).Where(Offered);
 
         // A type whose attributes or base types cannot be loaded is not offered.
         static bool Offered(Type type)
@@ -175,19 +243,10 @@ public sealed partial class DocumentHost
         static bool IsDocumentRoot(Type type)
             => typeof(Form).IsAssignableFrom(type)
                 || type.GetCustomAttributes<DesignerAttribute>(inherit: false).Any(d => d.DesignerBaseTypeName.StartsWith(typeof(System.ComponentModel.Design.IRootDesigner).FullName!, StringComparison.Ordinal));
-
-        static bool Describes(Type type)
-        {
-            try
-            {
-                return type.GetCustomAttributes<System.ComponentModel.DescriptionAttribute>(inherit: false).Any(d => !string.IsNullOrEmpty(d.Description));
-            }
-            catch (Exception ex) when (IsLoadFailure(ex))
-            {
-                return false;
-            }
-        }
     }
+
+    /// <summary>The category of a winforms-nt type: its own [Category] ("Modern"), else that of its kind.</summary>
+    internal static string WinFormsNTCategory(Type type) => OwnCategory(type) ?? KindCategory(type);
 
     /// <summary>The category a type names itself ([Category] on the type), or null.</summary>
     private static string? OwnCategory(Type type)
@@ -291,6 +350,15 @@ public sealed partial class DocumentHost
     private static bool IsLoadFailure(Exception ex)
         => ex is FileNotFoundException or FileLoadException or BadImageFormatException or TypeLoadException or NotSupportedException or MissingMemberException or CustomAttributeFormatException;
 
+    /// <summary>Refuses a toolbox item the design does not take ([ToolboxItemFilter], <see cref="Takes"/>).</summary>
+    private async ValueTask RefuseNotTakenAsync(DesignerFile file, Type type)
+    {
+        if (!await _ui.InvokeAsync(() => Takes(file.Design!, type)).ConfigureAwait(false))
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, $"This design does not take {type.Name} from the toolbox: its [ToolboxItemFilter] and the designer's do not match.");
+        }
+    }
+
     /// <summary>A type the toolbox offers: a public, concrete component that can be created and is not hidden from the toolbox.</summary>
     private static bool IsToolboxType(Type type)
         => type is { IsPublic: true, IsAbstract: false, IsGenericTypeDefinition: false }
@@ -316,6 +384,7 @@ public sealed partial class DocumentHost
         Type type = new TypeResolver(context?.DesignAssemblies() ?? []).Resolve(p.ToolboxItemId) is { } t && IsToolboxType(t)
             ? t
             : throw new RpcException(RpcErrorCodes.NotFound, $"No toolbox item {p.ToolboxItemId}.");
+        await RefuseNotTakenAsync(file, type).ConfigureAwait(false);
 
         LayoutPlace? place = null;
         // The controls a container drawn around them takes in: their names and their locations in it.

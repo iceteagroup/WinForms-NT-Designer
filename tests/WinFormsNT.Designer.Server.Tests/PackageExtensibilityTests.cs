@@ -74,9 +74,10 @@ public sealed class PackageExtensibilityTests : FormServerTests, IDisposable
             ComponentDesigners.DesignAssemblyFound -= OnFound;
         }
 
-        // Of design/1, design/2, design/9, design/net10.0 and design: the highest level not above the designer's.
+        // Of design/1, design/2, design/9, design/net10.0 and design: the highest level not above the designer's (3:
+        // the package has no design/3, so design/2).
         // Every find says so (the project may be loaded more than once while the test runs: one find per load).
-        Assert.Equal(2, DesignerApi.Level);
+        Assert.Equal(3, DesignerApi.Level);
         Assert.NotEmpty(found);
         Assert.All(found, location =>
         {

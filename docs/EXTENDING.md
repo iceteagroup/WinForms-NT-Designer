@@ -330,6 +330,17 @@ Tab, Shift+Tab, Up and Down. `Host` and `Selection` are `GetService(typeof(IDesi
 `GetService(typeof(ISelectionService))`.) The form that shows them is
 `samples/ThirdPartyControl/App/MarkersForm.cs`; `DeckForm` and `GaugesForm` show the deck and the dial.
 
+## Since API level 3
+
+`DesignerApi.Level` is 3 in a designer that has this section. A design assembly that uses it targets level 3
+(`WinFormsNTDesignerApiLevel`, `design/3/`).
+
+- **`IToolboxUser`**: a root designer (a `DocumentDesigner`'s subclass named by the root's `[Designer(...,
+  typeof(IRootDesigner))]`) that implements it decides in code which toolbox items its design takes, as Visual
+  Studio's `System.Drawing.Design.IToolboxUser`. `GetToolSupported(Type toolType)` is asked for an item when a
+  `[ToolboxItemFilter]` of type `Custom` says so (see "Toolbox"); false leaves the item
+  out of the toolbox, and adding it is refused.
+
 ## Property editors
 
 A property names its editor with a string, so the runtime assembly does not reference the designer:
@@ -458,6 +469,23 @@ three times is not used again until the project is rebuilt.
 
 ## Toolbox
 
-The toolbox lists the project's own controls and components and those of its references (project references and
-packages), one category per assembly ("Vendor.Gauges Components"): public, creatable components that are not hidden
-from the toolbox (`[ToolboxItem(false)]`, `[DesignTimeVisible(false)]`) and not forms.
+Nothing in the toolbox is listed by name: it reflects over winforms-nt's assemblies (those of the package the project
+restores), then the project's own, its packages' (also those its code does not use yet) and its project references'.
+
+- **What is offered**: public, creatable components (a parameterless constructor or one taking an `IContainer`) that do
+  not hide themselves, the way Visual Studio reads it, inherited: `[ToolboxItem(false)]` (a `ToolboxItemAttribute`
+  without a type) hides a type and the types derived from it until one says `[ToolboxItem(true)]`; so do
+  `[DesignTimeVisible(false)]`, `[Browsable(false)]` and `[Obsolete]`. Forms, and a type declaring a root designer itself
+  (`UserControl`), are documents rather than items, unless the type declares `[ToolboxItem]` itself.
+- **Categories**: a type's `[Category]` ("Modern" for winforms-nt's Modern controls). Else winforms-nt's types go by
+  kind (Common Controls, Containers, Menus & Toolbars, Data, Components, Printing, Dialogs) and the others in their
+  assembly's own ("Vendor.Gauges Components").
+- **Filters**: `[ToolboxItemFilter]` as Visual Studio applies it. The designer's filters are those of the root component
+  and of its root designer; the item's those of its type (both inherited, as `TypeDescriptor` reads them). An item is
+  offered unless a `Require` filter of either side has no filter of the same string on the other, or a filter string
+  both share is of type `Prevent` on either side. When the designer has a `Custom` filter, or the item a `Custom` filter
+  whose string the designer shares, a root
+  designer that implements `IToolboxUser` decides (since API level 3). `Allow` filters change nothing. An item a design
+  does not take is not listed for it, and adding it is refused.
+- **Icons**: a vendor's `[ToolboxBitmap]` or embedded `Type.png`/`Type.bmp` image; winforms-nt's controls, the Modern
+  ones included, are drawn by the page.

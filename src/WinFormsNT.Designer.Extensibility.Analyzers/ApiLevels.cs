@@ -20,7 +20,7 @@ internal static class ApiLevels
     public const string Assembly = "WinFormsNT.Designer.Extensibility";
 
     /// <summary>The highest level this analyzer knows.</summary>
-    public const int Highest = 2;
+    public const int Highest = 3;
 
     /// <summary>The types a level added, by name.</summary>
     public static readonly IReadOnlyDictionary<string, int> Types = new Dictionary<string, int>(StringComparer.Ordinal)
@@ -42,6 +42,7 @@ internal static class ApiLevels
         ["TextActivation"] = 2,
         ["TextEntryKey"] = 2,
         ["SnapLinePriority"] = 2,
+        ["IToolboxUser"] = 3,
     };
 
     /// <summary>

@@ -273,7 +273,7 @@ public sealed class DesignFolderTests : IDisposable
         DesignerServer.LogDesignAssembly(logger, Find(lib));
         (level, message) = Assert.Single(logger.Messages);
         Assert.Equal(LogLevel.Warning, level);
-        Assert.Contains("passed over: design/9, above this designer's API level 2", message, StringComparison.Ordinal);
+        Assert.Contains($"passed over: design/9, above this designer's API level {WinFormsNT.Design.DesignerApi.Level}", message, StringComparison.Ordinal);
     }
 
     private sealed class ListLogger : ILogger

@@ -279,6 +279,7 @@ public sealed partial class DocumentHost
         Type type = p.ToolboxItemId is { } item && new TypeResolver(context?.DesignAssemblies() ?? []).Resolve(item) is { } t && IsToolboxType(t)
             ? t
             : throw new RpcException(RpcErrorCodes.NotFound, $"No toolbox item {p.ToolboxItemId}.");
+        await RefuseNotTakenAsync(file, type).ConfigureAwait(false);
         return await _ui.InvokeAsync(() =>
         {
             LoadedDesign design = file.Design!;

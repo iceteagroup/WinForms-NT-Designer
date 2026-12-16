@@ -317,3 +317,5 @@ virtual WinFormsNT.Design.DesignerActionList.AutoShow.get -> bool
 virtual WinFormsNT.Design.ParentControlDesigner.CanParent(System.Windows.Forms.Control! control) -> bool
 virtual WinFormsNT.Design.ParentControlDesigner.DesignPadding.get -> System.Windows.Forms.Padding
 virtual WinFormsNT.Design.PropertyEditor.GetStyle(WinFormsNT.Design.PropertyEditorContext! context) -> WinFormsNT.Design.PropertyEditorStyle
+WinFormsNT.Design.IToolboxUser
+WinFormsNT.Design.IToolboxUser.GetToolSupported(System.Type! toolType) -> bool
