@@ -35,6 +35,8 @@ public static class BuiltInDesigners
         (typeof(Panel), typeof(PanelDesigner)),
         (typeof(TabControl), typeof(TabControlDesigner)),
         (typeof(SplitContainer), typeof(SplitContainerDesigner)),
+        (typeof(DataRepeater), typeof(DataRepeaterDesigner)),
+        (typeof(DataRepeaterItem), typeof(DataRepeaterItemDesigner)),
         (typeof(UserControl), typeof(PanelDesigner)),
     ];
 
