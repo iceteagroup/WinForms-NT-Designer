@@ -87,7 +87,7 @@ public sealed class DesignAssemblyAnalyzer : DiagnosticAnalyzer
 
     // Not WindowsBase: .NET itself has an assembly of that name (it forwards a few types), referenced by every project.
     // Not System.Windows.Forms.Design: winforms-nt's design assembly has that name too; the stock one is told by its
-    // key, as System.Windows.Forms is.
+    // key and version, as System.Windows.Forms is.
     private static readonly ImmutableHashSet<string> s_stockAssemblies = ImmutableHashSet.Create(
         StringComparer.OrdinalIgnoreCase,
         "System.Design", "System.Drawing.Design", "System.Windows.Forms.Design.Editors", "System.Windows.Forms.Primitives",
@@ -95,8 +95,9 @@ public sealed class DesignAssemblyAnalyzer : DiagnosticAnalyzer
         "WindowsFormsIntegration", "Accessibility", "Microsoft.WinForms.Utilities.Shared");
 
     /// <summary>
-    ///  The public key token of the stock System.Windows.Forms and System.Windows.Forms.Design (winforms-nt's assemblies
-    ///  have the same names and no key).
+    ///  The public key token of the stock System.Windows.Forms and System.Windows.Forms.Design. winforms-nt's assemblies
+    ///  have the same names, and since winforms-nt 1.0.0-preview.8 the same key: they are version 1.0.0.0, the stock
+    ///  ones 4.0 and later.
     /// </summary>
     private static readonly ImmutableArray<byte> s_stockToken = [0xb7, 0x7a, 0x5c, 0x56, 0x19, 0x34, 0xe0, 0x89];
 
@@ -204,9 +205,9 @@ public sealed class DesignAssemblyAnalyzer : DiagnosticAnalyzer
         => s_stockAssemblies.Contains(identity.Name)
             || identity.Name.StartsWith("Microsoft.DotNet.DesignTools.", StringComparison.OrdinalIgnoreCase)
             || identity.Name.StartsWith("UIAutomation", StringComparison.OrdinalIgnoreCase)
-            // winforms-nt's assemblies have the same names; the stock ones are signed.
+            // winforms-nt's assemblies have the same names and key; the stock ones are version 4.0 and later.
             || ((string.Equals(identity.Name, "System.Windows.Forms", StringComparison.OrdinalIgnoreCase) || string.Equals(identity.Name, "System.Windows.Forms.Design", StringComparison.OrdinalIgnoreCase))
-                && identity.PublicKeyToken.SequenceEqual(s_stockToken));
+                && identity.PublicKeyToken.SequenceEqual(s_stockToken) && identity.Version.Major >= 4);
 
     /// <summary>The platform's and the designer's own assemblies name no vendor's design assembly: they are not walked.</summary>
     private static bool MayNameThisAssembly(IAssemblySymbol assembly)

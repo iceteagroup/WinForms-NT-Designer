@@ -76,15 +76,18 @@ public sealed class RuleTests
     [Fact]
     public void WFDA001_SystemWindowsForms_IsStockWhenSigned()
     {
-        // winforms-nt's assembly has the stock name and no key; the stock one is signed.
+        // winforms-nt's assembly has the stock name and key (unsigned before 1.0.0-preview.8) and version 1.0.0.0; the
+        // stock one is 4.0 and later.
         ImmutableArray<byte> token = [0xb7, 0x7a, 0x5c, 0x56, 0x19, 0x34, 0xe0, 0x89];
         Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms", new Version(10, 0, 0, 0), publicKeyOrToken: token)));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms", new Version(1, 0, 0, 0))));
+        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms", new Version(1, 0, 0, 0), publicKeyOrToken: token)));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(AssemblyIdentity.FromAssemblyDefinition(typeof(System.Windows.Forms.Control).Assembly)));
         Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("Microsoft.DotNet.DesignTools.Client")));
         // winforms-nt's design assembly has the stock name and no key; the stock one is signed.
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("system.windows.forms.design")));
         Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms.Design", new Version(10, 0, 0, 0), publicKeyOrToken: token)));
+        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms.Design", new Version(1, 0, 0, 0), publicKeyOrToken: token)));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Drawing.Managed")));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("WinFormsNT.Designer.Extensibility")));
 
