@@ -21,7 +21,10 @@
     "onView:winformsNT.properties",
     "onView:winformsNT.outline",
     "workspaceContains:**/*.Designer.cs",
-    "workspaceContains:**/*.Designer.vb"
+    "workspaceContains:**/*.Designer.vb",
+    "onDebugResolve:winforms-nt",
+    "onDebugDynamicConfigurations:winforms-nt",
+    "onDebugInitialConfigurations"
   ],
   "contributes": {
     "customEditors": [
@@ -202,6 +205,16 @@
       {
         "command": "winformsNT.templates.install",
         "title": "Install Templates",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.debug.start",
+        "title": "Start Debugging the Application",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.debug.run",
+        "title": "Run the Application Without Debugging",
         "category": "WinForms NT"
       }
     ],
@@ -450,7 +463,140 @@
         "*.cs": "${capture}.Designer.cs, ${capture}.resx",
         "*.vb": "${capture}.Designer.vb, ${capture}.resx"
       }
-    }
+    },
+    "debuggers": [
+      {
+        "type": "winforms-nt",
+        "label": "WinForms NT",
+        "languages": [
+          "csharp",
+          "vb"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "target": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "linux",
+                  "wsl",
+                  "browser",
+                  "headless",
+                  "macos"
+                ],
+                "enumDescriptions": [
+                  "The Windows desktop.",
+                  "The Linux desktop (X11 or Wayland).",
+                  "The Linux desktop through WSL 2 and WSLg, from Windows.",
+                  "The remote backend: the application in a browser page.",
+                  "No display: automated tests and AI agents (MCP on).",
+                  "The macOS desktop."
+                ],
+                "description": "Where the application runs.",
+                "default": "windows"
+              },
+              "project": {
+                "type": "string",
+                "description": "The .csproj or .vbproj to run. None: the active designer's or editor's project, else the workspace's application."
+              },
+              "mcp": {
+                "type": "boolean",
+                "description": "Whether the application's MCP server is on (on by default for headless)."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "More environment variables for the application."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The application's arguments."
+              }
+            }
+          }
+        },
+        "configurationSnippets": [
+          {
+            "label": "WinForms NT: Windows",
+            "description": "Run the WinForms NT application: Windows.",
+            "body": {
+              "type": "winforms-nt",
+              "request": "launch",
+              "name": "WinForms NT: Windows",
+              "target": "windows"
+            }
+          },
+          {
+            "label": "WinForms NT: Linux",
+            "description": "Run the WinForms NT application: Linux.",
+            "body": {
+              "type": "winforms-nt",
+              "request": "launch",
+              "name": "WinForms NT: Linux",
+              "target": "linux"
+            }
+          },
+          {
+            "label": "WinForms NT: Linux (WSL)",
+            "description": "Run the WinForms NT application: Linux (WSL).",
+            "body": {
+              "type": "winforms-nt",
+              "request": "launch",
+              "name": "WinForms NT: Linux (WSL)",
+              "target": "wsl"
+            }
+          },
+          {
+            "label": "WinForms NT: Browser",
+            "description": "Run the WinForms NT application: Browser.",
+            "body": {
+              "type": "winforms-nt",
+              "request": "launch",
+              "name": "WinForms NT: Browser",
+              "target": "browser"
+            }
+          },
+          {
+            "label": "WinForms NT: Headless",
+            "description": "Run the WinForms NT application: Headless.",
+            "body": {
+              "type": "winforms-nt",
+              "request": "launch",
+              "name": "WinForms NT: Headless",
+              "target": "headless"
+            }
+          },
+          {
+            "label": "WinForms NT: macOS",
+            "description": "Run the WinForms NT application: macOS.",
+            "body": {
+              "type": "winforms-nt",
+              "request": "launch",
+              "name": "WinForms NT: macOS",
+              "target": "macos"
+            }
+          }
+        ]
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "winformsNT.debug.start",
+        "key": "f5",
+        "when": "activeCustomEditorId == 'winformsNT.designer' && !inDebugMode"
+      },
+      {
+        "command": "winformsNT.debug.run",
+        "key": "ctrl+f5",
+        "when": "activeCustomEditorId == 'winformsNT.designer' && !inDebugMode"
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p .",

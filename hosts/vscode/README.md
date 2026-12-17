@@ -68,9 +68,42 @@ output channel says what was installed). Then:
 The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.py --out hosts/vscode/templates` gets it
 (the newest on nuget.org) before `npm run package`; CI does that.
 
+## Running and debugging
+
+The extension designs, creates projects and gives Copilot its MCP tools. Building, running and debugging come from
+Microsoft's .NET tooling, which an extension cannot bundle:
+
+- **The .NET SDK, 10 or later** ([download](https://dotnet.microsoft.com/download)). At start the extension checks
+  `dotnet --list-sdks` and says when it is missing or older, with **Download .NET**.
+- **A C# extension**, for IntelliSense, code navigation and the debugger. At start the extension says when none is
+  installed, with **Install C#**: Microsoft's C# extension (`ms-dotnettools.csharp`) in VS Code, the open-source one
+  with netcoredbg (`muhammad-sammy.csharp`) in editors that use Open VSX (VSCodium, Cursor), where Microsoft's debugger
+  is not licensed. It is not a hard dependency, so the extension still installs there. C# Dev Kit is optional.
+
+**Run and Debug** lists the WinForms NT targets (no launch.json needed; **Add Configuration...** writes them into one):
+
+| Target | What runs |
+|---|---|
+| WinForms NT: Windows | The Windows desktop (on Windows) |
+| WinForms NT: Linux (WSL) | The Linux desktop through WSL 2 and WSLg (on Windows) |
+| WinForms NT: Linux | The Linux desktop, X11 or Wayland (on Linux) |
+| WinForms NT: macOS | The macOS desktop (on macOS) |
+| WinForms NT: Browser | The remote backend; the page opens in the browser once the application listens |
+| WinForms NT: Headless | No display, MCP on: automated tests and AI agents |
+
+A target builds the project (the active designer's or editor's, else the workspace's application; `"project"` in
+launch.json chooses one) with `dotnet build`, then starts it under the C# extension's debugger with the variable that
+picks the backend. `"mcp"`, `"env"` and `"args"` add to it. **F5** in a designer starts the selected launch.json
+configuration, or the system's own desktop when there is none; **Ctrl+F5** runs without debugging.
+
+Linux (WSL) runs the assembly built on Windows inside WSL, under the .NET debugger installed there. It checks WSL first and
+offers to install what is missing in a terminal: WSL itself (`wsl --install`), the .NET runtime in WSL (dotnet-install)
+and the debugger in WSL (`~/vsdbg`). Without WSLg it offers `wsl --update`.
+
 ## Requirements
 
-- The .NET SDK (`dotnet`, found on the PATH, through `DOTNET_ROOT` or in its default installation folder).
+- The .NET SDK, 10 or later (`dotnet`, found on the PATH, through `DOTNET_ROOT` or in its default installation folder),
+  and a C# extension for IntelliSense and debugging: see [Running and debugging](#running-and-debugging).
 - **Linux only: `python3`** (any 3.x, standard library only; most distributions have it). It keeps an editor's dialog
   (a collection editor, a color picker) above VS Code's window under X11 or XWayland
   (`resources/native-dialog-x11.py`). Without it the dialog still works but opens as a separate window, and the extension
