@@ -262,3 +262,36 @@ export class DocumentFollower implements vscode.Disposable {
     this.subscriptions.forEach((s) => s.dispose());
   }
 }
+
+/**
+ * Revert Form (I-17): the form's files that have unsaved changes (its code, .Designer.cs and .resx) take the text on
+ * disk again, and are saved clean; the designer hears each as a change typed in it. VS Code's own File: Revert File
+ * goes by the designer tab's document, the code file, alone. A file that is no longer on disk is left as it is.
+ * Returns the files reverted.
+ */
+export async function revertForm(file: string): Promise<string[]> {
+  const files = new Set(formFiles(file).map((f) => fileKey(vscode.Uri.file(f).fsPath)));
+  // Every file takes its disk text first, then they are saved: a save of one saves the form's other unsaved files
+  // (DocumentFollower), which must have their disk text by then.
+  const reverted: vscode.TextDocument[] = [];
+  for (const document of vscode.workspace.textDocuments.filter((d) => d.isDirty && d.uri.scheme === "file" && files.has(fileKey(d.uri.fsPath)))) {
+    try {
+      const text = new TextDecoder("utf-8").decode(await vscode.workspace.fs.readFile(document.uri)).replace(/^\uFEFF/, "");
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(document.uri, new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length)), text);
+      if (await vscode.workspace.applyEdit(edit)) {
+        reverted.push(document);
+      }
+    } catch {
+      // Gone from disk: its unsaved text is the only copy, and stays.
+    }
+  }
+
+  for (const document of reverted) {
+    if (document.isDirty) {
+      await document.save();
+    }
+  }
+
+  return reverted.map((d) => d.uri.fsPath);
+}

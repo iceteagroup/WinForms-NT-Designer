@@ -53,6 +53,11 @@
         }
       },
       {
+        "command": "winformsNT.revertForm",
+        "title": "Revert Form",
+        "category": "WinForms NT"
+      },
+      {
         "command": "winformsNT.undo",
         "title": "Designer: Undo",
         "category": "WinForms NT"
@@ -221,6 +226,10 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "winformsNT.revertForm",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
           "command": "winformsNT.cancelBuild",
           "when": "winformsNT.buildCancellable"
         },
@@ -315,6 +324,13 @@
         {
           "command": "winformsNT.format.sendToBack",
           "when": "activeCustomEditorId == winformsNT.designer"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "winformsNT.revertForm",
+          "when": "activeCustomEditorId == winformsNT.designer",
+          "group": "1_close"
         }
       ],
       "editor/title": [

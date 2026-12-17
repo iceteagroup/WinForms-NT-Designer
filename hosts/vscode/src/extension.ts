@@ -2,7 +2,7 @@
 // server, shows the web client as a custom editor, and keeps VS Code the owner of the text.
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { applySourceChange } from "./bridge";
+import { applySourceChange, revertForm } from "./bridge";
 import { fromHost } from "./messages";
 import { designerFileOf, fileKey, isSourceFile } from "./paths";
 import { buildCapMilliseconds, isBuildTask, isDotNetDebugSession, Running, taskInfo, type HostState } from "./hoststate";
@@ -179,6 +179,14 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       }
 
       await vscode.commands.executeCommand("vscode.openWith", target, viewType);
+    }),
+    // Revert Form: the designer tab's form files go back to what is on disk (File: Revert File reverts the code file only).
+    vscode.commands.registerCommand("winformsNT.revertForm", async (uri?: vscode.Uri) => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      const target = uri ?? (input instanceof vscode.TabInputCustom && input.viewType === viewType ? input.uri : undefined);
+      if (target) {
+        await revertForm(target.fsPath);
+      }
     }),
     // Designer commands for keybindings and the command palette: run in the active designer view.
     ...([["winformsNT.undo", "edit.undo"], ["winformsNT.redo", "edit.redo"], ["winformsNT.delete", "edit.delete"], ["winformsNT.selectAll", "edit.selectAll"]] as const).map(([command, commandId]) =>
