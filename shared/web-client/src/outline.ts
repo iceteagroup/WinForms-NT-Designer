@@ -4,6 +4,7 @@
 // says are invalid (acceptsChildren, a control into itself); the server checks again.
 
 import type { OutlineNode } from "../../protocol-ts/src/protocol.generated";
+import { readOutline } from "./outlineread";
 import type { RpcClient } from "./rpc";
 import { inheritedGlyphMarkup } from "./glyphs";
 import { t } from "./i18n";
@@ -316,7 +317,7 @@ export class OutlinePanel {
       this.selection = selection;
     }
 
-    const outline = await this.client.request("outline/get", { documentId: this.documentId });
+    const outline = await readOutline(this.client, this.documentId);
     this.root = outline.root;
     // The tray also lists the strips (they show in Visual Studio's tray); the outline has them in the tree.
     const inTree = new Set<string>();

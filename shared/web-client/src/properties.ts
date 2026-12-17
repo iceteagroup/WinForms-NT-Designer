@@ -7,6 +7,7 @@ import { enhanceSelect } from "./selectpopup";
 import { isLanguageRow, languageName } from "./language";
 import { toolIconMarkup } from "./icons";
 import type { EventItem, EventSetResult, OutlineNode, OutlineResult, PropertyItem } from "../../protocol-ts/src/protocol.generated";
+import { readOutline } from "./outlineread";
 import type { RpcClient } from "./rpc";
 import type { EditorPopup } from "./propertyeditor";
 
@@ -290,7 +291,7 @@ export class PropertyPanel {
   private async fillPicker(): Promise<void> {
     let outline: OutlineResult;
     try {
-      outline = await this.client.request("outline/get", { documentId: this.documentId });
+      outline = await readOutline(this.client, this.documentId);
     } catch {
       return;
     }

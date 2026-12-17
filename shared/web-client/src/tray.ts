@@ -1,6 +1,7 @@
 // The component tray (Phase 8.2): the design's non-visual components (Timer, ToolTip, ImageList...) under the
 // surface. A click selects one (Ctrl+click adds or removes it); the selection is the document's, so the property grid,
 // Delete and the clipboard work on it as on controls. The list comes from outline/get and follows outline/changed.
+import { readOutline } from "./outlineread";
 import type { RpcClient } from "./rpc";
 import { inheritedGlyphMarkup } from "./glyphs";
 import { t } from "./i18n";
@@ -48,7 +49,7 @@ export class TrayPanel {
   }
 
   async refresh(): Promise<void> {
-    this.items = (await this.client.request("outline/get", { documentId: this.documentId })).tray;
+    this.items = (await readOutline(this.client, this.documentId)).tray;
     this.render();
   }
 

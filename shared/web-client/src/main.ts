@@ -6,6 +6,7 @@ import { enhanceSelect } from "./selectpopup";
 import { languageOf, localizePage, setLanguage, t } from "./i18n";
 import { installTooltips } from "./tooltip";
 import { closeContextMenu, showContextMenu, type MenuEntry, type MenuItem } from "./contextmenu";
+import { readOutline } from "./outlineread";
 import { RpcRequestError, type RpcClient } from "./rpc";
 import { readPageParameters, preferredTheme, type ViewPanel } from "./page";
 import { startSession } from "./session";
@@ -571,7 +572,7 @@ async function openDocument(
     const tree = new SurfaceTree(element("overlay"), element("surface-tree"));
     surfaceTree = tree;
     const refreshTree = async () => {
-      const outline = await client.request("outline/get", { documentId }).catch(() => null);
+      const outline = await readOutline(client, documentId).catch(() => null);
       tree.setOutline(outline?.root ?? null, outline?.tray ?? []);
       paintChrome(dpr); // the selection's type, on the toolbar
     };
