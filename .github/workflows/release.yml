@@ -1,35 +1,27 @@
 # Copyright (c) Ice Tea Group LLC.
 # Licensed under the MIT license.
 #
-# Release: attaches the IDE extensions a CI run built (ci.yml) to a GitHub Release v<version>, under fixed names, so
+# Release: builds the IDE extensions and attaches them to a GitHub Release v<version>, under fixed names, so
 # https://github.com/<this repository>/releases/latest/download/<name> always serves the newest:
 #   winforms-nt-designer-visualstudio.vsix   Visual Studio
 #   winforms-nt-designer-vscode.vsix         VS Code
 #   winforms-nt-designer-rider.zip           Rider
-# Manual runs (Actions > Release > Run workflow): run CI first, then this with its run id (empty: the newest
-# successful CI run on main). Pushing a tag v<version> does both: CI runs on the tag, and when it succeeds this runs on
-# its workflow_run event with version = the tag without the v and that CI run's extensions (the existing tag is used).
+# Runs on a pushed tag v<version> (the release is that tag) or by hand with a version (the tag is made on the commit
+# the run builds). It builds and packs only: no tests run here. The tests are CI (ci.yml), which runs by hand.
 # The release is made the latest, also for a -preview version, so the links above find it.
 name: Release
 
 on:
-  # Only CI runs started by a v* tag push release (the job's if:); others, manual ones included, end here skipped.
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
         description: Version (the release and tag v<version>, e.g. 1.0.0-preview.1)
         required: true
-      ci-run:
-        description: CI run id whose extensions to release (empty for the newest successful CI run on main)
-        required: false
-        default: ''
 
 permissions:
   contents: write
-  actions: read
 
 concurrency:
   group: release
@@ -37,55 +29,88 @@ concurrency:
 
 jobs:
   release:
-    name: GitHub Release
-    if: >-
-      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) }}
+    name: Build the extensions and release them
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
     steps:
-      - name: The CI run
-        id: run
-        env:
-          # On workflow_run: the CI run that triggered this one (its headSha below is the tag's commit).
-          RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.ci-run }}
-        run: |
-          if [ -z "$RUN" ]; then
-            RUN="$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId')"
-          fi
-          if [ -z "$RUN" ]; then echo "::error::No successful CI run on main: run CI first."; exit 1; fi
-          echo "id=$RUN" >> "$GITHUB_OUTPUT"
-          echo "sha=$(gh run view "$RUN" -R "$GITHUB_REPOSITORY" --json headSha -q .headSha)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          run-id: ${{ steps.run.outputs.id }}
-          github-token: ${{ github.token }}
-          path: artifacts
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The template pack the extensions bundle (IceTeaGroup.WinForms-NT.Templates): the newest on nuget.org, else
+      # packed from WinForms-NT's templates folder.
+      - name: Check out WinForms-NT's templates
+        uses: actions/checkout@v4
+        with:
+          repository: iceteagroup/WinForms-NT
+          path: winforms-nt
+          sparse-checkout: templates
+
+      # The web client the server serves (copied into its wwwroot by the .NET build).
+      - name: Web client
+        working-directory: shared
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: VS Code extension
+        working-directory: hosts/vscode
+        run: |
+          npm ci --no-audit --no-fund
+          npm run compile
+          dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
+          # Each build gets its own version (1.0.<run>): VS Code keeps an installed extension of the same version.
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          python3 ../visualstudio/fetch-templates.py --pack-from ../../winforms-nt --out templates
+          npm run package
+
+      - name: Rider plugin
+        working-directory: hosts/rider
+        run: |
+          dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
+          python3 ../visualstudio/fetch-templates.py --pack-from ../../winforms-nt --out templates
+          ./gradlew buildPlugin --no-daemon
+
+      - name: Visual Studio extension
+        run: |
+          dotnet build hosts/visualstudio -c Release --nologo
+          dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server --nologo
+          python3 hosts/visualstudio/fetch-templates.py --pack-from winforms-nt
+          python3 hosts/visualstudio/pack-vsix.py --version "1.0.${{ github.run_number }}" --require-templates
 
       - name: The release's files
         run: |
           mkdir release
-          cp artifacts/winforms-nt-designer-vs/*.vsix release/winforms-nt-designer-visualstudio.vsix
-          cp artifacts/winforms-nt-designer-vsix/*.vsix release/winforms-nt-designer-vscode.vsix
-          cp artifacts/winforms-nt-designer-rider/*.zip release/winforms-nt-designer-rider.zip
+          cp hosts/visualstudio/winforms-nt-designer.vsix release/winforms-nt-designer-visualstudio.vsix
+          cp hosts/vscode/winforms-nt-designer.vsix release/winforms-nt-designer-vscode.vsix
+          cp hosts/rider/build/distributions/*.zip release/winforms-nt-designer-rider.zip
           ls -l release
 
       - name: Create the release
         env:
-          # On workflow_run: the tag (a tag push's head_branch), its v stripped below.
-          VERSION: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || inputs.version }}
-          RUN: ${{ steps.run.outputs.id }}
-          SHA: ${{ steps.run.outputs.sha }}
+          # A tag push: the tag, its v stripped below. A manual run: the version given.
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
         run: |
           VERSION="${VERSION#v}"
-          notes="Built by CI run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN from $SHA.
+          notes="Built by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID from $GITHUB_SHA.
 
           - \`winforms-nt-designer-visualstudio.vsix\`: Visual Studio (double-click, or VSIXInstaller)
           - \`winforms-nt-designer-vscode.vsix\`: VS Code (Extensions > ... > Install from VSIX)
           - \`winforms-nt-designer-rider.zip\`: Rider (Settings > Plugins > Install Plugin from Disk)"
-          gh release create "v$VERSION" release/* -R "$GITHUB_REPOSITORY" --target "$SHA" --latest \
+          gh release create "v$VERSION" release/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "WinForms NT Designer $VERSION" --notes "$notes"
-
