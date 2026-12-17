@@ -20,7 +20,7 @@ namespace WinFormsNT.Designer.Server.Mcp;
 public sealed partial class DesignerTools
 {
     private const string ApplyHelp =
-        "Applies a list of operations to a form as ONE undo step, in order, all or nothing: the main way to build or change a layout. "
+        "Applies a list of operations to a form as ONE undo step, in order, all or nothing: the main way to build or change a layout, and the way to change what a form's .Designer.cs (InitializeComponent) holds, instead of editing that file. "
         + "Each operation is an object with \"op\": "
         + "add {type, parent?, x?, y?, width?, height?, ref?, values?} (values are set on the new control, \"Name\" renames it), "
         + "set {element, values} (null resets a property), "

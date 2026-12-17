@@ -31,7 +31,7 @@ namespace WinFormsNT.Designer.VisualStudio
 
         [Category("Copilot")]
         [DisplayName("Register with Copilot")]
-        [Description("Adds the designer's MCP launcher (winforms-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the winforms-nt agent skill (how to build WinForms NT apps) in the user skills folders of Claude Code, Copilot and the other agents found. The launcher reaches the designer the user works in; the entry holds no port or token.")]
+        [Description("Adds the designer's MCP launcher (winforms-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the winforms-nt agent skill (how to build WinForms NT apps) in the user skills folders of Claude Code, Copilot and the other agents found, and, for Claude Code and Copilot, a rule that applies to .Designer.cs files: change forms with the designer's tools, not by editing the file. The launcher reaches the designer the user works in; the entry holds no port or token.")]
         [DefaultValue(true)]
         public bool RegisterWithCopilot { get; set; } = true;
 

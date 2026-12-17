@@ -142,6 +142,12 @@ public static class Program
             {
                 logger.LogInformation("MCP: {Line}", line);
             }
+
+            // The rule that a form's designer files change through the tools, for the agents with path-scoped user rules.
+            foreach (string line in McpLauncher.AgentRules.Apply(McpLauncher.AgentRules.Known(home, localAppData), remove: false))
+            {
+                logger.LogInformation("MCP: {Line}", line);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

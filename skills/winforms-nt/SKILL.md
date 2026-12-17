@@ -1,6 +1,6 @@
 ---
 name: winforms-nt
-description: Build, change, run and fix WinForms NT apps (Windows Forms on Windows, macOS, Linux, Android, iOS and the browser). Use for projects that reference IceTeaGroup.WinForms-NT, the winforms-nt dotnet new templates, forms open in the WinForms NT designer, themes, modern controls, fluent markup and the winforms_ designer tools.
+description: Build, change, run and fix WinForms NT apps (Windows Forms on Windows, macOS, Linux, Android, iOS and the browser). Use for projects that reference IceTeaGroup.WinForms-NT, the winforms-nt dotnet new templates, forms open in the WinForms NT designer, themes, modern controls, fluent markup and the winforms_ designer tools. Rule: never edit a form's .Designer.cs (InitializeComponent) or .resx by hand; change forms with the winforms_ designer MCP tools (winforms_apply, then winforms_save).
 ---
 
 <!-- Installed by the WinForms NT designer, which replaces this file when it changes. To keep your own edits, copy the folder under another name. -->
@@ -64,9 +64,13 @@ target `net10.0`, remove `UseWindowsForms` and add `<PackageReference Include="I
 
 ## The designer's files
 
-- `Form1.Designer.cs` (`InitializeComponent` and the control fields) and `Form1.resx` belong to the designer. Never
-  edit them by hand while the form is open: change the form with the `winforms_*` tools, and the designer writes
-  `InitializeComponent` itself, as Visual Studio does. A hand edit races the designer's.
+- `Form1.Designer.cs` (`InitializeComponent` and the control fields) and `Form1.resx` belong to the designer. Do not
+  edit them with your file editing tools, not even a one-line change: change the form with the `winforms_*` tools,
+  and the designer writes `InitializeComponent` itself, as Visual Studio does. A hand edit races the designer's, and
+  the designer overwrites it on its next save.
+- A form that is not open: open it with `winforms_open_document` (its `.cs` or `.Designer.cs`), then change it. When
+  the tools say no designer is running, ask the user to open the form in the WinForms NT designer; do not fall back
+  to editing the `.Designer.cs`.
 - Call `winforms_get_context` first when the user says "this", "here" or "the selected control". Controls are named
   by their `Name` (the form by its own name).
 - Build or change a layout with `winforms_apply`: many operations in one call and one undo step, with `$refs` to the

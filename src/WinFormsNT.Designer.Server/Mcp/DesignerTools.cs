@@ -30,11 +30,12 @@ public sealed partial class DesignerTools(McpDesigner designer)
     /// <summary>What the server tells the model about its tools (the MCP initialize result's instructions).</summary>
     public const string Instructions =
         "These tools are the WinForms designer: they see and change the forms the user has open in it. "
-        + "Change a form (add, remove, move, rename controls, set properties, wire events) with these tools, never by editing its .Designer.cs file: "
-        + "the designer writes InitializeComponent itself, as Visual Studio does, and the IDE shows its changes; an edit to that file by hand races the designer's. "
+        + "Rule: change a form (add, remove, move, resize, rename controls, set properties, wire events) with these tools, never with your file editing tools on its .Designer.cs or .resx, not even for a one-line change: "
+        + "the designer writes InitializeComponent itself, as Visual Studio does, and the IDE shows its changes; an edit to that file by hand races the designer's and is overwritten on its next save. "
+        + "Read the designer code with winforms_get_source and the layout with winforms_get_outline. "
         + "Leave out document to act on the form the user is working in now: it follows the user when they switch to another form mid-conversation, and every result names the form it acted on. "
         + "When the user says this, these, here or the selected control, call winforms_get_context first: it gives the active form and the selection. "
-        + "To work on a form that is not open, open it with winforms_open_document. "
+        + "To work on a form that is not open, open it with winforms_open_document (not a file edit). "
         + "If other NT designers (wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
         + "Build or change a layout with winforms_apply: a list of operations in one call and one undo step, with $refs to the controls it adds (set_tab_order sets the tab order). "
         + "winforms_set_preview draws the forms with another theme without changing the source. "
@@ -109,7 +110,7 @@ public sealed partial class DesignerTools(McpDesigner designer)
     }
 
     [McpServerTool(Name = "winforms_open_document", Title = "Open a form in the designer", Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Opens a form or user control in the designer and makes it the active document, so the other tools act on it: give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id.")]
+    [Description("Opens a form or user control in the designer and makes it the active document, so the other tools act on it (use it instead of editing a form's .Designer.cs): give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id.")]
     public async Task<string> OpenDocument(
         [Description("The form's .cs, .vb or .Designer.cs file.")] string path,
         CancellationToken cancellationToken = default)
