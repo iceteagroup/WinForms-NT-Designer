@@ -1,6 +1,7 @@
 // The WebView2 control of the designer's pages, without Visual Studio's types (the tests link this file
 // and build its window in a real one).
 using System.Runtime.InteropServices;
+using System.Windows.Input;
 using Microsoft.Web.WebView2.Wpf;
 
 namespace WinFormsNT.Designer.VisualStudio
@@ -14,6 +15,32 @@ namespace WinFormsNT.Designer.VisualStudio
     /// </summary>
     internal sealed class HostedWebView2 : WebView2
     {
+        /// <summary>
+        ///  Home, End, Page Up and Page Down (alone, with Shift or with Ctrl) stay the page's. WebView2 hands them to WPF
+        ///  as accelerator keys, and Visual Studio ran them as its own commands (End showed the Toolbox and put the focus
+        ///  in its search box) instead of a text box moving its caret. Raising no KeyDown leaves the key unhandled, so
+        ///  the browser takes it.
+        /// </summary>
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            if (!PageKey(e))
+            {
+                base.OnPreviewKeyDown(e);
+            }
+        }
+
+        /// <summary>See <see cref="OnPreviewKeyDown"/>.</summary>
+        protected override void OnPreviewKeyUp(KeyEventArgs e)
+        {
+            if (!PageKey(e))
+            {
+                base.OnPreviewKeyUp(e);
+            }
+        }
+
+        private static bool PageKey(KeyEventArgs e)
+            => e.Key is Key.Home or Key.End or Key.PageUp or Key.PageDown && (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
+
         protected override HandleRef BuildWindowCore(HandleRef hwndParent)
         {
             using (HostWindows.DpiScopeOf(hwndParent.Handle))
