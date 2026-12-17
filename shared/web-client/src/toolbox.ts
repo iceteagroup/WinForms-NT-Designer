@@ -272,6 +272,12 @@ export class ToolboxPanel {
    */
   hostDrag: HostDrag | null = null;
 
+  /**
+   * Where a toolbox in VS Code's tool window says where on the screen its browser drag was let go: VS Code passes no
+   * webview's drag to another, so the host passes the point to its designers (null elsewhere).
+   */
+  screenDrop: ((itemId: string, screenX: number, screenY: number) => void) | null = null;
+
   private held = false;
   private reason: string | null = null;
   /** The items not available where the selection is (ToolboxItem.disabled: their [ToolboxItemFilter]s): greyed. */
@@ -549,9 +555,10 @@ export class ToolboxPanel {
             e.dataTransfer.effectAllowed = "copy";
           }
         });
-        button.addEventListener("dragend", () => {
+        button.addEventListener("dragend", (e) => {
           nativeDragged = null;
           window.dispatchEvent(new CustomEvent(toolboxDragEnd));
+          this.screenDrop?.(item.id, e.screenX, e.screenY);
         });
         group.append(button);
       }

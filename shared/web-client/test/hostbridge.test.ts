@@ -75,6 +75,8 @@ function isToHost(data: unknown): data is ToHost {
       return typeof m["itemId"] === "string";
     case "toolDrag":
       return typeof m["itemId"] === "string" && (m["phase"] === "move" || m["phase"] === "drop" || m["phase"] === "cancel");
+    case "toolDrop":
+      return typeof m["itemId"] === "string" && typeof m["screenX"] === "number" && Number.isFinite(m["screenX"]) && typeof m["screenY"] === "number" && Number.isFinite(m["screenY"]);
     case "viewReady":
     case "saveRequested":
       return true;
@@ -122,7 +124,7 @@ describe("the bridge's fixtures", () => {
 
   it("have a valid message of every type, and of no other", () => {
     // A type added to the union does not compile here until it is listed, and fails until it has a fixture.
-    const fromHost: Record<FromHost["type"], true> = { reload: true, command: true, save: true, active: true, tool: true, addTool: true, toolDrag: true, theme: true, buildState: true, readOnly: true, settings: true, cancelBuild: true };
+    const fromHost: Record<FromHost["type"], true> = { reload: true, command: true, save: true, active: true, tool: true, addTool: true, toolDrag: true, toolDrop: true, theme: true, buildState: true, readOnly: true, settings: true, cancelBuild: true };
     const toHostTypes: Record<ToHost["type"], true> = {
       ready: true,
       sourceChanged: true,
@@ -133,6 +135,7 @@ describe("the bridge's fixtures", () => {
       toolWindow: true,
       addTool: true,
       toolDrag: true,
+      toolDrop: true,
       viewReady: true,
       diagnostics: true,
       selectionBounds: true,
@@ -344,6 +347,7 @@ describe("the bridge's fixtures", () => {
       undefined,
       () => calls.push(["cancelBuild"]),
       (drag) => calls.push(["toolDrag", drag]),
+      (itemId, screenX, screenY) => calls.push(["toolDrop", itemId, screenX, screenY]),
     );
     // Each valid message does something; an invalid one nothing, and it does not throw.
     for (const fixture of fixtures.fromHost) {

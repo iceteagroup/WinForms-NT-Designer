@@ -17,6 +17,7 @@ import { ignoreReadOnly, mountReadOnlyBanner, ReadOnlyState } from "./readonly";
 import { chooseLanguage, LanguageState, mountLanguageChip, toolboxReason } from "./language";
 import { FramePainter, snapToDevicePixels, viewportFor } from "./surface";
 import { DocumentEditor } from "./editor";
+import { ScreenPoints } from "./screenpoint";
 import { hostToolDrag, ToolboxPanel } from "./toolbox";
 import { SmartTagPanel } from "./smarttag";
 import { extentWithPopups, PopupSurfaces } from "./popups";
@@ -1331,6 +1332,12 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
     if (toHost !== null && document.body.dataset["host"] === "rider") {
       toolbox.hostDrag = (itemId, phase) => toHost(hostMessage.toolDrag(itemId, phase));
     }
+
+    // VS Code passes no drag from one webview to another either: the toolbox says where on the screen its drag was let
+    // go, and the host passes that to its designers.
+    if (toHost !== null && document.body.dataset["host"] === "vscode") {
+      toolbox.screenDrop = (itemId, screenX, screenY) => toHost(hostMessage.toolDrop(itemId, screenX, screenY));
+    }
     readOnly.onChange((reason) => (toolbox.readOnly = reason !== null));
     // So is a toolbox while the form is shown in a language other than the default (language.ts).
     new LanguageState(client, documentId, attached.language ?? null).onChange((shown) => (toolbox.disabledReason = toolboxReason(shown)));
@@ -1736,7 +1743,14 @@ async function main(): Promise<void> {
     // A command of the host goes to an open text entry first (textentry.ts).
     const entryFirst = (channel: HostChannel): HostChannel => commandsFirst(channel, (commandId) => opened?.editor?.hostCommand(commandId) ?? false, () => opened?.editor?.commitEntry());
     if (opened && host === "vscode" && window.parent !== window) {
-      hostLink = connectHost(session.client, opened.documentId, entryFirst(parentWindowChannel(window, window.parent)), opened.chooseTool, opened.addTool, () => opened.editor?.onDefaultAction?.(), followHostTheme, opened.hostStart, () => builds?.cancelOwn());
+      // A drag from VS Code's toolbox view, let go at a point of the screen: dropped here when that is on the surface.
+      const points = new ScreenPoints(window);
+      const toolDrop = (itemId: string, screenX: number, screenY: number) => void points.pagePoint(screenX, screenY).then((at) => {
+        if (at !== null) {
+          hostToolDrag(window, { itemId, phase: "drop", x: at.x, y: at.y });
+        }
+      });
+      hostLink = connectHost(session.client, opened.documentId, entryFirst(parentWindowChannel(window, window.parent)), opened.chooseTool, opened.addTool, () => opened.editor?.onDefaultAction?.(), followHostTheme, opened.hostStart, () => builds?.cancelOwn(), undefined, toolDrop);
     } else if (opened && host === "rider") {
       hostLink = connectHost(session.client, opened.documentId, entryFirst(jcefChannel(window)), opened.chooseTool, opened.addTool, () => opened.editor?.onDefaultAction?.(), followHostTheme, opened.hostStart, () => builds?.cancelOwn(), (drag) => hostToolDrag(window, drag));
     } else if (opened && host === "vs") {

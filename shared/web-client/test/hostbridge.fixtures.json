@@ -56,6 +56,8 @@
     { "name": "toolDrag: cancelled", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "cancel" } },
     { "name": "toolDrag with another phase", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "leave" } },
     { "name": "toolDrag without an item", "valid": false, "message": { "type": "toolDrag", "phase": "move" } },
+    { "name": "toolDrop", "valid": true, "message": { "type": "toolDrop", "itemId": "System.Windows.Forms.Button", "screenX": 750, "screenY": 415 } },
+    { "name": "toolDrop without a point", "valid": false, "message": { "type": "toolDrop", "itemId": "System.Windows.Forms.Button" } },
     { "name": "viewReady", "valid": true, "message": { "type": "viewReady" } },
     {
       "name": "diagnostics",
@@ -197,6 +199,8 @@
     { "name": "toolDrag: it left", "valid": true, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "leave" } },
     { "name": "toolDrag without a point", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "drop" } },
     { "name": "toolDrag with a text for a point", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "move", "x": "120", "y": 84 } },
+    { "name": "toolDrop", "valid": true, "message": { "type": "toolDrop", "itemId": "System.Windows.Forms.Button", "screenX": 750, "screenY": 415 } },
+    { "name": "toolDrop with a text for a point", "valid": false, "message": { "type": "toolDrop", "itemId": "System.Windows.Forms.Button", "screenX": "750", "screenY": 415 } },
     { "name": "toolDrag: a cancel", "valid": false, "message": { "type": "toolDrag", "itemId": "System.Windows.Forms.Button", "phase": "cancel" } },
     { "name": "toolDrag without an item", "valid": false, "message": { "type": "toolDrag", "phase": "leave" } },
     { "name": "theme: light", "valid": true, "message": { "type": "theme", "theme": "light" } },

@@ -38,6 +38,11 @@ export type ToHost =
    * to the designer under it (the host's <c>toolDrag</c>).
    */
   | { type: "toolDrag"; itemId: string; phase: "move" | "drop" | "cancel" }
+  /**
+   * A toolbox tool window's item, dragged with the browser's drag and drop, was let go at a point of the screen (VS
+   * Code, which passes no webview's drag to another): the host passes it to its designers (<c>toolDrop</c>).
+   */
+  | { type: "toolDrop"; itemId: string; screenX: number; screenY: number }
   /** A tool window's page listens for the host's messages (its theme) from now on. */
   | { type: "viewReady" }
   /**
@@ -121,6 +126,11 @@ export type FromHost =
   | { type: "toolDrag"; itemId: string; phase: "move" | "drop"; x: number; y: number }
   | { type: "toolDrag"; itemId: string; phase: "leave" }
   /**
+   * A drag from the toolbox tool window ended at a point of the screen (VS Code): when that is on this page's
+   * surface, the item is added there (the page finds the point with the pointer event it sees there).
+   */
+  | { type: "toolDrop"; itemId: string; screenX: number; screenY: number }
+  /**
    * The IDE's theme, when the page asks (ready, viewReady) and each time it changes: Auto follows it. With it
    * the IDE's look: <c>colors</c> by the host's own names (hosttheme.ts has the names the page reads) and the
    * <c>font</c> of its tool windows (the size in whole CSS pixels); the page's panels take them.
@@ -151,6 +161,7 @@ export function isFromHost(data: unknown): data is FromHost {
     || (m["type"] === "addTool" && typeof m["itemId"] === "string")
     || (m["type"] === "toolDrag" && typeof m["itemId"] === "string"
       && (m["phase"] === "leave" || ((m["phase"] === "move" || m["phase"] === "drop") && typeof m["x"] === "number" && Number.isFinite(m["x"]) && typeof m["y"] === "number" && Number.isFinite(m["y"]))))
+    || (m["type"] === "toolDrop" && typeof m["itemId"] === "string" && typeof m["screenX"] === "number" && Number.isFinite(m["screenX"]) && typeof m["screenY"] === "number" && Number.isFinite(m["screenY"]))
     || (m["type"] === "theme" && (m["theme"] === "light" || m["theme"] === "dark") && isHostTheme(m))
     || (m["type"] === "buildState" && typeof m["building"] === "boolean")
     || (m["type"] === "readOnly" && typeof m["readOnly"] === "boolean" && (m["reason"] === undefined || typeof m["reason"] === "string"))
@@ -372,6 +383,8 @@ export const hostMessage = {
   addTool: (itemId: string): ToHost => ({ type: "addTool", itemId }),
   /** A step of a toolbox tool window's drag, for the host to carry to the designer. */
   toolDrag: (itemId: string, phase: "move" | "drop" | "cancel"): ToHost => ({ type: "toolDrag", itemId, phase }),
+  /** Where on the screen a toolbox tool window's drag was let go (VS Code). */
+  toolDrop: (itemId: string, screenX: number, screenY: number): ToHost => ({ type: "toolDrop", itemId, screenX, screenY }),
   /** The designer's toolbar asks for a panel the host shows as a tool window. */
   toolWindow: (panel: "toolbox" | "properties" | "outline"): ToHost => ({ type: "toolWindow", panel }),
   /** An editor's native dialog. */
@@ -405,6 +418,7 @@ export function connectHost(
   start?: HostStart,
   onCancelBuild?: () => void,
   onToolDrag?: (drag: { itemId: string; phase: "move" | "drop" | "leave"; x?: number; y?: number }) => void,
+  onToolDrop?: (itemId: string, screenX: number, screenY: number) => void,
 ): HostLink {
   const send = (message: ToHost) => channel.send(message);
   const sendDiagnostics = (diagnostics: readonly Diagnostic[]) => send({ type: "diagnostics", documentId, diagnostics: diagnostics.map(hostDiagnostic) });
@@ -462,6 +476,9 @@ export function connectHost(
         break;
       case "addTool":
         onAddTool?.(message.itemId);
+        break;
+      case "toolDrop":
+        onToolDrop?.(message.itemId, message.screenX, message.screenY);
         break;
       case "toolDrag":
         onToolDrag?.(message.phase === "leave" ? { itemId: message.itemId, phase: "leave" } : { itemId: message.itemId, phase: message.phase, x: message.x, y: message.y });

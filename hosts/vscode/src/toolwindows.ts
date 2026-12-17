@@ -39,6 +39,11 @@ export class ToolWindowProvider implements vscode.WebviewViewProvider {
       if (message?.type === "addTool") {
         // A double click in the toolbox: the active designer adds the item.
         active?.post(fromHost.addTool(message.itemId));
+      } else if (message?.type === "toolDrop") {
+        // A drag from the toolbox let go somewhere on the screen: the designer under that point adds the item.
+        for (const view of views) {
+          view.post(fromHost.toolDrop(message.itemId, message.screenX, message.screenY));
+        }
       } else if (message?.type === "tool") {
         active?.post(fromHost.tool(message.itemId));
       } else if (message?.type === "openFile" && active) {

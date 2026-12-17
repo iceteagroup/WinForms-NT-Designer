@@ -122,12 +122,12 @@ b4dd231df2044b943ceed3ed02153e684c56d5d15bc7963a29bc4585ee6df139  ./web-client/s
 b10fc7eceabb9476d890e9c72df2577abc34fa3db6bff75707a7db1667fda3a9  ./web-client/src/dropslots.ts
 22f987ed63d801dd13904c28151abd5f8ffeaae7464a0587ba17ac6ff47a80ef  ./web-client/src/editor.ts
 7303d723f2d380318dddfc3938f93b7b11bdada480bd4e2f26e545aad0946b72  ./web-client/src/glyphs.ts
-f614521f0f95fcb84bd23a917c052b3ffa988fc10584d11f796667d9f282bfc0  ./web-client/src/hostbridge.ts
+b62a638bc05960fc5cebea5a0e97a7f4c511d618f5e593e120fa8cf00aae6a47  ./web-client/src/hostbridge.ts
 ab6bdece521227c22de03ddb283148953862ebc297850c412a2b6321777195a2  ./web-client/src/hosttheme.ts
 50f9e1d7787f70e81e48f725a281106887ed2ad6bc024d0c76ddc4d69524c545  ./web-client/src/i18n.ts
 d3bf1b99abb7d9612e132ebd98013e188d33f0243e4eada555b7c5581d0092c4  ./web-client/src/icons.ts
 b486428ada5cc4778ee7738f821f00c3fd77b4d88d7a353536245f852e7b0f7d  ./web-client/src/language.ts
-aa4b5c78f71955bdf7e3b51c936e57de6a9f6006234087f7c1676f1ddeec9aeb  ./web-client/src/main.ts
+f373f77fdc0b276442253c2bcd1c9bf5d2f7b33f802af9f253d4b5a808ae7f04  ./web-client/src/main.ts
 81bc7b5b0c25e7e25309f2ef9de2bbde983374899d794f344be0f9a1870f3779  ./web-client/src/notices.ts
 e0d425ea2d3e45f14e131e53a6548ba914657ac54a2bb6c84983c8ba751c4a42  ./web-client/src/outline.ts
 754cd62aa516b4a36a41dd807fe8027f38872a35e1027fa915f72fb7bd4a8e21  ./web-client/src/page.ts
@@ -138,6 +138,7 @@ bc9e8d963cf72993ef70d6c51fb216e5da963dcea783e1f2a5c8be84bdc861fc  ./web-client/s
 db0dd262bedcbf29876013e18ebaef07698a3517f5dbfe2a157fcea1bc217569  ./web-client/src/readonly.ts
 b2c49f9f957b0c592ec115fb25b7719c2983a4fef6743e94001217e319a3e3a0  ./web-client/src/reconnect.ts
 040d8e5bcfc8f5d2e6d7bbe9fad8e302a6aaec49be3193e5c7e9a161c139fa09  ./web-client/src/rpc.ts
+c634d6ab28b01d8378de27f131c856336158d25495d4617df52c56407caf2793  ./web-client/src/screenpoint.ts
 e27a05b036c8f56caf035057df0e586206e9cd6f6674e97aee67875ce8b605e2  ./web-client/src/selectpopup.ts
 6cd37c95fdc55efe07101430d8b00969f0d813add6527f4c7414dac9039bb3a3  ./web-client/src/session.ts
 32186742710ee193b6809573de76ebfccdd38c2de15e7e228200ed40cc32bd31  ./web-client/src/smarttag.ts
@@ -146,7 +147,7 @@ e27a05b036c8f56caf035057df0e586206e9cd6f6674e97aee67875ce8b605e2  ./web-client/s
 16a1f4f225e08c92cbe8c597b28e8c7e2c09014c0c4520ea0a8c9f4077da2a26  ./web-client/src/surface.ts
 5edc7add6835e012345c245b4648b36cd4097c5d8ef25d2048fb4f8bd84d3b68  ./web-client/src/surfacetree.ts
 ef071cf4447e61b2428b9879c30c9467cfe254ba60251d6f9f6db41c8f3ea882  ./web-client/src/textentry.ts
-57c7e3bc58766196864a58aaa3cc28e18bbba058fe701cbd7cd14acafff4460f  ./web-client/src/toolbox.ts
+be17f011ba0228d0ab4c1c886aa6f008d25c2b4681b1302a0269e97287facb65  ./web-client/src/toolbox.ts
 38d8963af641082901a60b3cc95d3c0366233a2e2a0c2327f337f250feef39b0  ./web-client/src/tooltip.ts
 bf0cca6e96a6224d60b260a2c754b6c52e9b3bff34ced6cf6fc7257c0a21e1c9  ./web-client/src/tray.ts
 8b105bdbda0c13bc81f04aaee0b7153888e36225e3edec6752a0781322892ebe  ./web-client/src/visibility.ts
@@ -159,8 +160,8 @@ d3d8c5a296c4600dc28a7efd3d92afc82c16717b06bddcef553e92982196b7b1  ./web-client/s
 f7ccfc91e5d954d83adea08e6bf74ed43d9cb6d2758296fc45725fbffd6e8739  ./web-client/test/dropslots.test.ts
 39e629a6fb48a36a43fd99a7db7d5a1db97438f8d9a5c7a488f64bd1102ccf1d  ./web-client/test/fake-transport.ts
 07e9bb782d7bfdd15c8261924d6f6217229d65de254f93ff69eb08e205f46f9b  ./web-client/test/glyphs.test.ts
-2e851cada1903f89b0ac1727c2bb2ecc2ef635d8762e6c43ca661000b0040baf  ./web-client/test/hostbridge.fixtures.json
-dbfa74208cf276b26746c4ac99361f227f0a7f43456cfaa6604f493f9085bd19  ./web-client/test/hostbridge.test.ts
+8e506697867ab0199deb4eb0b60a45dc7e22d350880fea8b598a3f721cd28383  ./web-client/test/hostbridge.fixtures.json
+e5eae2e437e3436b4308bfd65bde9ba85b804fd2aa9b8800a4617cd64cdc558f  ./web-client/test/hostbridge.test.ts
 774ea960b8cee863b93d997ab1181f697eb38d17e4d732807d88ef88cc165893  ./web-client/test/hosttheme.test.ts
 96e61fdad32861a62aa3e7e126a82e9d9d307dcfbd60069221725a765a0a3ca3  ./web-client/test/i18n.test.ts
 578d1c578e7cbecbc237ebf9335aaa2b3dffe9f72483f3c33fd51e3e70db8347  ./web-client/test/icons.test.ts
@@ -173,6 +174,7 @@ fa197d1b44b7b616871fcc12d0d1615cf5e8cd2ab955f2e67d2150743f0c869d  ./web-client/t
 a1930f979bc53c8494bcf6dab7023177bcc75ec1f28871f8db341cdafe4b8a73  ./web-client/test/readonly.test.ts
 3c5b30f5d51370f52c577beca9a5e26691f2033d5c516afe3ce4f7e0c079a28a  ./web-client/test/reconnect.test.ts
 550e061c6ddf577a589fe0bc3826530167e48feae06509b55521e946b29e95c5  ./web-client/test/rpc.test.ts
+e13462fc7e57216e06185a03d00771376b17127be5ed94a7e4567ba514684e9d  ./web-client/test/screenpoint.test.ts
 f7a260dd175efb040ae6ab5d12f9a750e5f832016159d3f06a4cd399fc1d0ed9  ./web-client/test/selectpopup.test.ts
 a323c64f9c478ca267b654ca2477e1252997f2adc8bb5d928b22986b88716217  ./web-client/test/session.test.ts
 19b8c6864b53575027e5796297efaa16b3828f1de97fa4aa106cfaa48ada89df  ./web-client/test/snap.test.ts

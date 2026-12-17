@@ -31,6 +31,8 @@ export type ToHostMessage =
   | { type: "toolWindow"; panel: "toolbox" | "properties" | "outline" }
   | { type: "tool"; itemId: string | null }
   | { type: "addTool"; itemId: string }
+  /** A toolbox tool window's HTML drag was let go at a point of the screen: the designers hear it (toolDrop). */
+  | { type: "toolDrop"; itemId: string; screenX: number; screenY: number }
   /**
    * The document's problems, all of them, after its load and on each change. A form that did not open has no
    * document: its message has the path the page was asked to open, and no ready comes before it.
@@ -107,6 +109,8 @@ function isValid(m: Record<string, unknown>): boolean {
       return typeof m["itemId"] === "string" || m["itemId"] === null;
     case "addTool":
       return typeof m["itemId"] === "string";
+    case "toolDrop":
+      return typeof m["itemId"] === "string" && typeof m["screenX"] === "number" && Number.isFinite(m["screenX"]) && typeof m["screenY"] === "number" && Number.isFinite(m["screenY"]);
     case "diagnostics":
       return (
         (m["documentId"] === undefined ? typeof m["path"] === "string" : isInt(m["documentId"]))
@@ -159,6 +163,11 @@ export const fromHost = {
   tool: (itemId: string | null) => ({ type: "tool" as const, itemId }),
   /** A toolbox item double-clicked in the tool window. */
   addTool: (itemId: string) => ({ type: "addTool" as const, itemId }),
+  /**
+   * Where on the screen a drag from the toolbox tool window was let go: VS Code passes no webview's drag to another,
+   * so each designer hears it, and the one under that point adds the item there.
+   */
+  toolDrop: (itemId: string, screenX: number, screenY: number) => ({ type: "toolDrop" as const, itemId, screenX, screenY }),
   /** A build of VS Code began or ended: the server holds its reload until the end. */
   buildState: (building: boolean) => ({ type: "buildState" as const, building }),
   /** The document is read-only for VS Code, with the reason the page shows, or editable again. */

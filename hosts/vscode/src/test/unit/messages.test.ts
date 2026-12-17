@@ -23,11 +23,11 @@ const fixtures = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "..",
 const typeOf = (fixture: Fixture): string => (fixture.message as { type: string }).type;
 
 /** The client's messages this host handles. */
-const handled = ["ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "viewReady", "restart", "nativeDialog", "saveRequested"];
+const handled = ["ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "toolDrop", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "viewReady", "restart", "nativeDialog", "saveRequested"];
 
 /**
  * The client's messages this host has no use for: ignored, as a type it does not know. toolDrag: only Rider's toolbox
- * sends it; VS Code's webviews take the toolbox's HTML drag.
+ * sends it; VS Code's toolbox says where its HTML drag was let go (toolDrop).
  */
 const ignored = ["commandStates", "dirtyChanged", "noticeCleared", "nativeDialogClosed", "toolDrag"];
 
@@ -60,7 +60,7 @@ describe("the bridge's fixtures", () => {
     const valid = fixtures.fromHost.filter((f) => f.valid);
     assert.ok(valid.length > 0);
     for (const fixture of valid) {
-      const m = fixture.message as { type: string; path: string; text: string; commandId: string; itemId: string | null; gridSize?: number; snapToGrid?: boolean; building: boolean; readOnly: boolean; reason?: string };
+      const m = fixture.message as { type: string; path: string; text: string; commandId: string; itemId: string | null; screenX: number; screenY: number; gridSize?: number; snapToGrid?: boolean; building: boolean; readOnly: boolean; reason?: string };
       if (notSent.includes(m.type)) {
         continue;
       }
@@ -74,6 +74,7 @@ describe("the bridge's fixtures", () => {
         : m.type === "cancelBuild" ? fromHost.cancelBuild()
         : m.type === "tool" ? fromHost.tool(m.itemId)
         : m.type === "addTool" ? fromHost.addTool(m.itemId!)
+        : m.type === "toolDrop" ? fromHost.toolDrop(m.itemId!, m.screenX, m.screenY)
         : m.type === "buildState" ? fromHost.buildState(m.building)
         : m.type === "readOnly" ? fromHost.readOnly(m.readOnly, m.reason)
         : m.type === "settings" ? fromHost.settings({ gridSize: m.gridSize, snapToGrid: m.snapToGrid })
