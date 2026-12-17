@@ -752,10 +752,10 @@ button.tool[aria-pressed="true"] {
    info bar), until it is closed (an error) or for a few seconds (an info). Never a floating notification, in a browser
    or in an IDE. */
 #notice {
-  /* Over the designer's toolbar, the full width, without moving anything: the design area keeps its size and the form
-     is not drawn again when a notice comes or goes. The toolbar is under the surface, so the bar's foot is the
-     toolbar's (--notice-bottom, set by notices.ts): it never covers the rulers or the top of the form. A long
-     notice grows up from there and scrolls past 30% of the window. */
+  /* Over the foot of the design area, the full width, without moving anything: the design area keeps its size and
+     the form is not drawn again when a notice comes or goes. The toolbar is under the surface, so the bar stands on
+     the toolbar's top (--notice-bottom, set by notices.ts): it never covers the toolbar, the rulers or the top of the
+     form. A long notice grows up from there and scrolls past 30% of the window. */
   position: fixed;
   left: 0;
   right: 0;
