@@ -10,6 +10,8 @@ export interface SurfaceTreeItem {
   id: string;
   /** What is read: the name and the short type name. */
   label: string;
+  /** The short type name. */
+  typeName: string;
   level: number;
   posInSet: number;
   setSize: number;
@@ -38,14 +40,14 @@ export function surfaceTreeItems(root: OutlineNode, tray: readonly OutlineNode[]
   tray = tray.filter((component) => !inTree.has(component.id));
   const visit = (node: OutlineNode, level: number, posInSet: number, setSize: number, parentId: string | null) => {
     const inherited = node.inheritance ? ", inherited" : "";
-    items.push({ id: node.id, label: `${node.id}, ${shortTypeName(node.typeName)}${inherited}`, level, posInSet, setSize, parentId });
+    items.push({ id: node.id, label: `${node.id}, ${shortTypeName(node.typeName)}${inherited}`, typeName: shortTypeName(node.typeName), level, posInSet, setSize, parentId });
     node.children.forEach((child, i) => visit(child, level + 1, i + 1, node.children.length, node.id));
   };
   const top = 1 + tray.length;
   visit(root, 1, 1, top, null);
   tray.forEach((component, i) => {
     const inherited = component.inheritance ? ", inherited" : "";
-    items.push({ id: component.id, label: `${component.id}, ${shortTypeName(component.typeName)}, component tray${inherited}`, level: 1, posInSet: i + 2, setSize: top, parentId: null });
+    items.push({ id: component.id, label: `${component.id}, ${shortTypeName(component.typeName)}, component tray${inherited}`, typeName: shortTypeName(component.typeName), level: 1, posInSet: i + 2, setSize: top, parentId: null });
   });
   return items;
 }
@@ -96,6 +98,11 @@ export class SurfaceTree {
     this.tree.replaceChildren(...rows);
     this.tree.dataset["items"] = String(rows.length);
     this.select(this.selected);
+  }
+
+  /** A control's short type name, when the tree lists it. */
+  typeOf(id: string): string | undefined {
+    return this.items.find((item) => item.id === id)?.typeName;
   }
 
   /** The selection: the primary one (else the first) is the active descendant. */

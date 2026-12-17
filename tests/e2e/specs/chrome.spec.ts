@@ -1,5 +1,5 @@
 // Phase 5.4 "Done when": the rulers and the selection status show the selection's bounds exactly (at 100% and during
-// a drag); the toolbar's items move into the overflow menu as the window narrows. Also the theme selector.
+// a drag); the toolbar's items move into the overflow menu as the window narrows. Also the Theme menu.
 import { expect, test, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
 import { designBox } from "./view";
@@ -56,7 +56,7 @@ test("the rulers and the selection status show the selection's bounds, also duri
 
   // The root at open.
   const root = await border(page, "LayoutForm");
-  await expect.poll(() => shown(page)).toEqual({ top: `0,${root.width}`, left: `0,${root.height}`, status: `LayoutForm · 0, 0 · ${root.width} × ${root.height}` });
+  await expect.poll(() => shown(page)).toEqual({ top: `0,${root.width}`, left: `0,${root.height}`, status: `LayoutForm (Form) X 0 Y 0 W ${root.width} H ${root.height}` });
 
   // A button.
   await page.keyboard.press("Control+a");
@@ -69,7 +69,7 @@ test("the rulers and the selection status show the selection's bounds, also duri
   await expect.poll(() => shown(page)).toEqual({
     top: `${second.x},${second.width}`,
     left: `${second.y},${second.height}`,
-    status: `secondButton · ${second.x}, ${second.y} · ${second.width} × ${second.height}`,
+    status: `secondButton (Button) X ${second.x} Y ${second.y} W ${second.width} H ${second.height}`,
   });
 
   // During a drag (Alt: no snapping), before the release: where the button is being dragged to.
@@ -82,7 +82,7 @@ test("the rulers and the selection status show the selection's bounds, also duri
   await expect.poll(() => shown(page)).toEqual({
     top: `${second.x + 17},${second.width}`,
     left: `${second.y + 31},${second.height}`,
-    status: `secondButton · ${second.x + 17}, ${second.y + 31} · ${second.width} × ${second.height}`,
+    status: `secondButton (Button) X ${second.x + 17} Y ${second.y + 31} W ${second.width} H ${second.height}`,
   });
   await page.keyboard.press("Escape");
   await page.mouse.up();
@@ -121,7 +121,7 @@ test("toolbar items move into the overflow menu as the window narrows, and back"
 
   // Narrower: more items go, from the end, in order.
   await page.setViewportSize({ width: 280, height: 600 });
-  await expect(toolbar).toHaveAttribute("data-overflow", /^(theme,)?(undo,)?(redo,)?toolbox,properties,outline,grid,taborder,visibility,code,zoom,formtheme,selection$/);
+  await expect(toolbar).toHaveAttribute("data-overflow", /^(theme,)?(zoom,)?formtheme,undo,redo,toolbox,outline,properties,taborder,visibility,code,grid,selection$/);
   // In the menu the items are a menu's: a toggle is a checked item (a check mark, no boxed button), a button an item.
   await page.locator("#overflow").click();
   const inMenu = page.locator("#overflow-menu");
@@ -141,9 +141,18 @@ test("toolbar items move into the overflow menu as the window narrows, and back"
   await expect(page.locator("#toolbar-items #toolbox-toggle")).not.toHaveAttribute("role", /.*/);
 });
 
-test("the theme selector re-themes the chrome and the surface", async ({ page }) => {
+/** Chooses a theme in the toolbar's Theme menu. */
+async function chooseTheme(page: Page, choice: "auto" | "light" | "dark"): Promise<void> {
+  await page.locator("#theme-button").click();
+  await expect(page.locator("#theme-button")).toHaveAttribute("aria-expanded", "true");
+  await page.locator(`#theme-menu [data-theme="${choice}"]`).click();
+  await expect(page.locator("#theme-menu")).toBeHidden();
+  await expect(page.locator(`#theme-menu [data-theme="${choice}"]`)).toHaveAttribute("aria-checked", "true");
+}
+
+test("the Theme menu re-themes the chrome and the surface", async ({ page }) => {
   await openForm(page, "LayoutForm.cs");
-  await page.locator("#theme-select").selectOption("dark");
+  await chooseTheme(page, "dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme-applied", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("#surface")).toHaveCSS("background-color", "rgb(37, 37, 38)");
@@ -158,7 +167,7 @@ test("the theme selector re-themes the chrome and the surface", async ({ page })
     )
     .toEqual([37, 37, 38, 255]);
 
-  await page.locator("#theme-select").selectOption("light");
+  await chooseTheme(page, "light");
   await expect(page.locator("#surface")).toHaveCSS("background-color", "rgb(240, 240, 240)");
 });
 
@@ -220,9 +229,9 @@ test("the toolbox's toolbar: icons only, refresh; items tell where they come fro
   await expect(common.locator("h2")).toHaveAttribute("aria-expanded", "true");
   await expect(button).toBeVisible();
 
-  // The designer's own lists (the theme, the zoom) are drawn as the panels' combo box, not with the browser's arrow.
-  await expect(page.locator("#theme-select")).toHaveCSS("appearance", "none");
+  // The designer's own lists (the zoom, the form theme) are drawn as the panels' combo box, not with the browser's arrow.
   await expect(page.locator("#zoom-select")).toHaveCSS("appearance", "none");
+  await expect(page.locator("#form-theme-select")).toHaveCSS("appearance", "none");
 
   await toolbox.locator('button[data-toggle="iconsOnly"]').click();
   await expect(toolbox).toHaveAttribute("data-view", "icons");

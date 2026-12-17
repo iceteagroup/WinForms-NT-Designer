@@ -274,7 +274,8 @@ button.tool[aria-pressed="true"] {
 }
 
 /* ---- The designer's toolbar in the look of the IDE ----
-   The same tokens as the panels' bars: the IDE's toolbar buttons, its rule between groups, its combo boxes.
+   The same tokens as the panels' bars: the IDE's toolbar buttons and its combo boxes. No rules between groups: the
+   WPF NT and MAUI NT designers' toolbars have none.
    Alone in a browser the tokens are the page's own. */
 #toolbar {
   height: calc(var(--p-tb-size) + 8px);
@@ -340,39 +341,9 @@ button.tool[aria-pressed="true"] {
   color: var(--p-glyph);
 }
 
-/* An item that is not shown (the theme's choice, in an IDE: the designer has the IDE's theme). */
-#toolbar label.tool[hidden] {
+/* An item that is not shown (the Theme button, in an IDE: the designer has the IDE's theme). */
+#toolbar .tool[hidden] {
   display: none;
-}
-
-/* A rule before the first item of a group, as an IDE's toolbar has between its groups. */
-#toolbar-items .tool[data-group] {
-  position: relative;
-  margin-left: 9px;
-}
-
-#toolbar-items .tool[data-group]::before {
-  position: absolute;
-  top: 50%;
-  left: -6px;
-  width: 1px;
-  height: 16px;
-  background: var(--p-separator);
-  content: "";
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-/* The selection's label cuts its own text (an ellipsis), and would cut a rule outside it: its rule is its border. */
-#toolbar-items #selection-status[data-group] {
-  margin-left: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--p-separator);
-  line-height: 16px;
-}
-
-#toolbar-items #selection-status[data-group]::before {
-  content: none;
 }
 
 /* In the overflow menu the items are a list: the buttons as wide as their names, no rules between groups. */
@@ -427,6 +398,72 @@ button.tool[aria-pressed="true"] {
   padding-left: 22px;
 }
 
+/* The zoom: Zoom out, the slider, Zoom in and the presets, as one item (the WPF NT and MAUI NT designers' group). */
+#zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#zoom-group #zoom-slider {
+  margin: 0 2px;
+}
+
+#zoom-group #zoom-select {
+  margin-left: 2px;
+}
+
+/* The Theme button's menu: Auto, Light and Dark, the chosen one checked; above the button, as the overflow menu. */
+#theme-menu {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 6px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--p-menu-border);
+  border-radius: var(--p-ctl-radius);
+  background: var(--p-menu-bg);
+  color: var(--p-menu-text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+#theme-menu[hidden] {
+  display: none;
+}
+
+#theme-menu button {
+  position: relative;
+  padding: 4px 8px 4px 22px;
+  border: none;
+  border-radius: var(--p-ctl-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+#theme-menu button:hover,
+#theme-menu button:focus-visible {
+  background: var(--p-menu-hover-bg);
+  color: var(--p-menu-hover-text);
+  outline: none;
+}
+
+#theme-menu button[aria-checked="true"]::before {
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  width: 9px;
+  height: 5px;
+  border-bottom: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
+  content: "";
+  transform: translateY(-70%) rotate(-45deg);
+}
+
 /* Visual Studio 2026: the Fluent toolbar. A checked button is filled, with the accent's short line under its icon. */
 :root[data-host-variant="fluent"] #toolbar button.tool {
   position: relative;
@@ -479,16 +516,7 @@ button.tool[aria-pressed="true"] {
   border-radius: 4px;
 }
 
-/* A theme of VS Code's has no rule between an action bar's groups it gives a color for: the icons' own, faint. */
-:root[data-host-style="vscode"] #toolbar-items .tool[data-group]::before {
-  background: color-mix(in srgb, var(--p-tb-text) 28%, transparent);
-}
-
-:root[data-host-style="vscode"] #toolbar-items #selection-status[data-group] {
-  border-left-color: color-mix(in srgb, var(--p-tb-text) 28%, transparent);
-}
-
-/* Rider (the New UI): 26px action buttons rounded by 6px, a taller rule between groups, and the platform's own
+/* Rider (the New UI): 26px action buttons rounded by 6px, and the platform's own
    slider: a filled round thumb with a line around it, in the theme's slider colors (gray on Dark, white with a gray
    line on Light), never the accent or the bar's own color, which a theme may give the bar's background. */
 :root[data-host-style="rider"] {
@@ -524,15 +552,6 @@ button.tool[aria-pressed="true"] {
   min-width: 26px;
   height: 26px;
   border-radius: 6px;
-}
-
-:root[data-host-style="rider"] #toolbar-items .tool[data-group] {
-  margin-left: 11px;
-}
-
-:root[data-host-style="rider"] #toolbar-items .tool[data-group]::before {
-  left: -7px;
-  height: 20px;
 }
 
 /* The component tray (Phase 8.2): under the surface, across the rulers' column too. */

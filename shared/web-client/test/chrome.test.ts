@@ -25,7 +25,8 @@ describe("fittingItems", () => {
 
 describe("selection status", () => {
   it("shows the name, location and size, or the count", () => {
-    expect(selectionStatus(["okButton"], { x: 167, y: 135, width: 75, height: 23 })).toBe("okButton · 167, 135 · 75 × 23");
+    expect(selectionStatus(["okButton"], { x: 167, y: 135, width: 75, height: 23 }, "Button")).toBe("okButton (Button) X 167 Y 135 W 75 H 23");
+    expect(selectionStatus(["okButton"], { x: 167, y: 135, width: 75, height: 23 })).toBe("okButton X 167 Y 135 W 75 H 23");
     expect(selectionStatus(["a", "b", "c"], { x: 0, y: 0, width: 1, height: 1 })).toBe("3 controls selected");
     expect(selectionStatus([], null)).toBe("");
   });

@@ -28,6 +28,7 @@ describe("surface tree", () => {
     expect(items[2]!.label).toBe("okButton, Button");
     expect(items[3]!.label).toBe("label1, Label, inherited");
     expect(items[4]!.label).toBe("timer1, Timer, component tray");
+    expect(items[2]!.typeName).toBe("Button");
   });
 
   it("gives each control an element id from its name", () => {

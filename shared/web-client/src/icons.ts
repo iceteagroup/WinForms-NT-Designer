@@ -149,18 +149,23 @@ export function iconElement(typeName: string, isControl = true): Element {
   return svg;
 }
 
-/** The toolbar's icons (16 x 16, currentColor only: a pressed button is drawn in the accent). */
+/**
+ * The toolbar's icons (16 x 16, currentColor only: a pressed button is drawn in the accent). Those of the designer's
+ * toolbar are the WPF NT and MAUI NT designers' own (a 1.2 line with round ends), so the three toolbars look alike.
+ */
 const toolShapes: Record<string, string> = {
-  theme: '<circle cx="8" cy="8" r="5.5" fill="none" stroke="C"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="C"/>',
-  toolbox: '<rect x="1.5" y="5.5" width="13" height="8" fill="none" stroke="C"/><path d="M5.5 5.5v-2h5v2M1.5 9h13" fill="none" stroke="C"/><rect x="7" y="8" width="2" height="2.5" fill="C"/>',
-  properties: '<rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="C"/><path d="M4 5h2M4 8h2M4 11h2M8 5h4.5M8 8h4.5M8 11h4.5" stroke="C"/>',
-  outline: '<path d="M3.5 2v11M3.5 5.5h3M3.5 11h3" fill="none" stroke="C"/><rect x="1.5" y="1" width="4" height="2.5" fill="C"/><rect x="7" y="4" width="7" height="3" fill="none" stroke="C"/><rect x="7" y="9.5" width="7" height="3" fill="none" stroke="C"/>',
-  grid: '<path d="M2 2h1M6 2h1M10 2h1M14 2h1M2 6h1M6 6h1M10 6h1M14 6h1M2 10h1M6 10h1M10 10h1M14 10h1M2 14h1M6 14h1M10 14h1M14 14h1" stroke="C" stroke-width="1.6"/><rect x="5.5" y="5.5" width="6" height="5" fill="none" stroke="C"/>',
-  taborder: '<rect x="1.5" y="2.5" width="5" height="4" fill="none" stroke="C"/><rect x="9.5" y="9.5" width="5" height="4" fill="none" stroke="C"/><path d="M4 6.5V11.5h4" fill="none" stroke="C"/><path d="M7.5 9.8l2 1.7-2 1.7z" fill="C"/>',
-  visibility: '<path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="C"/><circle cx="8" cy="8" r="2.2" fill="C"/>',
-  code: '<path d="M5.5 4L1.8 8l3.7 4M10.5 4l3.7 4-3.7 4" fill="none" stroke="C" stroke-width="1.4"/><path d="M9.2 2.5l-2.4 11" stroke="C"/>',
-  undo: '<path d="M4.5 3L1.5 6l3 3" fill="none" stroke="C" stroke-width="1.4"/><path d="M2 6h7.5a4 4 0 010 8H6" fill="none" stroke="C" stroke-width="1.4"/>',
-  redo: '<path d="M11.5 3l3 3-3 3" fill="none" stroke="C" stroke-width="1.4"/><path d="M14 6H6.5a4 4 0 000 8H10" fill="none" stroke="C" stroke-width="1.4"/>',
+  theme: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="C"/></g>',
+  toolbox: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5.5" width="13" height="8" rx="1"/><path d="M5.5 5.5v-2h5v2M1.5 9h13M7 9v1.5h2V9"/></g>',
+  properties: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h3M8 4h6M2 8h7M12 8h2M2 12h2M7 12h7"/><circle cx="6.5" cy="4" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5.5" cy="12" r="1.5"/></g>',
+  outline: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h4M5 7h4M5 11h4M3 3v8h2M3 7h2"/><path d="M11 7h2.5M11 11h2.5M9.5 3h4"/></g>',
+  grid: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 5.5h13M1.5 10.5h13M5.5 1.5v13M10.5 1.5v13" stroke-dasharray="1.5 1.5"/><rect x="5.5" y="5.5" width="5" height="5" fill="C"/></g>',
+  taborder: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h9M8 1.5 11 4 8 6.5M14 1.5v5"/><circle cx="4" cy="11.5" r="2.5"/><path d="M3.3 10.6 4 10v3"/><rect x="9" y="9" width="5" height="5" rx="1"/></g>',
+  visibility: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></g>',
+  code: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.5 2.5l-3 11"/></g>',
+  undo: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a3.5 3.5 0 0 1 0 7H6"/></g>',
+  redo: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l3 3-3 3"/><path d="M14 6H6.5a3.5 3.5 0 0 0 0 7H10"/></g>',
+  zoomout: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M10.5 10.5l3.5 3.5"/></g>',
+  zoomin: '<g fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="M5 7h4M7 5v4M10.5 10.5l3.5 3.5"/></g>',
   zoom: '<circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="C"/><path d="M10 10l4.5 4.5" stroke="C" stroke-width="1.6"/><path d="M4.5 6.5h4M6.5 4.5v4" stroke="C"/>',
   categorized: '<path d="M1.5 3h13M1.5 9h13" stroke="C" stroke-width="1.6"/><path d="M4 5.5h10M4 11.5h10M4 14h10" stroke="C"/>',
   alphabetical: '<path d="M1.5 7.5L4 1.5h1l2.5 6M2.6 5.5h3.8M1.5 9.5h6l-6 5h6" fill="none" stroke="C"/><path d="M12 2v11.5M9.5 11l2.5 3 2.5-3" fill="none" stroke="C"/>',

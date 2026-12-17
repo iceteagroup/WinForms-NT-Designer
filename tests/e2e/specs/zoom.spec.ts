@@ -111,6 +111,21 @@ test("frames come at the zoom times the device pixel ratio", async ({ page }) =>
   }
 });
 
+test("the toolbar's Zoom in and Zoom out step through the presets, as the WPF NT and MAUI NT designers' do", async ({ page }) => {
+  const url = new URL(server.url);
+  url.search = "?open=LoginForm.cs";
+  await page.goto(url.toString());
+  await expect(page.locator("#overlay")).toHaveAttribute("data-ready", "true", { timeout: 180_000 });
+  await expect(page.locator("#zoom-in")).toBeEnabled();
+  await page.locator("#zoom-in").click();
+  await expect(page.locator("#zoom-select")).toHaveValue("1.5");
+  await expect(page.locator("#frame")).toHaveAttribute("data-view-zoom", "1.5");
+  await page.locator("#zoom-out").click();
+  await page.locator("#zoom-out").click();
+  await expect(page.locator("#zoom-select")).toHaveValue("0.75");
+  await expect(page.locator("#frame")).toHaveAttribute("data-view-zoom", "0.75");
+});
+
 test("scroll bars show when the form is larger than the area; the thumb, the track and a middle-button drag scroll it", async ({ page }) => {
   const url = new URL(server.url);
   url.search = "?open=LoginForm.cs";

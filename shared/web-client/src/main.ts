@@ -178,7 +178,7 @@ function viewScroll(): Scroll {
 
 function paintChrome(dpr: number): void {
   const { ids, bounds } = selection;
-  element("selection-status").textContent = selectionStatus(ids, bounds);
+  element("selection-status").textContent = selectionStatus(ids, bounds, ids.length === 1 ? surfaceTree?.typeOf(ids[0]!) : undefined);
   // The surface's live region: written only when it changes, so that it is read once.
   const announced = element("surface-selection");
   const announcement = selectionAnnouncement(ids);
@@ -572,6 +572,7 @@ async function openDocument(
     const refreshTree = async () => {
       const outline = await client.request("outline/get", { documentId }).catch(() => null);
       tree.setOutline(outline?.root ?? null, outline?.tray ?? []);
+      paintChrome(dpr); // the selection's type, on the toolbar
     };
     void refreshTree();
     client.on("outline/changed", (p) => {
@@ -879,6 +880,12 @@ async function openDocument(
   zoomSelect.addEventListener("change", () => setZoom(Number(zoomSelect.value)));
   zoomSlider.disabled = false;
   zoomSlider.addEventListener("input", () => setZoom(sliderZoom(Number(zoomSlider.value))));
+  // Zoom out and Zoom in step through the presets, as Ctrl+- and Ctrl+= do.
+  for (const [id, step] of [["zoom-out", -1], ["zoom-in", 1]] as const) {
+    const button = element<HTMLButtonElement>(id);
+    button.disabled = false;
+    button.addEventListener("click", () => setZoom(stepZoom(zoomState.zoom, step)));
+  }
   element("surface").addEventListener(
     "wheel",
     (e) => {
@@ -1389,13 +1396,74 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
   setStatus("ready", `Properties of ${attached.path}`);
 }
 
+/** The toolbar's Theme: an icon with a menu (Auto, Light, Dark), as the WPF NT and MAUI NT designers have it. */
+const themeMenu = {
+  /** What a choice in the menu does (the page's theme, once there is a session to tell). */
+  onChoose: null as ((choice: ThemeChoice) => void) | null,
+  /** Checks the choice in the menu. */
+  show(choice: ThemeChoice): void {
+    for (const item of element("theme-menu").querySelectorAll<HTMLElement>("[data-theme]")) {
+      item.setAttribute("aria-checked", String(item.dataset["theme"] === choice));
+    }
+
+    element("theme-button").dataset["theme"] = choice;
+  },
+};
+
+function wireThemeMenu(): void {
+  const button = element<HTMLButtonElement>("theme-button");
+  const menu = element("theme-menu");
+  const open = (show: boolean) => {
+    menu.hidden = !show;
+    button.setAttribute("aria-expanded", String(show));
+    if (show) {
+      // Above the button, wherever the toolbar has it (the bar, or the overflow menu).
+      const at = button.getBoundingClientRect();
+      const bar = element("toolbar").getBoundingClientRect();
+      menu.style.left = `${Math.max(0, Math.min(at.left - bar.left, bar.width - menu.offsetWidth))}px`;
+      menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    }
+  };
+  button.addEventListener("click", (e) => {
+    e.stopPropagation();
+    open(menu.hidden !== false);
+  });
+  for (const item of menu.querySelectorAll<HTMLElement>("[data-theme]")) {
+    item.addEventListener("click", () => {
+      const choice = item.dataset["theme"] as ThemeChoice;
+      themeMenu.show(choice);
+      open(false);
+      button.focus();
+      themeMenu.onChoose?.(choice);
+    });
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!menu.hidden && !menu.contains(e.target as Node) && !button.contains(e.target as Node)) {
+      open(false);
+    }
+  });
+  menu.addEventListener("keydown", (e) => {
+    const items = [...menu.querySelectorAll<HTMLElement>("[data-theme]")];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      open(false);
+      button.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+    }
+  });
+}
+
 async function main(): Promise<void> {
   const dpr = window.devicePixelRatio || 1;
   theme.choice = readThemeChoice();
   applyTheme(resolveTheme(theme.choice, theme.auto()));
-  const select = element<HTMLSelectElement>("theme-select");
-  enhanceSelect(select);
-  select.value = theme.choice;
+  wireThemeMenu();
+  themeMenu.show(theme.choice);
   fillToolIcons(document);
   installSplitters(document);
   sizeCanvases(dpr);
@@ -1415,8 +1483,8 @@ async function main(): Promise<void> {
     // before (this browser remembers it) does not stand against the IDE's.
     if (hostTheme !== null) {
       theme.choice = "auto";
-      select.value = "auto";
-      select.closest<HTMLElement>(".tool")!.hidden = true;
+      themeMenu.show("auto");
+      element("theme-button").hidden = true;
     }
 
     // The IDE's status bar shows the selection's name and bounds, when the host says it shows the page's
@@ -1658,8 +1726,8 @@ async function main(): Promise<void> {
 
       document.documentElement.dataset["themeApplied"] = kind;
     };
-    select.addEventListener("change", () => {
-      theme.choice = select.value as ThemeChoice;
+    themeMenu.onChoose = (choice) => {
+      theme.choice = choice;
       try {
         localStorage.setItem(themeStorageKey, theme.choice);
       } catch {
@@ -1667,7 +1735,7 @@ async function main(): Promise<void> {
       }
 
       void changeTheme();
-    });
+    };
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => void changeTheme());
     // The host's theme, until the document is connected to its host. One that arrived while the session started is
     // not the theme the server was told: it is told now.

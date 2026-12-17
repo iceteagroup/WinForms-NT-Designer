@@ -41,8 +41,8 @@ export function fittingItems(widths: readonly number[], available: number, overf
   return count;
 }
 
-/** The selection status: name, location and size in design units, or how many controls are selected. */
-export function selectionStatus(ids: readonly string[], bounds: Box | null): string {
+/** The selection status, as the WPF NT and MAUI NT designers write it: name (type), location and size in design units, or how many controls are selected. */
+export function selectionStatus(ids: readonly string[], bounds: Box | null, typeName?: string): string {
   if (ids.length > 1) {
     return `${ids.length} controls selected`;
   }
@@ -51,7 +51,8 @@ export function selectionStatus(ids: readonly string[], bounds: Box | null): str
     return "";
   }
 
-  return `${ids[0]} · ${Math.round(bounds.x)}, ${Math.round(bounds.y)} · ${Math.round(bounds.width)} × ${Math.round(bounds.height)}`;
+  const what = typeName ? `${ids[0]} (${typeName})` : ids[0];
+  return `${what} X ${Math.round(bounds.x)} Y ${Math.round(bounds.y)} W ${Math.round(bounds.width)} H ${Math.round(bounds.height)}`;
 }
 
 /**

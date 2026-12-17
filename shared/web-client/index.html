@@ -42,34 +42,39 @@
             <!-- The language a Localizable form is shown in, when it is not the default one (language.ts): first, so
                  that a narrow toolbar keeps it out of the overflow menu. -->
             <button type="button" class="tool" data-tool="language" id="language-chip" aria-live="polite" hidden></button>
-            <label class="tool" data-tool="theme" title="Theme of the designer"><span data-glyph="theme"></span><span class="label">Theme</span>
-              <select id="theme-select" aria-label="Theme">
-                <option value="auto">Auto</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-              </select>
+            <!-- The order and the look of the WPF NT and MAUI NT designers' toolbars: the theme, the zoom, the panels, the
+                 view's toggles, then the selection. -->
+            <button class="tool icon-button" data-tool="theme" id="theme-button" type="button" title="Theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu"><span data-glyph="theme"></span><span class="label">Theme</span></button>
+            <span class="tool" data-tool="zoom" id="zoom-group" role="group" aria-label="Zoom"><span class="label">Zoom</span>
+              <button class="icon-button" id="zoom-out" type="button" title="Zoom out (Ctrl+-)" aria-label="Zoom out" disabled><span data-glyph="zoomout"></span></button>
+              <input id="zoom-slider" type="range" min="-200" max="300" step="1" value="0" aria-label="Zoom slider" disabled />
+              <button class="icon-button" id="zoom-in" type="button" title="Zoom in (Ctrl+=)" aria-label="Zoom in" disabled><span data-glyph="zoomin"></span></button>
+              <select id="zoom-select" aria-label="Zoom" disabled></select>
+            </span>
+            <!-- Where the WPF NT and MAUI NT designers have their design size: the theme the form is drawn with. -->
+            <label class="tool" data-tool="formtheme" title="The theme the form is drawn with"><span class="label">Form theme</span>
+              <select id="form-theme-select" aria-label="Form theme" disabled></select>
             </label>
             <!-- Undo and Redo: an IDE's own toolbar does not show the designer's. -->
-            <button class="tool icon-button" data-tool="undo" data-group id="undo-button" type="button" disabled title="Undo (Ctrl+Z)"><span data-glyph="undo"></span><span class="label">Undo</span></button>
+            <button class="tool icon-button" data-tool="undo" id="undo-button" type="button" disabled title="Undo (Ctrl+Z)"><span data-glyph="undo"></span><span class="label">Undo</span></button>
             <button class="tool icon-button" data-tool="redo" id="redo-button" type="button" disabled title="Redo (Ctrl+Y)"><span data-glyph="redo"></span><span class="label">Redo</span></button>
-            <button class="tool icon-button" data-tool="toolbox" data-group id="toolbox-toggle" type="button" aria-pressed="true" disabled title="Toolbox"><span data-glyph="toolbox"></span><span class="label">Toolbox</span></button>
-            <button class="tool icon-button" data-tool="properties" id="properties-toggle" type="button" aria-pressed="true" disabled title="Properties"><span data-glyph="properties"></span><span class="label">Properties</span></button>
+            <button class="tool icon-button" data-tool="toolbox" id="toolbox-toggle" type="button" aria-pressed="true" disabled title="Toolbox"><span data-glyph="toolbox"></span><span class="label">Toolbox</span></button>
             <button class="tool icon-button" data-tool="outline" id="outline-toggle" type="button" aria-pressed="false" disabled title="Document Outline"><span data-glyph="outline"></span><span class="label">Outline</span></button>
-            <button class="tool icon-button" data-tool="grid" data-group id="snap-toggle" type="button" aria-pressed="false" disabled title="Snap to Grid"><span data-glyph="grid"></span><span class="label">Snap to Grid</span></button>
+            <button class="tool icon-button" data-tool="properties" id="properties-toggle" type="button" aria-pressed="true" disabled title="Properties"><span data-glyph="properties"></span><span class="label">Properties</span></button>
             <button class="tool icon-button" data-tool="taborder" id="taborder-toggle" type="button" aria-pressed="false" disabled title="Tab Order"><span data-glyph="taborder"></span><span class="label">Tab Order</span></button>
             <button class="tool icon-button" data-tool="visibility" id="visibility-toggle" type="button" aria-pressed="true" disabled title="Show the controls whose Visible is false"><span data-glyph="visibility"></span><span class="label">Visibility</span></button>
             <button class="tool icon-button" data-tool="code" id="code-toggle" type="button" aria-pressed="false" disabled title="View Designer Code"><span data-glyph="code"></span><span class="label">View Code</span></button>
-            <label class="tool" data-tool="zoom" data-group title="Zoom"><span data-glyph="zoom"></span><span class="label">Zoom</span>
-              <input id="zoom-slider" type="range" min="-200" max="300" step="1" value="0" aria-label="Zoom slider" disabled />
-              <select id="zoom-select" aria-label="Zoom" disabled></select>
-            </label>
-            <label class="tool" data-tool="formtheme" data-group title="The theme the form is drawn with"><span data-glyph="formtheme"></span><span class="label">Form theme</span>
-              <select id="form-theme-select" aria-label="Form theme" disabled></select>
-            </label>
-            <output class="tool" data-tool="selection" data-group id="selection-status"></output>
+            <button class="tool icon-button" data-tool="grid" id="snap-toggle" type="button" aria-pressed="false" disabled title="Snap to Grid"><span data-glyph="grid"></span><span class="label">Snap to Grid</span></button>
+            <output class="tool" data-tool="selection" id="selection-status"></output>
           </div>
           <button id="overflow" type="button" aria-label="More" aria-haspopup="true" hidden>»</button>
           <div id="overflow-menu" role="menu" hidden></div>
+          <!-- The Theme button's menu. -->
+          <div id="theme-menu" role="menu" aria-label="Theme" hidden>
+            <button type="button" role="menuitemradio" data-theme="auto" aria-checked="true">Auto</button>
+            <button type="button" role="menuitemradio" data-theme="light" aria-checked="false">Light</button>
+            <button type="button" role="menuitemradio" data-theme="dark" aria-checked="false">Dark</button>
+          </div>
         </div>
         <div id="tray" aria-label="Component tray" hidden></div>
       </div>
