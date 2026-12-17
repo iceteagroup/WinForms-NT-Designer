@@ -13,6 +13,7 @@ import { FormDecorationProvider } from "./decorations";
 import { mcpEnabled, registerMcp } from "./mcp";
 import { setExtensionPath, setMissingRequirementNotice } from "./nativedialog";
 import { findDotNet, findProject, isDesignable, isWinFormsNTForm, ServerManager, SupersededStart } from "./server";
+import { registerTemplates } from "./templates";
 
 export interface ExtensionApi {
   readonly servers: ServerManager;
@@ -30,6 +31,8 @@ export const optionsDelay = 750;
 
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
   const output = vscode.window.createOutputChannel("WinForms NT Designer");
+  // The template pack: installed when missing or older, and the New Project and New Item commands.
+  registerTemplates(context, output, () => findDotNet() ?? "dotnet");
   const serverDll = () => {
     const configured = vscode.workspace.getConfiguration("winformsNT.designer").get<string>("serverPath");
     return configured && configured.length > 0 ? configured : join(context.extensionPath, "server", "winforms-nt-designer.dll");

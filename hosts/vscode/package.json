@@ -188,6 +188,21 @@
         "command": "winformsNT.format.sendToBack",
         "title": "Format: Send to Back",
         "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.templates.newProject",
+        "title": "New Project...",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.templates.newItem",
+        "title": "New Item...",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.templates.install",
+        "title": "Install Templates",
+        "category": "WinForms NT"
       }
     ],
     "menus": {
@@ -295,6 +310,13 @@
           "when": "winformsNT.isForm && activeCustomEditorId != winformsNT.designer",
           "group": "navigation"
         }
+      ],
+      "explorer/context": [
+        {
+          "command": "winformsNT.templates.newItem",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@9"
+        }
       ]
     },
     "configuration": {
@@ -364,6 +386,12 @@
           "type": "boolean",
           "default": true,
           "description": "Mark the .cs files of forms and user controls (the ones that open in the designer) with a badge in the Explorer and on their tabs."
+        },
+        "winformsNT.designer.installTemplates": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Install the WinForms NT project and item templates the extension bundles (dotnet new) when no templates or older ones are installed."
         }
       }
     },

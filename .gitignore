@@ -13,3 +13,5 @@ hosts/rider/.kotlin/
 hosts/visualstudio/server/
 hosts/visualstudio/*.vsix
 hosts/visualstudio/templates/
+hosts/vscode/templates/
+hosts/rider/templates/

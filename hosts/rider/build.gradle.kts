@@ -57,6 +57,12 @@ intellijPlatform {
 // publish it into hosts/rider/server first (`dotnet publish src/WinFormsNT.Designer.Server -c Release -o
 // hosts/rider/server`, as CI does). Without it the plugin needs the server's path in its settings.
 tasks.prepareSandbox {
+    // The template pack the plugin installs (Templates.kt): put in hosts/rider/templates by
+    // `python3 hosts/visualstudio/fetch-templates.py --out hosts/rider/templates` (CI does); without it, none is bundled.
+    from(layout.projectDirectory.dir("templates")) {
+        include("*.nupkg")
+        into("${project.name}/templates")
+    }
     from(layout.projectDirectory.dir("server")) {
         into("${project.name}/server")
     }

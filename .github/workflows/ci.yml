@@ -90,6 +90,16 @@ jobs:
           npm ci --no-audit --no-fund
           npm run test:unit
 
+      # The template pack the VS Code extension and the Visual Studio VSIX bundle (IceTeaGroup.WinForms-NT.Templates):
+      # the newest on nuget.org, else packed from WinForms-NT's templates folder.
+      - name: Check out WinForms-NT's templates
+        if: ${{ runner.os == 'Linux' }}
+        uses: actions/checkout@v4
+        with:
+          repository: iceteagroup/WinForms-NT
+          path: winforms-nt
+          sparse-checkout: templates
+
       # Phase 10: the VS Code extension's tests in VS Code itself (@vscode/test-electron), headless under xvfb, and the
       # VSIX (the extension with the published server) as an artifact.
       - name: VS Code extension (test, package)
@@ -102,7 +112,10 @@ jobs:
           dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
           # Each build gets its own version (1.0.<run>): VS Code keeps an installed extension of the same version.
           npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          # The template pack the extension installs (templates/, src/templates.ts).
+          python3 ../visualstudio/fetch-templates.py --pack-from ../../winforms-nt --out templates
           npm run package
+          unzip -l winforms-nt-designer.vsix | grep -q 'extension/templates/IceTeaGroup.WinForms-NT.Templates\.' || { echo "::error::The VSIX has no template pack."; exit 1; }
 
       - name: Upload the VSIX
         if: ${{ runner.os == 'Linux' }}
@@ -126,7 +139,10 @@ jobs:
         # The plugin bundles the designer server (its server folder), as the VSIX does.
         run: |
           dotnet publish ../../src/WinFormsNT.Designer.Server -c Release -o server --nologo
+          # The template pack the plugin installs (templates/, Templates.kt).
+          python3 ../visualstudio/fetch-templates.py --pack-from ../../winforms-nt --out templates
           ./gradlew buildPlugin test --no-daemon
+          unzip -l build/distributions/*.zip | grep -q 'templates/IceTeaGroup.WinForms-NT.Templates\.' || { echo "::error::The plugin has no template pack."; exit 1; }
 
       - name: Upload the Rider plugin
         if: ${{ runner.os == 'Linux' }}
@@ -135,16 +151,6 @@ jobs:
           name: winforms-nt-designer-rider
           path: hosts/rider/build/distributions/*.zip
           if-no-files-found: error
-
-      # The template pack the VSIX bundles (IceTeaGroup.WinForms-NT.Templates): the newest on nuget.org, else packed from
-      # WinForms-NT's templates folder.
-      - name: Check out WinForms-NT's templates
-        if: ${{ runner.os == 'Linux' }}
-        uses: actions/checkout@v4
-        with:
-          repository: iceteagroup/WinForms-NT
-          path: winforms-nt
-          sparse-checkout: templates
 
       # Phase 12: the Visual Studio extension, built and packed on Linux; the VSIX as an artifact.
       - name: Visual Studio extension (build, pack)

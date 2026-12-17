@@ -50,6 +50,24 @@ color theme. The wrapper pages (`src/pages.ts`) read the webview's `--vscode-*` 
 `themeColorIds` and post them to the client's frame with the bridge's `theme` message, when the client says it
 listens and whenever the theme changes; the client maps them to its panels (`shared/web-client/src/hosttheme.ts`).
 
+## Templates
+
+The extension bundles the WinForms NT project and item templates (IceTeaGroup.WinForms-NT.Templates, the `dotnet new` templates) and installs them
+when it starts, if no IceTeaGroup.WinForms-NT.Templates or an older one is installed (`winformsNT.designer.installTemplates`, on by default; the
+output channel says what was installed). Then:
+
+- **WinForms NT: New Project...** (Command Palette): pick the template (app, libraries, UI tests), for the app the UI and
+  the platforms (Android, iOS, browser), a folder and a name; the project is created with `dotnet new` and can be opened
+  or added to the workspace.
+- **WinForms NT: New Item...** (Command Palette, or a folder's context menu in the Explorer): pick the item, name it; it
+  takes the project's namespace and opens.
+- **WinForms NT: Install Templates** installs the bundled pack again.
+- C# Dev Kit's **.NET: New Project...** and the terminal (`dotnet new winforms-nt -n MyApp`, `dotnet new winforms-nt-form -n Form2`) list the
+  same templates once they are installed.
+
+The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.py --out hosts/vscode/templates` gets it
+(the newest on nuget.org) before `npm run package`; CI does that.
+
 ## Requirements
 
 - The .NET SDK (`dotnet`, found on the PATH, through `DOTNET_ROOT` or in its default installation folder).

@@ -60,3 +60,14 @@ The look: the toolbox, the properties and the outline are drawn in the IDE's own
 `ThemeColors` reads the look and feel's colors by their UIManager keys and the labels' font, and the plugin sends
 them with the bridge's `theme` message when a page says it listens and when the theme changes
 (`LafManagerListener`); the client maps them to its panels (`shared/web-client/src/hosttheme.ts`).
+## Templates
+
+The plugin bundles the WinForms NT project and item templates (IceTeaGroup.WinForms-NT.Templates, the `dotnet new` templates) and installs them when
+a project opens, once per IDE session, if no IceTeaGroup.WinForms-NT.Templates or an older one is installed (a notification says so). File > New
+Solution then lists the WinForms NT project templates, and the terminal has them all (`dotnet new winforms-nt -n MyApp`). Tools >
+WinForms NT Designer > Install WinForms NT Templates installs the bundled pack again. Rider's Add > New File uses its own file templates,
+so the item templates (`dotnet new winforms-nt-...`) are used from the terminal there.
+
+The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.py --out hosts/rider/templates` gets it
+(the newest on nuget.org) before `./gradlew buildPlugin`; CI does that.
+

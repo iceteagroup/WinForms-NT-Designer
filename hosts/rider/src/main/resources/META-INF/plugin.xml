@@ -39,6 +39,8 @@
     <iconMapper mappingFile="WinFormsNTIconMappings.json"/>
     <!-- The WinForms NT mark on the designer's own tab (a plain-text virtual file otherwise shows the text icon). -->
     <fileIconProvider implementation="com.winformsnt.designer.DesignerIcons"/>
+    <!-- The WinForms NT templates (dotnet new): the bundled pack, installed when missing or older (Templates.kt). -->
+    <postStartupActivity implementation="com.winformsnt.designer.TemplateInstallActivity"/>
   </extensions>
 
   <actions>
@@ -58,6 +60,8 @@
       <action id="WinFormsNT.SelectAll" class="com.winformsnt.designer.DesignerCommandAction$SelectAll" text="Designer: Select All"/>
       <action id="WinFormsNT.CopyMcpConfiguration" class="com.winformsnt.designer.CopyMcpConfigurationAction" text="Copy WinForms NT Designer MCP Configuration"
               description="Copies the MCP configuration (URL and token) of the designer server, for Copilot"/>
+      <action id="WinFormsNT.InstallTemplates" class="com.winformsnt.designer.InstallTemplatesAction" text="Install WinForms NT Templates"
+              description="Installs the WinForms NT project and item templates (dotnet new) the plugin bundles"/>
     </group>
   </actions>
 </idea-plugin>
