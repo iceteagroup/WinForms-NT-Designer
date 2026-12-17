@@ -243,8 +243,13 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
                     if (server == null) return@invokeLater
                     val id = mapOf("toolbox" to "WinForms NT Toolbox", "properties" to "WinForms NT Properties", "outline" to "WinForms NT Outline")[message.panel]
                     id?.let { com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow(it) }?.let {
-                        it.isShowStripeButton = true
-                        it.activate(null)
+                        // The toolbar's panel buttons (toggle) hide a tool window that is on screen.
+                        if (message.toggle && it.isVisible) {
+                            it.hide()
+                        } else {
+                            it.isShowStripeButton = true
+                            it.activate(null)
+                        }
                     }
                 }
                 // The page asks for the IDE's look before its form is open.

@@ -47,6 +47,8 @@
     { "name": "toolWindow: the toolbox", "valid": true, "message": { "type": "toolWindow", "panel": "toolbox" } },
     { "name": "toolWindow: the properties", "valid": true, "message": { "type": "toolWindow", "panel": "properties" } },
     { "name": "toolWindow: the outline", "valid": true, "message": { "type": "toolWindow", "panel": "outline" } },
+    { "name": "toolWindow: the toolbox, toggled", "valid": true, "message": { "type": "toolWindow", "panel": "toolbox", "toggle": true } },
+    { "name": "toolWindow with a toggle not true", "valid": false, "message": { "type": "toolWindow", "panel": "toolbox", "toggle": "yes" } },
     { "name": "toolWindow with another panel", "valid": false, "message": { "type": "toolWindow", "panel": "terminal" } },
     { "name": "toolWindow without a panel", "valid": false, "message": { "type": "toolWindow" } },
     { "name": "addTool", "valid": true, "message": { "type": "addTool", "itemId": "System.Windows.Forms.Button" } },

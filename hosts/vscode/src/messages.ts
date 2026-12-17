@@ -28,7 +28,7 @@ export type ToHostMessage =
   | { type: "openFile"; path: string; line?: number; column?: number }
   /** An agent's open_document (MCP): the form's file in this designer. */
   | { type: "openDesigner"; path: string }
-  | { type: "toolWindow"; panel: "toolbox" | "properties" | "outline" }
+  | { type: "toolWindow"; panel: "toolbox" | "properties" | "outline"; toggle?: true }
   | { type: "tool"; itemId: string | null }
   | { type: "addTool"; itemId: string }
   /** A toolbox tool window's HTML drag was let go at a point of the screen: the designers hear it (toolDrop). */
@@ -104,7 +104,7 @@ function isValid(m: Record<string, unknown>): boolean {
     case "openDesigner":
       return typeof m["path"] === "string" && m["path"] !== "";
     case "toolWindow":
-      return m["panel"] === "toolbox" || m["panel"] === "properties" || m["panel"] === "outline";
+      return (m["panel"] === "toolbox" || m["panel"] === "properties" || m["panel"] === "outline") && (m["toggle"] === undefined || m["toggle"] === true);
     case "tool":
       return typeof m["itemId"] === "string" || m["itemId"] === null;
     case "addTool":

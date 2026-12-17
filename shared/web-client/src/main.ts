@@ -1277,7 +1277,7 @@ function wireViewCode(client: RpcClient, documentId: number): void {
 
 /** A toolbar button that shows and hides a panel. */
 /** Where the IDE shows the panels as its own tool windows: the toolbar's panel buttons show those instead. */
-let hostPanels: ((panel: "toolbox" | "properties" | "outline") => void) | null = null;
+let hostPanels: ((panel: "toolbox" | "properties" | "outline", toggle?: boolean) => void) | null = null;
 
 function panelToggle(id: string, panel: HTMLElement): void {
   const toggle = element<HTMLButtonElement>(id);
@@ -1285,7 +1285,8 @@ function panelToggle(id: string, panel: HTMLElement): void {
   toggle.setAttribute("aria-pressed", String(!panel.hidden));
   toggle.addEventListener("click", () => {
     if (hostPanels && (panel.id === "toolbox" || panel.id === "properties" || panel.id === "outline")) {
-      hostPanels(panel.id);
+      // The IDE's tool window opens, or closes when it is on screen.
+      hostPanels(panel.id, true);
       return;
     }
 
@@ -1768,7 +1769,7 @@ async function main(): Promise<void> {
       // Their buttons show the host's tool windows.
       const link = hostLink;
       if (link) {
-        hostPanels = (panel) => link.showToolWindow(panel);
+        hostPanels = (panel, toggle) => link.showToolWindow(panel, toggle);
       }
     }
 

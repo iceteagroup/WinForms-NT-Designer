@@ -14,6 +14,7 @@ import { ownNativeDialog } from "./nativedialog";
 import { designerPage, statusPage } from "./pages";
 import { projectFile } from "./paths";
 import { SelectionStatus } from "./selectionstatus";
+import { toggleToolWindow } from "./toolwindows";
 import { BuildStatus, plainMessage, plainStatus, type BuildLine } from "./buildstatus";
 import { findProject, type RunningServer, type ServerManager } from "./server";
 import { DesignerSession } from "./session";
@@ -317,8 +318,13 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
       apply: (changed, edits) => follower.change(changed, edits),
       other: async (message) => {
         if (message.type === "toolWindow") {
-          // The designer's toolbar asks for a panel: its tool window.
-          await vscode.commands.executeCommand(`winformsNT.${message.panel}.focus`);
+          // The designer asks for a panel: its tool window. The toolbar's buttons (toggle) also close it when it is on
+          // screen.
+          if (message.toggle) {
+            await toggleToolWindow(message.panel);
+          } else {
+            await vscode.commands.executeCommand(`winformsNT.${message.panel}.focus`);
+          }
         } else if (message.type === "nativeDialog") {
           // An editor's dialog as a window of the system: modal over VS Code.
           ownNativeDialog(message.handle, this.log);

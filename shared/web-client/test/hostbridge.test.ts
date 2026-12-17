@@ -70,7 +70,7 @@ function isToHost(data: unknown): data is ToHost {
     case "tool":
       return typeof m["itemId"] === "string" || m["itemId"] === null;
     case "toolWindow":
-      return m["panel"] === "toolbox" || m["panel"] === "properties" || m["panel"] === "outline";
+      return (m["panel"] === "toolbox" || m["panel"] === "properties" || m["panel"] === "outline") && (m["toggle"] === undefined || m["toggle"] === true);
     case "addTool":
       return typeof m["itemId"] === "string";
     case "toolDrag":
@@ -277,6 +277,8 @@ describe("the bridge's fixtures", () => {
     expect(sent.pop()).toEqual(fixture("openFile at a line and column"));
     link.showToolWindow("toolbox");
     expect(sent.pop()).toEqual(fixture("toolWindow: the toolbox"));
+    link.showToolWindow("toolbox", true);
+    expect(sent.pop()).toEqual(fixture("toolWindow: the toolbox, toggled"));
     expect(sent).toEqual([]);
     expect(all.length).toBeGreaterThan(15);
     for (const message of all) {

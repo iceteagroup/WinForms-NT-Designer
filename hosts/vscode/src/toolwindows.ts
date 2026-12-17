@@ -21,12 +21,34 @@ export function toolWindowUrl(base: string, kind: ToolWindowKind, documentId: nu
   return `${base}?view=${kind}&attach=${documentId}&host=vscode&status=host&theme=${theme}${language ? `&lang=${encodeURIComponent(language)}` : ""}#token=${token}`;
 }
 
+/** The tool windows' providers, by kind (one each). */
+const providers = new Map<ToolWindowKind, ToolWindowProvider>();
+
+/**
+ * The designer toolbar's toolbox, properties and outline buttons: the tool window is hidden when it is on screen (as
+ * its Hide command does), and opened otherwise, with the focus left in the designer.
+ */
+export async function toggleToolWindow(kind: ToolWindowKind): Promise<void> {
+  if (providers.get(kind)?.visible) {
+    await vscode.commands.executeCommand(`${toolWindowIds[kind]}.removeView`);
+  } else {
+    await vscode.commands.executeCommand(`${toolWindowIds[kind]}.focus`);
+    await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+  }
+}
+
 export class ToolWindowProvider implements vscode.WebviewViewProvider {
   private view: vscode.WebviewView | null = null;
   private shown: string | null = null;
 
   constructor(private readonly kind: ToolWindowKind) {
+    providers.set(kind, this);
     onViewsChanged(() => this.render());
+  }
+
+  /** Whether the tool window is on screen. */
+  get visible(): boolean {
+    return this.view?.visible ?? false;
   }
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {

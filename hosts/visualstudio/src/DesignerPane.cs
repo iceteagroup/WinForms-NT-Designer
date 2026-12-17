@@ -436,7 +436,7 @@ namespace WinFormsNT.Designer.VisualStudio
                     OpenDesigner((string)message!["path"]!);
                     break;
                 case "toolWindow":
-                    _package.ShowToolWindow((string)message!["panel"]!);
+                    _package.ShowToolWindow((string)message!["panel"]!, message["toggle"]?.Type == JTokenType.Boolean && (bool)message["toggle"]!);
                     break;
                 case "diagnostics":
                     ShowProblems(Problems.Read(message!, _file, _project));

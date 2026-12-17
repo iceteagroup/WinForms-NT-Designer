@@ -102,7 +102,7 @@ class BridgeFixturesTest {
         )
         "openFile" -> ClientMessage.OpenFile(m.get("path").asString, m.get("line")?.asInt ?: 0, m.get("column")?.asInt ?: 0)
         "openDesigner" -> ClientMessage.OpenDesigner(m.get("path").asString)
-        "toolWindow" -> ClientMessage.ShowToolWindow(m.get("panel").asString)
+        "toolWindow" -> ClientMessage.ShowToolWindow(m.get("panel").asString, m.get("toggle")?.asBoolean ?: false)
         "tool" -> ClientMessage.Tool(m.get("itemId").takeUnless { it.isJsonNull }?.asString)
         "addTool" -> ClientMessage.AddTool(m.get("itemId").asString)
         "toolDrag" -> ClientMessage.ToolDrag(m.get("itemId").asString, m.get("phase").asString)

@@ -88,6 +88,9 @@ namespace WinFormsNT.Designer.VisualStudio
                     // A view whose window never comes (closed while starting, a tool window never shown) would hold this
                     // task, and Visual Studio's shutdown joins the package's tasks: the wait ends with the package.
                     await started.WithCancellation(package.DisposalToken);
+                    // No Inspect in the page's context menu (the text boxes'), and no F12: the developer tools are the
+                    // browser's, not the designer's.
+                    view.CoreWebView2.Settings.AreDevToolsEnabled = false;
                     view.Source = new Uri(url);
                 }
                 catch (OperationCanceledException) when (package.DisposalToken.IsCancellationRequested)

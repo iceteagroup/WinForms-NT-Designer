@@ -762,7 +762,11 @@ namespace WinFormsNT.Designer.VisualStudio
         };
 
         /// <summary>Shows a tool window (the designer's toolbar asks for it, or the first designer opened).</summary>
-        internal void ShowToolWindow(string panel)
+        /// <summary>
+        ///  Shows a panel's tool window. With <paramref name="toggle"/> (the designer toolbar's panel buttons) a tool
+        ///  window that is on screen is hidden instead.
+        /// </summary>
+        internal void ShowToolWindow(string panel, bool toggle = false)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             try
@@ -773,13 +777,27 @@ namespace WinFormsNT.Designer.VisualStudio
                     Guid documentOutline = new Guid(ToolWindowGuids80.DocumentOutline);
                     if (ErrorHandler.Succeeded(shell.FindToolWindow((uint)__VSFINDTOOLWIN.FTW_fForceCreate, ref documentOutline, out IVsWindowFrame outline)) && outline != null)
                     {
-                        outline.Show();
+                        if (toggle && OnScreen(outline))
+                        {
+                            outline.Hide();
+                        }
+                        else
+                        {
+                            outline.Show();
+                        }
+
                         return;
                     }
                 }
 
                 if (ToolWindowType(panel) is Type type && FindToolWindow(type, 0, true) is DesignerToolWindow window && window.Frame is IVsWindowFrame frame)
                 {
+                    if (toggle && OnScreen(frame))
+                    {
+                        frame.Hide();
+                        return;
+                    }
+
                     frame.Show();
                     window.Attach(ToolWindowTarget);
                 }
@@ -788,6 +806,12 @@ namespace WinFormsNT.Designer.VisualStudio
             {
                 Log($"The {panel} tool window could not be shown: {e}");
             }
+        }
+
+        private static bool OnScreen(IVsWindowFrame frame)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            return ErrorHandler.Succeeded(frame.IsOnScreen(out int onScreen)) && onScreen != 0;
         }
 
         /// <summary>

@@ -24,7 +24,7 @@ sealed interface ClientMessage {
     data class Tool(val itemId: String?) : ClientMessage
 
     /** The designer's toolbar asks for a panel shown as a tool window: "toolbox", "properties" or "outline". */
-    data class ShowToolWindow(val panel: String) : ClientMessage
+    data class ShowToolWindow(val panel: String, val toggle: Boolean = false) : ClientMessage
 
     /** A toolbox item double-clicked in the tool window: the active designer adds it. */
     data class AddTool(val itemId: String) : ClientMessage
@@ -94,7 +94,12 @@ object Messages {
             "viewReady" -> ClientMessage.ViewReady
             "addTool" -> m.string("itemId")?.let { ClientMessage.AddTool(it) }
             "toolDrag" -> ClientMessage.ToolDrag(m.string("itemId") ?: return null, m.string("phase")?.takeIf { it in setOf("move", "drop", "cancel") } ?: return null)
-            "toolWindow" -> m.string("panel")?.takeIf { it in setOf("toolbox", "properties", "outline") }?.let { ClientMessage.ShowToolWindow(it) }
+            "toolWindow" -> {
+                // toggle (the toolbar's panel buttons): true or absent.
+                val toggle = m.get("toggle")
+                if (toggle != null && !(toggle.isJsonPrimitive && toggle.asJsonPrimitive.isBoolean && toggle.asBoolean)) return null
+                m.string("panel")?.takeIf { it in setOf("toolbox", "properties", "outline") }?.let { ClientMessage.ShowToolWindow(it, toggle != null) }
+            }
             "openDesigner" -> m.string("path")?.takeIf { it.isNotEmpty() }?.let { ClientMessage.OpenDesigner(it) }
             "openFile" -> ClientMessage.OpenFile(
                 m.string("path") ?: return null,

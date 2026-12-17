@@ -29,7 +29,7 @@ export type ToHost =
   /** A toolbox tool window chose an item (null: none): the host passes it to the active designer. */
   | { type: "tool"; itemId: string | null }
   /** The designer's toolbar asks for a panel the host shows as a tool window. */
-  | { type: "toolWindow"; panel: "toolbox" | "properties" | "outline" }
+  | { type: "toolWindow"; panel: "toolbox" | "properties" | "outline"; toggle?: true }
   /** A toolbox tool window's item double-clicked: the host passes it to the active designer, which adds it. */
   | { type: "addTool"; itemId: string }
   /**
@@ -306,7 +306,7 @@ export interface HostLink {
   openFile(path: string, line?: number, column?: number): void;
 
   /** Shows the host's tool window for a panel (the toolbox, the properties, the outline). */
-  showToolWindow(panel: "toolbox" | "properties" | "outline"): void;
+  showToolWindow(panel: "toolbox" | "properties" | "outline", toggle?: boolean): void;
 
   /** An editor's dialog opened as a window of the system: the host owns it and is blocked while it is open. */
   nativeDialog(handle: number): void;
@@ -386,7 +386,8 @@ export const hostMessage = {
   /** Where on the screen a toolbox tool window's drag was let go (VS Code). */
   toolDrop: (itemId: string, screenX: number, screenY: number): ToHost => ({ type: "toolDrop", itemId, screenX, screenY }),
   /** The designer's toolbar asks for a panel the host shows as a tool window. */
-  toolWindow: (panel: "toolbox" | "properties" | "outline"): ToHost => ({ type: "toolWindow", panel }),
+  /** toggle (the toolbar's panel buttons): the tool window closes when it is on screen. */
+  toolWindow: (panel: "toolbox" | "properties" | "outline", toggle = false): ToHost => (toggle ? { type: "toolWindow", panel, toggle: true } : { type: "toolWindow", panel }),
   /** An editor's native dialog. */
   nativeDialog: (handle: number): ToHost => ({ type: "nativeDialog", handle }),
   /** That dialog has ended. */
@@ -545,7 +546,7 @@ export function connectHost(
     .catch(() => undefined);
   return {
     openFile: (path, line, column) => send(hostMessage.openFile(path, line, column)),
-    showToolWindow: (panel) => send(hostMessage.toolWindow(panel)),
+    showToolWindow: (panel, toggle) => send(hostMessage.toolWindow(panel, toggle)),
     nativeDialog: (handle) => send(hostMessage.nativeDialog(handle)),
     nativeDialogClosed: (handle) => send(hostMessage.nativeDialogClosed(handle)),
     requestSave: () => send(hostMessage.saveRequested()),
