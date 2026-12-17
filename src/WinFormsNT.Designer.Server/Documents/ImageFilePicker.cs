@@ -8,8 +8,8 @@ namespace WinFormsNT.Designer.Server.Documents;
 /// <summary>
 ///  The Open dialog of the designer's image editors (Select Resource's Import..., the image list's Add), as is usual:
 ///  winforms-nt's file dialog with the image file types, starting in the project's folder. Over a window of the
-///  system it is the system's own Open dialog (on Windows, winforms-nt's NativeUI.DesktopDialogs, which the server
-///  turns on with native dialogs); over a streamed editor it is streamed over it, as the editor's popups are.
+///  system it is the system's own Open dialog (winforms-nt's NativeUI.Dialogs, Native by default: Windows, macOS,
+///  Linux with the XDG desktop portal); over a streamed editor it is streamed over it, as the editor's popups are.
 /// </summary>
 internal static class ImageFilePicker
 {

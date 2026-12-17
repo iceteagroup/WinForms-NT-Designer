@@ -126,9 +126,8 @@ public sealed class DesignerServer : IAsyncDisposable
         UiThread.Current.Platform.NativeDialogs = options.NativeDialogs;
         if (options.NativeDialogs)
         {
-            // Their file dialogs (Select Resource's Import..., a file name's editor) are the system's own: winforms-nt's
-            // NativeUI.DesktopDialogs, set as its AppContext switch (read when the first file dialog opens).
-            AppContext.SetData("WinFormsNt.DesktopDialogs", "true");
+            // Their file dialogs (Select Resource's Import..., a file name's editor) are the system's own: winforms-nt
+            // shows them over a window of the system by default (NativeUI.Dialogs).
             logger.LogInformation("Editor dialogs open as windows of the system.");
         }
         server._designAssemblyFound = location => LogDesignAssembly(logger, location);
