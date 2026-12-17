@@ -200,7 +200,7 @@ test("the toolbox's toolbar: icons only, refresh; items tell where they come fro
   expect(await page.evaluate(() => localStorage.getItem("winformsNT.designer.toolboxView"))).toBe('{"iconsOnly":false}');
   // The tooltip is Visual Studio's: the name, the version and assembly, the provenance, then the description; the
   // type's full name is in none of its lines.
-  await expect(button).toHaveAttribute("title", /^Button\nVersion \d\S* from System\.Windows\.Forms\nWinForms-NT \(package WinFormsNT \d.+\)\n\n.+$/);
+  await expect(button).toHaveAttribute("title", /^Button\nVersion \d\S* from System\.Windows\.Forms\nWinForms-NT \(package IceTeaGroup\.WinForms-NT \d.+\)\n\n.+$/);
   expect(await button.getAttribute("title")).not.toContain("System.Windows.Forms.Button");
 
   // A category's header folds it, and unfolds it; a filter shows its matches in a folded category too.

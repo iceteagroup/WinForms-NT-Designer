@@ -221,6 +221,9 @@ test("a tool window whose connection alone is lost attaches again by itself; whi
   await panel.waitForTimeout(settledMs);
   await panel.evaluate(() => ((window as unknown as { firstLoad: boolean }).firstLoad = true));
   await page.close();
+  // The server drops the document when it sees the designer's connection close, which takes a moment: the window's
+  // first try to attach again (at once) must not find it still there.
+  await panel.waitForTimeout(2000);
   close!();
   await expect(panel.locator("body")).toHaveAttribute("data-status", "closed");
   const lost = panel.locator("#connection-lost");
