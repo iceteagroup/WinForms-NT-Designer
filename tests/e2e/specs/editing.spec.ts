@@ -220,29 +220,23 @@ async function dragOn(page: Page, from: { x: number; y: number }, to: { x: numbe
 
 const center = (r: GlyphJson["rect"]) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 
-test("the toolbar's Undo and Redo undo and redo the last change", async ({ page }) => {
+test("Ctrl+Z and Ctrl+Y undo and redo the last change", async ({ page }) => {
   const path = join(project.directory, "LoginForm.Designer.cs");
   const original = readFileSync(path, "utf8");
   await openForm(page, "LoginForm.cs");
   const overlay = page.locator("#overlay");
-  const undo = page.locator("#undo-button");
-  const redo = page.locator("#redo-button");
-  await expect(undo).toBeDisabled();
   const [label] = await locateControls(page, "userLabel");
   await clickCenter(page, label!);
   await expect(overlay).toHaveAttribute("data-selection", "userLabel");
   await page.keyboard.press("Delete");
   await expect(overlay).toHaveAttribute("data-selection", "LoginForm");
-  await expect(undo).toBeEnabled();
 
-  await undo.click();
-  await expect(redo).toBeEnabled();
-  await save(page);
-  expect(readFileSync(path, "utf8")).toBe(original);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await save(page), readFileSync(path, "utf8"))).toBe(original);
 
-  await redo.click();
-  await expect(redo).toBeDisabled();
-  await save(page);
+  await overlay.focus();
+  await page.keyboard.press("Control+y");
+  await expect.poll(async () => (await save(page), readFileSync(path, "utf8"))).not.toContain("this.userLabel = new");
   expect(readFileSync(path, "utf8")).not.toContain("this.userLabel = new");
 });
 
@@ -612,7 +606,7 @@ test("a right click on a control selects it and shows Visual Studio's context me
 
 test("the toolbar's buttons show their tooltips, drawn by the page; the page is in the host's language", async ({ page }) => {
   await openForm(page, "LoginForm.cs", "&lang=it-IT");
-  await expect(page.locator("#undo-button")).toHaveAttribute("title", "Annulla (CTRL+Z)");
+  await expect(page.locator("#snap-toggle")).toHaveAttribute("title", "Allinea alla griglia");
   await page.locator("#snap-toggle").hover();
   await expect(page.locator(".tooltip")).toHaveText("Allinea alla griglia");
   await page.mouse.move(0, 0);

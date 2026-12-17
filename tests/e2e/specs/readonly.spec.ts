@@ -144,7 +144,6 @@ test("a document the host holds read-only shows why, has no handles and edits no
   await expect.poll(() => kinds(designer)).toEqual(["selectionBorder"]);
   await expect(text).toBeDisabled();
   await expect(text).toHaveValue("Sign in");
-  await expect(designer.locator("#undo-button")).toBeDisabled();
   await expect(toolboxItem).toBeDisabled();
   await expect(banner.locator(".readonly-reason")).toHaveAttribute("title", "Read-only while debugging");
 

@@ -1000,25 +1000,6 @@ async function openDocument(
       });
     }
 
-    // Undo and Redo: enabled as the command states say.
-    for (const [buttonId, commandId] of [
-      ["undo-button", "edit.undo"],
-      ["redo-button", "edit.redo"],
-    ] as const) {
-      const button = element<HTMLButtonElement>(buttonId);
-      button.addEventListener("click", () => void client.request("command/invoke", { documentId, commandId }));
-      const apply = (states: readonly { id: string; enabled: boolean }[]) => {
-        const state = states.find((s) => s.id === commandId);
-        button.disabled = !(state?.enabled ?? false);
-      };
-      client.on("commands/changed", (p) => {
-        if (p.documentId === documentId) {
-          apply(p.states);
-        }
-      });
-      void client.request("command/status", { documentId }).then((r) => apply(r.states));
-    }
-
     // The form theme: winforms-nt's themes, commands of the "theme" group (the checked one is in use).
     const formTheme = element<HTMLSelectElement>("form-theme-select");
     enhanceSelect(formTheme);

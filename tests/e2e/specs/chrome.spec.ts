@@ -121,7 +121,7 @@ test("toolbar items move into the overflow menu as the window narrows, and back"
 
   // Narrower: more items go, from the end, in order.
   await page.setViewportSize({ width: 280, height: 600 });
-  await expect(toolbar).toHaveAttribute("data-overflow", /^(theme,)?(zoom,)?formtheme,undo,redo,toolbox,outline,properties,taborder,visibility,code,grid,selection$/);
+  await expect(toolbar).toHaveAttribute("data-overflow", /^(theme,)?(zoom,)?formtheme,toolbox,outline,properties,taborder,visibility,code,grid,selection$/);
   // In the menu the items are a menu's: a toggle is a checked item (a check mark, no boxed button), a button an item.
   await page.locator("#overflow").click();
   const inMenu = page.locator("#overflow-menu");
