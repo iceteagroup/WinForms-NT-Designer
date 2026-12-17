@@ -999,7 +999,10 @@ public sealed class StripTests : StripTestBase
             string text = Text(documentId);
             Assert.Contains("this.fileToolStripMenuItem.Text = \"&File\";", text, StringComparison.Ordinal);
             Assert.Contains("this.newToolStripMenuItem.ShortcutKeys = ((System.Windows.Forms.Keys)((System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.N)));", text, StringComparison.Ordinal);
-            Assert.DoesNotContain(".Image = ", text, StringComparison.Ordinal);
+            // New, Open, Save, Print, Print Preview, Cut, Copy and Paste have their images, in the form's .resx.
+            Assert.Contains("this.newToolStripMenuItem.Image = ((System.Drawing.Image)(resources.GetObject(\"newToolStripMenuItem.Image\")));", text, StringComparison.Ordinal);
+            Assert.Contains("name=\"newToolStripMenuItem.Image\"", _server.Documents.Find(documentId)!.File!.ResxText, StringComparison.Ordinal);
+            Assert.DoesNotContain("exitToolStripMenuItem.Image", text, StringComparison.Ordinal);
 
             // Once more: every name is taken, so each item gets the next one.
             await CallAsync(client, "action/invoke", new { documentId, componentId = "menuStrip1", actionId = items[1].GetProperty("id").GetString() });
@@ -1013,7 +1016,7 @@ public sealed class StripTests : StripTestBase
         }
     }
 
-    /// <summary>Insert Standard Items on a tool strip: the standard buttons with their texts shown (there are no images), in one undo step (golden file); not offered on a status strip.</summary>
+    /// <summary>Insert Standard Items on a tool strip: the standard buttons with their images, in one undo step (golden file); not offered on a status strip.</summary>
     [Fact]
     public async Task InsertStandardItems_FillsAToolStrip_InOneStep()
     {
@@ -1025,7 +1028,9 @@ public sealed class StripTests : StripTestBase
             Assert.Equal(["Add Button", "Add Label", "Add Separator", "Insert Standard Items", "RenderMode", "Dock", "GripStyle", "Edit Items"], items.Select(i => i.GetProperty("displayName").GetString()));
             await CallAsync(client, "action/invoke", new { documentId, componentId = "toolStrip1", actionId = items[3].GetProperty("id").GetString() });
             await AssertGoldenAsync("Strip_StandardToolStrip", documentId);
-            Assert.DoesNotContain(".Image = ", Text(documentId), StringComparison.Ordinal);
+            // Each button shows its image (in the form's .resx), its text being its tooltip, as Visual Studio's.
+            Assert.Contains("this.newToolStripButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;", Text(documentId), StringComparison.Ordinal);
+            Assert.Contains("this.helpToolStripButton.Image = ((System.Drawing.Image)(resources.GetObject(\"helpToolStripButton.Image\")));", Text(documentId), StringComparison.Ordinal);
             await CallAsync(client, "undo", new { documentId });
             Assert.Equal(original, Text(documentId));
             Assert.False(await CanUndoAsync(client, documentId));

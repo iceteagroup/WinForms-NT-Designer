@@ -52,7 +52,14 @@ public sealed record OutlineNode(string Id, string TypeName, IReadOnlyList<Outli
 }
 
 /// <summary><c>outline/get</c>: the root's tree and the component tray.</summary>
-public sealed record OutlineResult(OutlineNode Root, IReadOnlyList<OutlineNode> Tray);
+public sealed record OutlineResult(OutlineNode Root, IReadOnlyList<OutlineNode> Tray)
+{
+    /// <summary>
+    ///  The other named components of the design, neither controls nor in the tray: a list view's column headers, a
+    ///  strip's items, a grid's columns. The property grid's component list names them, as Visual Studio's does.
+    /// </summary>
+    public IReadOnlyList<OutlineNode>? Others { get; init; }
+}
 
 /// <summary>
 ///  <c>component/move</c>: moves controls into <see cref="ParentId"/> at <see cref="Index"/> of its <c>Controls</c>

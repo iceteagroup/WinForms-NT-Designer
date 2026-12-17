@@ -86,10 +86,6 @@ namespace Corpus
             this.sizeColumn.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.sizeColumn.Width = 100;
             // 
-            // columnHeader1
-            // 
-            this.columnHeader1.Text = "ColumnHeader";
-            // 
             // SplitterForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);

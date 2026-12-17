@@ -82,6 +82,9 @@ const table: Record<string, readonly [string, string, string, string]> = {
   "Read-only": ["Sola lettura", "Solo lectura", "Lecture seule", "Schreibgeschützt"],
   "The document is read-only.": ["Il documento è di sola lettura.", "El documento es de solo lectura.", "Le document est en lecture seule.", "Das Dokument ist schreibgeschützt."],
 
+  // A value the property grid's server refused.
+  "Invalid property value: {0}": ["Valore della proprietà non valido: {0}", "Valor de propiedad no válido: {0}", "Valeur de propriété non valide : {0}", "Ungültiger Eigenschaftswert: {0}"],
+
   // The language a Localizable form is shown in.
   "Language: {0}": ["Lingua: {0}", "Idioma: {0}", "Langue : {0}", "Sprache: {0}"],
   "The form is shown in {0}: localizable values go to this language's resource file. Switch Language to (Default) to add, delete, rename or re-parent components.": [

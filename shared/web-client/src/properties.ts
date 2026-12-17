@@ -142,6 +142,12 @@ export class PropertyPanel {
   /** Called when a property was changed here (tests). */
   onChanged: ((name: string) => void) | null = null;
 
+  /**
+   * Called with the server's reason when it refused a value (Margin "1,2,3": "expected left, top, right, bottom"), for
+   * the page to show it; with null when a value was then taken.
+   */
+  onError: ((message: string | null) => void) | null = null;
+
   /** Called with where an event's handler is (the host shows the code; alone in a browser a notice says where). */
   onShowCode: ((result: EventSetResult) => void) | null = null;
 
@@ -289,13 +295,21 @@ export class PropertyPanel {
       return;
     }
 
+    // Each component once: a strip is both on the surface and in the tray. Then the components of other components
+    // (column headers, strip items, grid columns), as Visual Studio's list names them.
     const options: HTMLOptionElement[] = [];
+    const listed = new Set<string>();
     const add = (node: OutlineNode) => {
-      options.push(new Option(`${node.id}  ${node.typeName.split(".").pop()}`, node.id));
+      if (!listed.has(node.id)) {
+        listed.add(node.id);
+        options.push(new Option(`${node.id}  ${node.typeName.split(".").pop()}`, node.id));
+      }
+
       node.children.forEach(add);
     };
     add(outline.root);
     outline.tray.forEach(add);
+    (outline.others ?? []).forEach(add);
     this.picker.replaceChildren(new Option("", ""), ...options);
     this.syncPicker();
   }
@@ -976,10 +990,13 @@ export class PropertyPanel {
     try {
       await request();
       delete this.element.dataset["error"];
+      this.onError?.(null);
       this.onChanged?.(name);
     } catch (error) {
       // The server refused the value (a converter's error): shown, and the grid shows the value it has.
-      this.element.dataset["error"] = error instanceof Error ? error.message : String(error);
+      const message = error instanceof Error ? error.message : String(error);
+      this.element.dataset["error"] = message;
+      this.onError?.(message);
       this.render();
     }
   }

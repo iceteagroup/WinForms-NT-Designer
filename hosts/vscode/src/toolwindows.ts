@@ -5,7 +5,7 @@ import * as vscode from "vscode";
 import { fromHost, toHost } from "./messages";
 import { plainMessage } from "./buildstatus";
 import { panelPage } from "./pages";
-import { onViewsChanged, openProjectFile, views } from "./provider";
+import { onViewsChanged, openProjectFile, views, type DesignerBuildBar } from "./provider";
 import { ownNativeDialog } from "./nativedialog";
 
 export type ToolWindowKind = "toolbox" | "properties" | "outline";
@@ -41,7 +41,13 @@ export class ToolWindowProvider implements vscode.WebviewViewProvider {
   private view: vscode.WebviewView | null = null;
   private shown: string | null = null;
 
-  constructor(private readonly kind: ToolWindowKind) {
+  /** The page's own build (the toolbox's Refresh), in the status bar with Cancel: Cancel comes back to the page. */
+  private readonly buildKey = { post: (message: unknown) => void this.view?.webview.postMessage(message) };
+
+  constructor(
+    private readonly kind: ToolWindowKind,
+    private readonly buildBar?: DesignerBuildBar,
+  ) {
     providers.set(kind, this);
     onViewsChanged(() => this.render());
   }
@@ -73,6 +79,11 @@ export class ToolWindowProvider implements vscode.WebviewViewProvider {
       } else if (message?.type === "nativeDialog") {
         // An editor's dialog opened from a tool window as a window of the system: modal over VS Code.
         ownNativeDialog(message.handle, () => undefined);
+      } else if (message?.type === "buildProgress") {
+        this.buildBar?.builds.set(this.buildKey, message.text, message.cancellable);
+      } else if (message?.type === "toolWindow") {
+        // The outline's menu asks for the properties: their tool window.
+        await (message.toggle ? toggleToolWindow(message.panel) : vscode.commands.executeCommand(`${toolWindowIds[message.panel]}.focus`));
       } else if (message?.type === "notice") {
         // What a tool window's page has to say that nothing else shows: VS Code's own notification.
         void (message.severity === "error" ? vscode.window.showErrorMessage(plainMessage(message.message)) : vscode.window.showInformationMessage(plainMessage(message.message)));
@@ -80,6 +91,7 @@ export class ToolWindowProvider implements vscode.WebviewViewProvider {
     });
     webviewView.onDidDispose(() => {
       this.view = null;
+      this.buildBar?.builds.set(this.buildKey, null, false);
     });
     this.render();
   }

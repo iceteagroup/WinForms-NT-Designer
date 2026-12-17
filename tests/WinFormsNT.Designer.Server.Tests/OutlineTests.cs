@@ -53,6 +53,21 @@ public sealed class OutlineTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  The named components neither in the tree nor in the tray (a list view's column headers) come apart, for the
+    ///  property grid's list of components: they are named and changed there, as in Visual Studio.
+    /// </summary>
+    [Fact]
+    public async Task ColumnHeaders_AreListedApart()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("ListGroupsForm");
+        await using (client)
+        {
+            JsonElement outline = await CallAsync(client, "outline/get", new { documentId });
+            Assert.Contains(outline.GetProperty("others").EnumerateArray(), n => n.GetProperty("id").GetString() == "nameColumn" && n.GetProperty("typeName").GetString() == "System.Windows.Forms.ColumnHeader");
+        }
+    }
+
     [Theory]
     [InlineData("smallRadio", "outline.moveUp", "Outline_MoveUp")]
     [InlineData("largeRadio", "outline.moveDown", "Outline_MoveDown")]

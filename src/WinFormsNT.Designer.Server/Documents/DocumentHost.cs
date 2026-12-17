@@ -962,6 +962,7 @@ public sealed partial class DocumentHost : IDisposable
         }
 
         ComponentDesigners.Faulted -= OnDesignerFaulted;
+        ComponentDesigners.DesignerNotFound -= OnDesignerNotFound;
         (DesignDocument, FrameStreamer)[] entries;
         lock (_open)
         {

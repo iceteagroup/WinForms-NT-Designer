@@ -27,6 +27,7 @@ public sealed partial class DocumentHost
         session.Handle<ComponentRef, ActionListResult>(RpcMethods.ActionList, ListActionsAsync);
         session.Handle<ActionInvokeParams, object>(RpcMethods.ActionInvoke, InvokeActionAsync);
         ComponentDesigners.Faulted += OnDesignerFaulted;
+        ComponentDesigners.DesignerNotFound += OnDesignerNotFound;
     }
 
     /// <summary>
@@ -298,6 +299,8 @@ public sealed partial class DocumentHost
         // What goes to the .resx of a Localizable form instead of the code: the localizable values of
         // the components changed and of those added.
         List<DesignerFile.LocalizedValue> resx = [];
+        // The images of the components added (the standard items'): the form's .resx entries their code reads.
+        List<(string Key, byte[] Bytes)> images = [];
         (List<(string Component, string Property, string? Code)> changes, List<NewComponent> added, IReadOnlyList<string> removed, List<(string Owner, string Member, string[] Items)> collections,
             List<(string Owner, string Member, string[] Items)> styleCollections, List<(string Table, Action<DesignerCodeEditor> Write)> tableEdits) = _ui.InvokeAsync(() =>
         {
@@ -368,7 +371,7 @@ public sealed partial class DocumentHost
             // In a Localizable form (the root's values are applied from the .resx) a new component is written as
             // Visual Studio writes it: resources.ApplyResources(this.x, "x") and its localizable values in the .resx.
             bool localizable = LocalizedKey(file, design.Code.ClassName) is not null;
-            List<NewComponent> components = [.. recorded.Added.OrderBy(Depth).Select(c => New(design, c, localizable ? resx : null))];
+            List<NewComponent> components = [.. recorded.Added.OrderBy(Depth).Select(c => New(design, c, localizable ? resx : null, images))];
             // A strip item added to a designed strip (or menu item): the owner's Items (DropDownItems) is written again
             //. So is a collection of strip items a designer announced as changed (an item put in another
             // place, moved to another menu, inserted before another), in the
@@ -469,6 +472,11 @@ public sealed partial class DocumentHost
 
         TextEdit? edit = changes.Count == 0 && added.Count == 0 && removed.Count == 0 && collections.Count == 0 && styleCollections.Count == 0 && tableEdits.Count == 0 && resx.Count == 0 ? null : file.Apply(description, editor =>
         {
+            if (images.Count > 0)
+            {
+                editor.EnsureResources();
+            }
+
             foreach (string name in removed)
             {
                 editor.RemoveComponent(name);
@@ -501,7 +509,7 @@ public sealed partial class DocumentHost
             }
 
             tableEdits.ForEach(edit => edit.Write(editor));
-        }, localizedChange: resx);
+        }, resxChange: images.Count == 0 ? null : text => images.Aggregate(text ?? ResxMetadata.NewResx(file.Editor.Code.NewLine), (r, image) => ResxData.SetImage(r, image.Key, image.Bytes)), localizedChange: resx);
         run.Completed = true;
         run.Written = edit is not null;
         return edit;
@@ -615,11 +623,35 @@ public sealed partial class DocumentHost
     ///  localizable values are added there under its name, and its code applies them
     ///  (<c>resources.ApplyResources(this.x, "x")</c>).
     /// </param>
-    private static NewComponent New(LoadedDesign design, IComponent component, List<DesignerFile.LocalizedValue>? resx = null)
+    /// <param name="images">
+    ///  Receives the images the component has (a standard item's): each is an entry of the form's .resx, which its code
+    ///  reads (<c>resources.GetObject("x.Image")</c>), as Visual Studio writes it. Null: images are not written.
+    /// </param>
+    private static NewComponent New(LoadedDesign design, IComponent component, List<DesignerFile.LocalizedValue>? resx = null, List<(string Key, byte[] Bytes)>? images = null)
     {
         string name = component.Site?.Name ?? throw new RpcException(RpcErrorCodes.InternalError, "A created component has no name.");
         int resxBefore = resx?.Count ?? 0;
         List<(string, string)> properties = SerializedProperties(component, resx);
+        if (images is not null)
+        {
+            foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(component))
+            {
+                if (!typeof(System.Drawing.Image).IsAssignableFrom(property.PropertyType) || property.IsReadOnly || property.SerializationVisibility != DesignerSerializationVisibility.Visible
+                    || !property.ShouldSerializeValue(component) || property.GetValue(component) is not System.Drawing.Image image)
+                {
+                    continue;
+                }
+
+                string key = $"{name}.{property.Name}";
+                using MemoryStream png = new();
+                image.Save(png, System.Drawing.Imaging.ImageFormat.Png);
+                images.Add((key, png.ToArray()));
+                properties.RemoveAll(p => p.Item1 == property.Name);
+                resx?.RemoveAll(v => v.Name == key);
+                properties.Add((property.Name, $"(({CodeValueWriter.TypeName(property.PropertyType)})(resources.GetObject(\"{key}\")))"));
+            }
+        }
+
         IReadOnlyList<string> statements = resx is not null && HasLocalizableProperties(component) ? [DesignerCodeEditor.ApplyResourcesCall(name)] : [];
         string? applyAt = FirstResxProperty(name, resx?.Skip(resxBefore) ?? []);
 
@@ -658,6 +690,14 @@ public sealed partial class DocumentHost
 
             object? value = property.GetValue(component);
             if (component is Control && property.Name is nameof(Control.Visible) or nameof(Control.Enabled) && value is true)
+            {
+                continue;
+            }
+
+            // A grid column's Width at its default (100), or set by Fill, is not written, as Visual Studio's column
+            // designer leaves it out.
+            if (component is DataGridViewColumn column && property.Name == nameof(DataGridViewColumn.Width)
+                && (value is 100 || column.InheritedAutoSizeMode == DataGridViewAutoSizeColumnMode.Fill))
             {
                 continue;
             }
@@ -780,6 +820,34 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>A designer failed and was replaced (fault isolation): its document reports it, with the stack trace.</summary>
+    /// <summary>
+    ///  A component's Designer attribute names a designer that is not there (a design assembly missing): said once per
+    ///  designer in the document's problems and in the log; the built-in designer stands in.
+    /// </summary>
+    private void OnDesignerNotFound(IComponent component, string designer)
+    {
+        DesignDocument? document;
+        lock (_open)
+        {
+            document = _open.Values.Select(e => e.Document).FirstOrDefault(d => d.File?.Design?.Container == component.Site?.Container);
+        }
+
+        if (document is null)
+        {
+            return;
+        }
+
+        string message = $"The designer {designer} that {component.GetType().FullName} names was not found (its design assembly is missing next to the control's assembly and in its package): the default designer is used.";
+        if (document.DesignerFaults.Any(d => d.Message == message))
+        {
+            return;
+        }
+
+        _logger.LogWarning("{Message}", message);
+        document.DesignerFaults.Add(new Diagnostic(DiagnosticSeverity.Warning, "WFD6003", message) { ComponentId = component.Site?.Name });
+        _ = _session.NotifyAsync(RpcMethods.DiagnosticsUpdate, new DiagnosticsUpdateParams(document.Id, [.. document.LoadDiagnostics, .. document.DesignerFaults]), CancellationToken.None);
+    }
+
     private void OnDesignerFaulted(IComponent component, Type designer, Exception exception)
     {
         DesignDocument? document;

@@ -176,6 +176,16 @@ export class DesignerSession<S> {
     }
   }
 
+  /**
+   * A setting the page is shown with changed (toolWindows: the page's own panels or the tool windows): a designer
+   * that runs shows a new page, on the same server; the form's changes go to it from VS Code's documents.
+   */
+  async pageSettingsChanged(): Promise<void> {
+    if (!this.disposed && this.current !== null && !this.restartable) {
+      await this.start();
+    }
+  }
+
   /** Whether Restart is shown because the last start failed. */
   get startFailed(): boolean {
     return this.failed;

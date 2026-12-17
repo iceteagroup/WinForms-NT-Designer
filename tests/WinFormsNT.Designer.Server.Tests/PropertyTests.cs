@@ -37,10 +37,20 @@ public sealed class PropertyTests : FormServerTests
             Assert.Equal("Bottom, Right", anchor.GetProperty("valueText").GetString());
             Assert.False(anchor.GetProperty("isDefault").GetBoolean());
 
+            // As in a .NET app (ApplicationConfiguration.Initialize): not compatible text rendering, which is the default.
+            JsonElement compatible = Property(list, "UseCompatibleTextRendering");
+            Assert.Equal("False", compatible.GetProperty("valueText").GetString());
+            Assert.True(compatible.GetProperty("isDefault").GetBoolean());
+
             Assert.Contains("Fill", Property(list, "Dock").GetProperty("standardValues").EnumerateArray().Select(v => v.GetString()));
             JsonElement font = Property(list, "Font");
             Assert.Contains(font.GetProperty("children").EnumerateArray(), c => c.GetProperty("name").GetString() == "Font.Size");
             Assert.Contains(font.GetProperty("children").EnumerateArray(), c => c.GetProperty("name").GetString() == "Font.Bold");
+            // The default font is shown as the family it asks for, not the one drawn where Segoe UI is not installed.
+            Assert.StartsWith("Segoe UI, 9", font.GetProperty("valueText").GetString(), StringComparison.Ordinal);
+            Assert.Equal("Segoe UI", font.GetProperty("children").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Font.Name").GetProperty("valueText").GetString());
+            // A font is made anew from its parts: each part is edited in the grid, as in Visual Studio's.
+            Assert.All(font.GetProperty("children").EnumerateArray(), c => Assert.False(c.GetProperty("isReadOnly").GetBoolean(), c.GetProperty("name").GetString()));
         }
     }
 
@@ -771,6 +781,12 @@ public sealed class PropertyTests : FormServerTests
             Assert.Contains($"this.{name}.Text = \"{name}\";", text, StringComparison.Ordinal);
             Assert.DoesNotContain("TabPages.AddRange", text, StringComparison.Ordinal);
 
+            // As the smart tag's Add Tab writes a page: named, padded, the visual style's back color, and last.
+            Assert.Contains($"this.{name}.Name = \"{name}\";", text, StringComparison.Ordinal);
+            Assert.Contains($"this.{name}.Padding = new System.Windows.Forms.Padding(3);", text, StringComparison.Ordinal);
+            Assert.Contains($"this.{name}.UseVisualStyleBackColor = true;", text, StringComparison.Ordinal);
+            Assert.Equal(name, System.Text.RegularExpressions.Regex.Matches(text, $@"this\.{tabs}\.Controls\.Add\(this\.(\w+)\);").Last().Groups[1].Value);
+
             await CallAsync(client, "undo", new { documentId });
             Assert.Equal(before, Text(documentId));
 
@@ -783,6 +799,41 @@ public sealed class PropertyTests : FormServerTests
             Assert.True(Params(await client.WaitForNotificationAsync("editor/closed")).GetProperty("committed").GetBoolean());
             string[] pagesAfter = [.. System.Text.RegularExpressions.Regex.Matches(Text(documentId), $@"this\.{tabs}\.Controls\.Add\(this\.(\w+)\);").Select(m => m.Groups[1].Value)];
             Assert.Equal([pagesBefore[1], pagesBefore[0], .. pagesBefore[2..]], pagesAfter);
+        }
+    }
+
+    /// <summary>
+    ///  An item added in a tool strip's Items editor shows its name, as Visual Studio's editor makes it
+    ///  (toolStripButton1: Name and Text).
+    /// </summary>
+    [Fact]
+    public async Task TheItemsEditor_NamesANewStripItem_InItsText()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("EditorForm");
+        await using (client)
+        {
+            JsonElement opened = await CallAsync(client, "property/openEditor", new { documentId, componentIds = new[] { "toolStrip1" }, name = "Items" });
+            int editorId = opened.GetProperty("editorDocumentId").GetInt32();
+            int width = opened.GetProperty("size").GetProperty("width").GetInt32(), height = opened.GetProperty("size").GetProperty("height").GetInt32();
+            System.Drawing.Point origin = await EditorControls.ClientOrigin(width, height);
+            object modifiers = new { ctrl = false, shift = false, alt = false, meta = false };
+            async Task ClickPartAsync(string part)
+            {
+                System.Drawing.Point at = await EditorControls.Part(part);
+                foreach (string kind in new[] { "down", "up" })
+                {
+                    await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x = origin.X + at.X, y = origin.Y + at.Y }, button = "left", modifiers, clickCount = 1 });
+                }
+            }
+
+            await ClickPartAsync("add");
+            await ClickPartAsync("ok");
+            Assert.True(Params(await client.WaitForNotificationAsync("editor/closed")).GetProperty("committed").GetBoolean());
+            System.Text.RegularExpressions.Match added = System.Text.RegularExpressions.Regex.Match(Text(documentId), @"this\.(toolStrip\w+1) = new System\.Windows\.Forms\.(ToolStrip\w+)\(\);");
+            Assert.True(added.Success, Text(documentId));
+            string name = added.Groups[1].Value;
+            Assert.True(Text(documentId).Contains($"this.{name}.Name = \"{name}\";", StringComparison.Ordinal), Text(documentId));
+            Assert.True(Text(documentId).Contains($"this.{name}.Text = \"{name}\";", StringComparison.Ordinal), Text(documentId));
         }
     }
 

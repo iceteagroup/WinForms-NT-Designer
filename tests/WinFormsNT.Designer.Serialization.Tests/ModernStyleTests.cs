@@ -124,4 +124,19 @@ public sealed class ModernStyleTests
         editor.AddComponent(new NewComponent("timer2", "System.Windows.Forms.Timer", null, [], "this.components", IsControl: false));
         Assert.Contains("timer2 = new System.Windows.Forms.Timer(", editor.Text, StringComparison.Ordinal);
     }
+
+    /// <summary>New code in a file that writes its members without this. is written without it too (I-22).</summary>
+    [Fact]
+    public void NewCode_WritesNoThis_AsTheFileDoes()
+    {
+        DesignerCodeEditor editor = new(File.ReadAllText(Path.Combine(s_directory, "ModernTemplateForm.Designer.cs")));
+        editor.AddComponent(new NewComponent("extraButton", "System.Windows.Forms.Button", null,
+            [("Location", "new System.Drawing.Point(12, 12)"), ("Text", "\"this.button\"")]));
+        editor.SetProperty("ModernTemplateForm", "BackColor", "System.Drawing.Color.Red");
+        Assert.DoesNotContain("this.extraButton", editor.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("this.BackColor", editor.Text, StringComparison.Ordinal);
+        Assert.Contains("extraButton = new Button();", editor.Text, StringComparison.Ordinal);
+        Assert.Contains("Controls.Add(extraButton);", editor.Text, StringComparison.Ordinal);
+        Assert.Contains("\"this.button\"", editor.Text, StringComparison.Ordinal);
+    }
 }

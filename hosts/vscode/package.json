@@ -409,18 +409,21 @@
         {
           "type": "webview",
           "id": "winformsNT.toolbox",
+          "when": "config.winformsNT.designer.toolWindows",
           "name": "WinForms NT Toolbox",
           "icon": "media/view-toolbox.svg"
         },
         {
           "type": "webview",
           "id": "winformsNT.properties",
+          "when": "config.winformsNT.designer.toolWindows",
           "name": "WinForms NT Properties",
           "icon": "media/view-properties.svg"
         },
         {
           "type": "webview",
           "id": "winformsNT.outline",
+          "when": "config.winformsNT.designer.toolWindows",
           "name": "WinForms NT Outline",
           "icon": "media/view-outline.svg"
         }

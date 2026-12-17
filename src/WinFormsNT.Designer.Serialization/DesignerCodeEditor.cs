@@ -62,6 +62,17 @@ public sealed record LocalItem(string? Name, string TypeName, string CreationCod
 }
 
 /// <summary>
+///  An item of a tree of plain objects written as locals, as Visual Studio writes a tree view's nodes: each one a local
+///  created by <see cref="CreationCode"/>, where <see cref="ChildrenToken"/> stands for the array of its children's
+///  locals (declared before it), with its other properties set before the collection's statement.
+/// </summary>
+public sealed record TreeLocal(string TypeName, string CreationCode, IReadOnlyList<(string Property, string Code)> Properties, IReadOnlyList<TreeLocal> Children)
+{
+    /// <summary>Where the children's array goes in <see cref="CreationCode"/>.</summary>
+    public const string ChildrenToken = "\u0001children\u0001";
+}
+
+/// <summary>
 ///  Changes a .Designer.cs file the way the designer saves: every operation is the smallest text edit that expresses
 ///  it, everything else keeps its exact text. Statements are placed
 ///  as Visual Studio places them: a component's statements in its <c>// name</c> section, sorted by member, event
@@ -77,6 +88,73 @@ public sealed class DesignerCodeEditor
     {
         Code = DesignerCode.Parse(text);
         _shortNamespaces = [.. s_shortenable.Where(ns => WritesShort(text, ns))];
+        // An InitializeComponent whose statements name the members without this. (today's templates): new code is
+        // written so too. A form built in its constructor keeps the designer's own style.
+        _unqualified = !Code.InConstructor && Code.Statements.Count > 0 && !Code.Statements.Any(s => s.Node.ToString().Contains("this.", StringComparison.Ordinal));
+    }
+
+    /// <summary>Whether the file writes its statements without <c>this.</c> (<c>ClientSize = ...</c>), as new code is then.</summary>
+    private readonly bool _unqualified;
+
+    /// <summary>New code without <c>this.</c> before a member (outside string literals), for a file that writes none.</summary>
+    private static string Unqualify(string code)
+    {
+        if (!code.Contains("this.", StringComparison.Ordinal))
+        {
+            return code;
+        }
+
+        System.Text.StringBuilder result = new(code.Length);
+        int i = 0;
+        while (i < code.Length)
+        {
+            char c = code[i];
+            if (c == '"' || (c == '@' && i + 1 < code.Length && code[i + 1] == '"') || c == '\'')
+            {
+                // A literal is copied as it is.
+                bool verbatim = c == '@';
+                char quote = verbatim ? '"' : c;
+                int start = i;
+                i += verbatim ? 2 : 1;
+                while (i < code.Length)
+                {
+                    if (!verbatim && code[i] == '\\')
+                    {
+                        i += 2;
+                        continue;
+                    }
+
+                    if (code[i] == quote)
+                    {
+                        if (verbatim && i + 1 < code.Length && code[i + 1] == '"')
+                        {
+                            i += 2;
+                            continue;
+                        }
+
+                        i++;
+                        break;
+                    }
+
+                    i++;
+                }
+
+                result.Append(code, start, Math.Min(i, code.Length) - start);
+                continue;
+            }
+
+            bool boundary = i == 0 || !(char.IsLetterOrDigit(code[i - 1]) || code[i - 1] is '_' or '.' or '@');
+            if (boundary && string.CompareOrdinal(code, i, "this.", 0, 5) == 0 && i + 5 < code.Length && (char.IsLetter(code[i + 5]) || code[i + 5] is '_' or '@'))
+            {
+                i += 5;
+                continue;
+            }
+
+            result.Append(c);
+            i++;
+        }
+
+        return result.ToString();
     }
 
     /// <summary>The namespaces whose types new code names bare, as the file does.</summary>
@@ -387,16 +465,28 @@ public sealed class DesignerCodeEditor
         itemCodes = [.. itemCodes.Select(Localize)];
         List<DesignerStatement> existing = [.. Code.Statements.Where(s => s.Kind == StatementKind.Call && s.Component == target && (s.Member == member + ".AddRange" || s.Member == member + ".Add"))];
         string itemIndent = StatementIndent() + new string(' ', 12);
-        string items = string.Join("," + NewLine, itemCodes.Select(code => itemIndent + code));
 
-        // The array's type as the file writes it, when it has the statement (short names under its usings).
+        // The array's type as the file writes it, when it has the statement (short names under its usings), and its
+        // items' indentation (Visual Studio writes them at the statement's).
         if (existing.FirstOrDefault(s => s.Member == member + ".AddRange")?.Node is ExpressionStatementSyntax
             {
                 Expression: InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: ArrayCreationExpressionSyntax written }] }
             })
         {
             elementType = written.Type.ElementType.ToString();
+            if (written.Initializer?.Expressions.FirstOrDefault() is { } firstItem)
+            {
+                int at = firstItem.SpanStart;
+                int lineStart = Text.LastIndexOf('\n', Math.Max(0, at - 1)) + 1;
+                string before = Text[lineStart..at];
+                if (before.Length > 0 && before.All(c => c is ' ' or '\t'))
+                {
+                    itemIndent = before;
+                }
+            }
         }
+
+        string items = string.Join("," + NewLine, itemCodes.Select(code => itemIndent + code));
 
         string line = $"{Access(target, member + ".AddRange")}(new {elementType}[] {{{NewLine}{items}}});";
 
@@ -588,6 +678,99 @@ public sealed class DesignerCodeEditor
             {
                 RenameComponent(name, lowest);
                 names[names.IndexOf(name)] = lowest;
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>
+    ///  Writes a collection of trees (<c>TreeView.Nodes</c>) as Visual Studio writes it: every item a local, children
+    ///  before their parents (whose creation names them), each item's properties, then the collection's <c>AddRange</c>
+    ///  of the roots. The locals the collection had (and those their creations named) are replaced.
+    /// </summary>
+    /// <returns>The roots' locals.</returns>
+    public IReadOnlyList<string> SetCollectionTree(string component, string member, IReadOnlyList<TreeLocal> roots, string elementType, string baseName)
+    {
+        // The locals written before: the collection's and, below them, those their creations name.
+        List<string> before = [];
+        void Collect(string name)
+        {
+            if (before.Contains(name))
+            {
+                return;
+            }
+
+            before.Add(name);
+            if (Code.Locals.FirstOrDefault(l => l.Name == name)?.Statement.Value is { } value)
+            {
+                foreach (IdentifierNameSyntax identifier in value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+                {
+                    if (IsLocal(identifier.Identifier.Text))
+                    {
+                        Collect(identifier.Identifier.Text);
+                    }
+                }
+            }
+        }
+
+        foreach (string root in CollectionLocals(component, member).OfType<string>())
+        {
+            Collect(root);
+        }
+
+        // New locals take names the old ones do not have (they are still declared); the lowest free names once they went.
+        List<string> added = [];
+        HashSet<string> taken = [];
+        List<(string Name, TreeLocal Item)> written = [];
+        string Write(TreeLocal item)
+        {
+            List<string> children = [.. item.Children.Select(Write)];
+            string name = Enumerable.Range(1, int.MaxValue).Select(n => baseName + n).First(n => !Code.Declares(n) && !InheritedNames.Contains(n) && n != "components" && taken.Add(n));
+            string array = $"new {elementType}[] {{{NewLine}{StatementIndent()}            {string.Join($",{NewLine}{StatementIndent()}            ", children)}}}";
+            string creation = Localize(item.CreationCode.Replace(TreeLocal.ChildrenToken, array, StringComparison.Ordinal));
+            int position = LocalPosition();
+            Apply(new TextEdit(position, position, $"{StatementIndent()}{item.TypeName} {name} = {creation};{NewLine}"));
+            added.Add(name);
+            written.Add((name, item));
+            return name;
+        }
+
+        List<string> names = [.. roots.Select(Write)];
+        SetCollection(component, member, names, elementType);
+
+        System.Text.StringBuilder properties = new();
+        foreach ((string name, TreeLocal item) in written)
+        {
+            foreach ((string property, string code) in item.Properties.OrderBy(p => p.Property, StringComparer.OrdinalIgnoreCase))
+            {
+                properties.Append(StatementIndent()).Append(name).Append('.').Append(property).Append(" = ").Append(Localize(code)).Append(';').Append(NewLine);
+            }
+        }
+
+        (string owner, string path) = OfPart(component, member);
+        string target = Normalize(owner);
+        if (properties.Length > 0 && Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Component == target && (s.Member == path + ".AddRange" || s.Member == path + ".Add")) is { } first)
+        {
+            Apply(new TextEdit(first.LineSpan.Start, first.LineSpan.Start, properties.ToString()));
+        }
+
+        foreach (string gone in before)
+        {
+            RemoveComponent(gone);
+        }
+
+        foreach (string name in added)
+        {
+            string lowest = Enumerable.Range(1, int.MaxValue).Select(n => baseName + n).First(n => n == name || (!Code.Declares(n) && !InheritedNames.Contains(n) && n != "components"));
+            if (lowest != name)
+            {
+                RenameComponent(name, lowest);
+                int at = names.IndexOf(name);
+                if (at >= 0)
+                {
+                    names[at] = lowest;
+                }
             }
         }
 
@@ -1861,7 +2044,7 @@ public sealed class DesignerCodeEditor
 
     private TextEdit Apply(TextEdit edit)
     {
-        edit = edit with { NewText = Shorten(edit.NewText) };
+        edit = edit with { NewText = _unqualified ? Unqualify(Shorten(edit.NewText)) : Shorten(edit.NewText) };
         string text = string.Concat(Text.AsSpan(0, edit.Start), edit.NewText, Text.AsSpan(edit.End));
         Code = DesignerCode.Parse(text, _inheritedNames);
         return edit;

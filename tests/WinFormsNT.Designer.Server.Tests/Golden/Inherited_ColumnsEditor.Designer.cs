@@ -31,10 +31,6 @@ namespace Corpus
             this.columnHeader1 = new System.Windows.Forms.ColumnHeader();
             this.closeButton.Text = "Done";
             // 
-            // columnHeader1
-            // 
-            this.columnHeader1.Text = "ColumnHeader";
-            // 
             // columnsView
             // 
             this.columnsView.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {

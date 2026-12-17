@@ -32,6 +32,8 @@ namespace Corpus
             this.fileList = new System.Windows.Forms.ListView();
             this.nameColumn = new System.Windows.Forms.ColumnHeader();
             this.sizeColumn = new System.Windows.Forms.ColumnHeader();
+            System.Windows.Forms.TreeNode treeNode1 = new System.Windows.Forms.TreeNode("Node0");
+            System.Windows.Forms.TreeNode treeNode2 = new System.Windows.Forms.TreeNode("Node1");
             ((System.ComponentModel.ISupportInitialize)(this.splitContainer1)).BeginInit();
             this.splitContainer1.Panel1.SuspendLayout();
             this.splitContainer1.Panel2.SuspendLayout();
@@ -55,9 +57,13 @@ namespace Corpus
             this.folderTree.HideSelection = false;
             this.folderTree.Location = new System.Drawing.Point(0, 0);
             this.folderTree.Name = "folderTree";
+            treeNode1.Name = "Node0";
+            treeNode1.Text = "Node0";
+            treeNode2.Name = "Node1";
+            treeNode2.Text = "Node1";
             this.folderTree.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-                        new System.Windows.Forms.TreeNode("Node0"),
-                        new System.Windows.Forms.TreeNode("Node1")});
+                        treeNode1,
+                        treeNode2});
             this.folderTree.Size = new System.Drawing.Size(200, 360);
             this.folderTree.TabIndex = 0;
             this.folderTree.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.folderTree_AfterSelect);

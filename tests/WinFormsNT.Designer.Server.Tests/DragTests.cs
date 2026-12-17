@@ -268,7 +268,7 @@ public sealed class DragTests : FormServerTests
 
     /// <summary>Ctrl+arrows move to the next snap line ahead; Ctrl+Shift+arrows move the far edge to it.</summary>
     [Theory]
-    [InlineData("edit.nudgeLeft", "this.okButton.Location = new System.Drawing.Point(129, 104);")]
+    [InlineData("edit.nudgeLeft", "this.okButton.Location = new System.Drawing.Point(128, 104);")]
     // Its bottom is on the form's padding line already: the next line down is the margin below Cancel (its top there).
     [InlineData("edit.nudgeDown", "this.okButton.Location = new System.Drawing.Point(164, 133);")]
     [InlineData("edit.nudgeWider", "this.okButton.Size = new System.Drawing.Size(156, 23);")]

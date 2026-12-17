@@ -154,6 +154,10 @@ public sealed class UiThread : IDisposable
         {
             Platform = DesignPlatform.Install();
 
+            // Text is drawn and measured as a .NET app does (ApplicationConfiguration.Initialize): UseCompatibleTextRendering
+            // is false by default, as the property says, and the grid shows it as such.
+            Application.SetCompatibleTextRenderingDefault(false);
+
             // User code (custom controls) must never end the designer's message loop.
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (_, e) => UnhandledException?.Invoke(e.Exception);
