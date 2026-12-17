@@ -232,7 +232,7 @@ public static class DesignGeometry
                 glyphs.Add(new Glyph($"{id}:smartTag", GlyphKind.SmartTag, new DesignRect(bounds.Right + 4, bounds.Top - 2, 14, 14), "pointer", id, isPrimary));
             }
 
-            if (!isRoot && IsContainer(design, control) && isPrimary)
+            if (!isRoot && isPrimary && HasMoveGlyph(design, control))
             {
                 // The move glyph sits above the container's top-left corner, so a click inside selects its children.
                 glyphs.Add(new Glyph($"{id}:move", GlyphKind.ContainerMove, new DesignRect(bounds.X - 2, bounds.Y - 18, 16, 16), "move", id, isPrimary));
@@ -295,13 +295,16 @@ public static class DesignGeometry
 
     /// <summary>
     ///  The design borders: a dashed outline on every visible container of the form that draws no border of its
-    ///  own (a Panel and the panels built on it: FlowLayoutPanel, TableLayoutPanel, TabPage, SplitterPanel, with
-    ///  BorderStyle None), and a TableLayoutPanel's cell lines, so an empty one can be seen and dropped into.
+    ///  own (a Panel and the panels built on it: FlowLayoutPanel, TableLayoutPanel, TabPage, with BorderStyle None,
+    ///  and a split container's panels, which are its parts, not designed components), and a TableLayoutPanel's cell
+    ///  lines, so an empty one can be seen and dropped into.
     /// </summary>
     public static IReadOnlyList<Glyph> DesignBorderGlyphs(LoadedDesign design, Form host)
     {
         List<Glyph> glyphs = [];
-        foreach (IComponent component in design.Container.Components)
+        IEnumerable<IComponent> parts = design.Container.Components.OfType<Control>()
+            .SelectMany(c => c.Controls.Cast<Control>()).Where(c => IsPart(design, c));
+        foreach (IComponent component in design.Container.Components.Cast<IComponent>().Concat(parts))
         {
             if (component == design.Root || component is not Panel { Visible: true, BorderStyle: BorderStyle.None } panel
                 || panel.FindForm() != host || Name(design, panel) is not { } id)
@@ -359,6 +362,14 @@ public static class DesignGeometry
             _ => w,
         })];
     }
+
+    /// <summary>
+    ///  Whether a selected control shows the container move glyph, as Visual Studio's ParentControlDesigner: a container
+    ///  (or a control whose parts are, such as a split container) that its designer lets move. Not a part placed by its
+    ///  control (a split container's panel, a tab page) nor a docked container: they are not moved.
+    /// </summary>
+    public static bool HasMoveGlyph(LoadedDesign design, Control control)
+        => CanMove(design, control) && (IsContainer(design, control) || control.Controls.Cast<Control>().Any(part => IsPart(design, part) && IsContainer(design, part)));
 
     /// <summary>Whether controls can be dropped in it: its designer is a container's (the root's included), not read-only inherited.</summary>
     public static bool IsContainer(LoadedDesign design, Control control) => !IsReadOnlyInherited(design, control) && ComponentDesigners.Of(design, control) is ParentControlDesigner;

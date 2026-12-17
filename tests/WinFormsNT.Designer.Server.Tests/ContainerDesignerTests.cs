@@ -306,4 +306,44 @@ public sealed class ContainerDesignerTests : FormServerTests
             await AssertGoldenAsync("SplitPanels_Drop", documentId);
         }
     }
+
+    /// <summary>
+    ///  The container move glyph, as Visual Studio's: a split container placed on the form has it (its panels are
+    ///  containers), its panels do not (the split container places them), and each borderless panel has a design
+    ///  border. A tab control has it, its pages do not; a docked container does not (it is not moved).
+    /// </summary>
+    [Fact]
+    public async Task TheMoveGlyph_IsTheSplitContainers_NotItsPanels_AndItsPanelsHaveDesignBorders()
+    {
+        (TestClient client, int documentId, string root) = await OpenAsync("LoginForm");
+        await using (client)
+        {
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.Label", bounds = new { x = 10, y = 200, width = 0, height = 0 }, parentId = root });
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.SplitContainer", bounds = new { x = 10, y = 230, width = 0, height = 0 }, parentId = root });
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.TabControl", bounds = new { x = 200, y = 230, width = 0, height = 0 }, parentId = root });
+            static bool Has(JsonElement[] glyphs, string kind, string id) => glyphs.Any(g => g.GetProperty("kind").GetString() == kind && g.GetProperty("componentId").GetString() == id);
+
+            // What the adds notified is not this test's.
+            client.Notifications.Clear();
+            JsonElement[] glyphs = await SelectAsync(client, documentId, "splitContainer1");
+            Assert.True(Has(glyphs, "containerMove", "splitContainer1"));
+            Assert.True(Has(glyphs, "designBorder", "splitContainer1.Panel1"));
+            Assert.True(Has(glyphs, "designBorder", "splitContainer1.Panel2"));
+
+            glyphs = await SelectAsync(client, documentId, "splitContainer1.Panel2");
+            Assert.DoesNotContain(glyphs, g => g.GetProperty("kind").GetString() == "containerMove");
+
+            glyphs = await SelectAsync(client, documentId, "tabControl1");
+            Assert.True(Has(glyphs, "containerMove", "tabControl1"));
+            glyphs = await SelectAsync(client, documentId, "tabPage1");
+            Assert.DoesNotContain(glyphs, g => g.GetProperty("kind").GetString() == "containerMove");
+        }
+
+        (client, documentId, _) = await OpenAsync("SplitterForm");
+        await using (client)
+        {
+            // Docked: not moved, so no move glyph.
+            Assert.DoesNotContain(await SelectAsync(client, documentId, "splitContainer1"), g => g.GetProperty("kind").GetString() == "containerMove");
+        }
+    }
 }

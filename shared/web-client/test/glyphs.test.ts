@@ -219,6 +219,19 @@ describe("drag feedback", () => {
     expect(ctx.globalAlpha).toBe(1);
   });
 
+  it("keeps the design borders shown under a move, and draws a copy's controls in place, opaque", () => {
+    const { calls, ctx } = recorder();
+    const source = {} as CanvasImageSource;
+    const from = { x: 10, y: 20, width: 75, height: 23 };
+    const to = { x: 30, y: 40, width: 75, height: 23 };
+    paintDrag(ctx, [to], [], 1, 800, 600, undefined, undefined, [{ source, from, to: from, opaque: true }, { source, from, to }], [{ x: 0, y: 100, width: 200, height: 50 }]);
+    expect(calls[0]).toBe("clear");
+    expect(calls[1]).toBe("stroke 0.5,100.5,199,49");
+    expect(calls[2]).toBe("image 10,20,75,23 -> 10,20,75,23 alpha 1");
+    expect(calls[3]).toBe("image 10,20,75,23 -> 30,40,75,23 alpha 0.75");
+    expect(ctx.globalAlpha).toBe(1);
+  });
+
   it("draws a snapline between the controls it aligns when its span is known, across the overlay otherwise", () => {
     const { calls, ctx } = recorder();
     paintSnapLines(ctx, [{ orientation: "vertical", offset: 100, baseline: false, from: 20, to: 90 }, { orientation: "horizontal", offset: 50, baseline: false }], 1, 800, 600);

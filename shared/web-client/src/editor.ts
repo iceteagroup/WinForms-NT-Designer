@@ -7,7 +7,7 @@ import type { RpcClient } from "./rpc";
 import { AdornerPress, adornerAt, adornerBox, adornerCursor, adornerMenu, dragUnder, hiddenLayerBoxes, opensMenu, paintAdornerDrag, paintAdorners, sameForPress } from "./adorners";
 import type { MenuEntry } from "./contextmenu";
 import { CreateDrag, type CreatePreview, dropSlotAt, markText, offersSlots, paintDropMark, sameMark, targetAt, withSlot } from "./dropslots";
-import { copyModifier, dragCommitParams, glyphAt, glyphBox, identityView, inheritedGlyphAt, lightGlyphColors, matchesShortcut, paintCreatePreview, paintDrag, paintGlyphs, paintSnapLines, pressOnControl, selectionAfterClick, type Box, type DragModifiers, type DrawnLine, type GlyphColors, type Selection, type View } from "./glyphs";
+import { copyModifier, dragCommitParams, glyphAt, glyphBox, identityView, inheritedGlyphAt, lightGlyphColors, matchesShortcut, paintCreatePreview, paintDrag, paintGlyphs, paintSnapLines, pressOnControl, boxInside, selectionAfterClick, type Box, type DragImage, type DragModifiers, type DrawnLine, type GlyphColors, type Selection, type View } from "./glyphs";
 import { unionOf } from "./chrome";
 import type { SmartTagPanel } from "./smarttag";
 import { boxBetween, guideSnapLines, handleEdges, lineSpan, percentile, resizeBox, snap, snapThresholdPx, snapToGrid } from "./snap";
@@ -56,6 +56,11 @@ interface Drag {
   toggleOnClick: string | null;
   /** How far the pointer must move before the drag begins (CSS pixels). */
   threshold: number;
+  /**
+   * A move's copy of the frame as the drag began: the server stops painting the moved controls where they were, so
+   * their pictures are taken from it.
+   */
+  image?: CanvasImageSource | null;
 }
 
 /** A press on an input adorner (adorners.ts); toggle: Ctrl or Shift was held, should it end as a click on the surface. */
@@ -1049,6 +1054,10 @@ export class DocumentEditor {
     this.frameWork = [];
     this.frameLatency = [];
     this.pendingInput = 0;
+    if (g.handle === null) {
+      g.image = this.frameCopy();
+    }
+
     g.package = this.client.request(
       "drag/begin",
       g.handle === null
@@ -1072,6 +1081,28 @@ export class DocumentEditor {
         }
       },
     );
+  }
+
+  /**
+   * A copy of the frame canvas as it is now (the frame itself, where it cannot be copied): what a move's pictures are
+   * taken from once the server no longer paints the moved controls in their places.
+   */
+  private frameCopy(): CanvasImageSource | null {
+    const source = this.frameSource;
+    if (typeof HTMLCanvasElement === "undefined" || !(source instanceof HTMLCanvasElement) || source.width === 0 || source.height === 0) {
+      return source;
+    }
+
+    const copy = document.createElement("canvas");
+    copy.width = source.width;
+    copy.height = source.height;
+    const ctx = copy.getContext("2d");
+    if (!ctx) {
+      return source;
+    }
+
+    ctx.drawImage(source, 0, 0);
+    return copy;
   }
 
   /** A drag is over: the overlay has the cursor it had before, and no longer says that the drop would copy. */
@@ -1494,8 +1525,20 @@ export class DocumentEditor {
         const dragged = [...boxes.values()];
         const all = g.ready.snapLines;
         const lines = met.map((l) => ({ ...drawnLine(l), ...lineSpan(l, all, dragged) }));
-        const images = g.handle === null && this.frameSource !== null ? [...boxes].map(([id, to]) => ({ source: this.frameSource!, from: g.starts.get(id)!, to })) : [];
-        paintDrag(ctx, dragged, lines, this.dpr, this.overlay.width, this.overlay.height, this.colors, this.view, images);
+        // The moved controls are not painted in their places during the drag: their pictures go where they are dragged,
+        // and, while the drop copies them, stay where they are too (opaque, as the controls themselves).
+        const source = g.image ?? this.frameSource;
+        const images: DragImage[] = g.handle === null && source ? [...boxes].map(([id, to]) => ({ source, from: g.starts.get(id)!, to })) : [];
+        if (g.copy && g.handle === null && source) {
+          images.unshift(...[...g.starts.values()].map((from) => ({ source, from, to: from, opaque: true })));
+        }
+
+        // The design borders of borderless containers stay shown, but not those of the dragged ones (nor inside them).
+        const starts = [...g.starts.values()];
+        const borders = this.glyphs
+          .filter((gl) => gl.kind === "designBorder" && !g.starts.has(gl.componentId) && !starts.some((b) => boxInside(gl.rect, b)))
+          .map((gl) => gl.rect);
+        paintDrag(ctx, dragged, lines, this.dpr, this.overlay.width, this.overlay.height, this.colors, this.view, images, borders);
         this.overlay.dataset["dragImages"] = String(images.length);
         this.paintGuides(ctx);
         // The slot the drop would land in (a position in a flow, a cell): its mark, over the outlines.

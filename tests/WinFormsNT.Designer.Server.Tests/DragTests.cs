@@ -1,6 +1,8 @@
 // Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
 
+using System.Drawing;
 using System.Text.Json;
+using System.Windows.Forms;
 using WinFormsNT.Designer.Protocol.JsonRpc;
 using WinFormsNT.Designer.Server.Documents;
 
@@ -516,6 +518,38 @@ public sealed class DragTests : FormServerTests
             JsonElement on = await CallAsync(client, "drag/begin", new { documentId, kind = "move", componentIds = new[] { "okButton" }, pointer = new { x = 0, y = 0 } });
             Assert.True(on.GetProperty("grid").GetProperty("snapToGrid").GetBoolean());
             await CallAsync(client, "drag/cancel", new { sessionId = on.GetProperty("sessionId").GetString() });
+        }
+    }
+
+    /// <summary>
+    ///  A move hides the moved controls in their places while it lasts (an empty region: the client draws their
+    ///  pictures where they go), so they are not seen twice; a cancel and a commit show them again. A resize hides nothing.
+    /// </summary>
+    [Fact]
+    public async Task AMove_HidesTheMovedControlsInTheirPlaces_UntilItEnds()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        {
+            Control ok = (Control)_server.Documents.Find(documentId)!.File!.Design!.Find("okButton")!;
+            Task<bool> HiddenAsync() => Core.Platform.UiThread.Current.InvokeAsync(() => ok.Region is not null);
+
+            string session = (await CallAsync(client, "drag/begin", new { documentId, kind = "move", componentIds = new[] { "okButton" }, pointer = new { x = 0, y = 0 } })).GetProperty("sessionId").GetString()!;
+            Assert.True(await HiddenAsync());
+            await CallAsync(client, "drag/cancel", new { sessionId = session });
+            await Core.Platform.UiThread.Current.InvokeAsync(() => 0);
+            Assert.False(await HiddenAsync());
+
+            session = (await CallAsync(client, "drag/begin", new { documentId, kind = "resize", componentIds = new[] { "okButton" }, pointer = new { x = 0, y = 0 }, handle = "e" })).GetProperty("sessionId").GetString()!;
+            Assert.False(await HiddenAsync());
+            await CallAsync(client, "drag/cancel", new { sessionId = session });
+
+            Rectangle bounds = await Core.Platform.UiThread.Current.InvokeAsync(() => ok.Bounds);
+            session = (await CallAsync(client, "drag/begin", new { documentId, kind = "move", componentIds = new[] { "okButton" }, pointer = new { x = 0, y = 0 } })).GetProperty("sessionId").GetString()!;
+            Assert.True(await HiddenAsync());
+            await CallAsync(client, "drag/commit", new { sessionId = session, bounds = new[] { new { componentId = "okButton", bounds = new { x = bounds.X + 8, y = bounds.Y, width = bounds.Width, height = bounds.Height } } } });
+            Assert.False(await HiddenAsync());
+            Assert.DoesNotContain("Region", File(documentId), StringComparison.Ordinal);
         }
     }
 

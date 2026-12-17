@@ -57,7 +57,11 @@ public sealed partial class DocumentHost
         session.Handle<DragCommitParams, object>(RpcMethods.DragCommit, CommitDragAsync);
         session.Handle<DragSessionRef, object>(RpcMethods.DragCancel, (p, _) =>
         {
-            _drags.TryRemove(p!.SessionId, out DragSession? _);
+            if (_drags.TryRemove(p!.SessionId, out DragSession? cancelled) && cancelled.Hidden.Count > 0)
+            {
+                _ui.Post(() => ShowHidden(cancelled));
+            }
+
             return ValueTask.FromResult<object?>(null);
         });
         session.Handle<SelectionSelectRectParams, object>(RpcMethods.SelectionSelectRect, SelectRectAsync);
@@ -113,7 +117,16 @@ public sealed partial class DocumentHost
             // Only a control dragged alone gets a place of its own in a layout panel: only it is shown slots.
             List<DropTarget> targets = p.Kind == DragKind.Move ? DropTargets(design, host, moving, controls.Count == 1 ? primary : null, slots) : [];
             string sessionId = Guid.NewGuid().ToString("N");
-            _drags[sessionId] = new DragSession(sessionId, document.Id, p.Kind, [.. p.ComponentIds], new WeakReference<LoadedDesign>(design), slots);
+            // A move's controls are not painted where they were while the drag lasts: the client draws their pictures
+            // where they go, so they are not seen twice. An empty region hides them (and what they hold) without
+            // a layout: their places, and their layout panels' slots, stay as they are.
+            List<(Control, Region)> hidden = p.Kind == DragKind.Move ? [.. controls.Where(c => c.Region is null).Select(c => (c, new Region(Rectangle.Empty)))] : [];
+            foreach ((Control control, Region empty) in hidden)
+            {
+                control.Region = empty;
+            }
+
+            _drags[sessionId] = new DragSession(sessionId, document.Id, p.Kind, [.. p.ComponentIds], new WeakReference<LoadedDesign>(design), slots) { Hidden = hidden };
             IReadOnlyList<SnapLine> lines = DesignSnapLines.For(design, host, primary, moving);
             return new DragPackage(sessionId, lines, document.Grid, targets, new DragConstraints(new DesignSize(1, 1), Locked: false, DesignGeometry.Handles(design, primary)));
         }).ConfigureAwait(false);
@@ -451,6 +464,9 @@ public sealed partial class DocumentHost
             throw new RpcException(RpcErrorCodes.NotFound, $"No drag session {p.SessionId}.");
         }
 
+        // The dragged controls are painted again, before the drop places them (or copies them).
+        await _ui.InvokeAsync(() => ShowHidden(session)).ConfigureAwait(false);
+
         if (p.Bounds.Any(b => !session.Components.Contains(b.ComponentId)))
         {
             throw new RpcException(RpcErrorCodes.InvalidParams, "A drag commits only the components it began with.");
@@ -698,6 +714,22 @@ public sealed partial class DocumentHost
     {
         /// <summary>For the drag of a component that is not a control: who takes its drop. Null for controls.</summary>
         public PartDrag? Part { get; init; }
+
+        /// <summary>The moved controls hidden while the drag lasts (an empty region); shown again when it ends.</summary>
+        public IReadOnlyList<(Control Control, Region Region)> Hidden { get; init; } = [];
+    }
+
+    /// <summary>Paints again the controls a drag hid (their empty region goes). UI thread.</summary>
+    private static void ShowHidden(DragSession drag)
+    {
+        foreach ((Control control, Region empty) in drag.Hidden)
+        {
+            // Not a region set since (it is not the drag's to take away).
+            if (!control.IsDisposed && ReferenceEquals(control.Region, empty))
+            {
+                control.Region = null;
+            }
+        }
     }
 
     /// <summary>The drag of a component that is not a control: the control it belongs to, and that control's designer, which offered the slots.</summary>
@@ -708,9 +740,9 @@ public sealed partial class DocumentHost
     {
         foreach (DragSession drag in _drags.Values)
         {
-            if (documentId is null || drag.DocumentId == documentId)
+            if ((documentId is null || drag.DocumentId == documentId) && _drags.TryRemove(drag.Id, out _) && drag.Hidden.Count > 0)
             {
-                _drags.TryRemove(drag.Id, out _);
+                _ui.Post(() => ShowHidden(drag));
             }
         }
     }

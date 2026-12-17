@@ -367,21 +367,43 @@ export interface DragImage {
   source: CanvasImageSource;
   from: Box;
   to: Box;
+  /** Drawn as it is, not see-through: a copy drag's controls, which stay where they are. */
+  opaque?: boolean;
+}
+
+/** Whether <c>box</c> lies wholly within <c>outer</c> (design units). */
+export function boxInside(box: Box, outer: Box): boolean {
+  return box.x >= outer.x && box.y >= outer.y && box.x + box.width <= outer.x + outer.width && box.y + box.height <= outer.y + outer.height;
 }
 
 /**
  * Draws a drag in progress: the dragged controls' outlines at their new place (or the rubber band), and the snaplines
  * met, across the whole overlay.
  */
-export function paintDrag(ctx: GlyphCanvas, outlines: readonly Box[], lines: readonly DrawnLine[], dpr: number, width: number, height: number, colors: GlyphColors = lightGlyphColors, view: View = identityView, images: readonly DragImage[] = []): void {
+export function paintDrag(ctx: GlyphCanvas, outlines: readonly Box[], lines: readonly DrawnLine[], dpr: number, width: number, height: number, colors: GlyphColors = lightGlyphColors, view: View = identityView, images: readonly DragImage[] = [], designBorders: readonly Box[] = []): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
+  // The borderless containers' design borders stay shown under the drag, as the glyphs show them.
+  if (designBorders.length > 0) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = "#808080";
+    for (const b of designBorders) {
+      ctx.strokeRect(b.x * view.zoom - view.scrollX + 0.5, b.y * view.zoom - view.scrollY + 0.5, Math.max(0, b.width * view.zoom - 1), Math.max(0, b.height * view.zoom - 1));
+    }
+
+    ctx.setLineDash([]);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
   // The controls' pictures move with the pointer, a little transparent, under their outlines. The frame canvas
   // is in device pixels of the same view as the overlay: the source box is the start's, placed as the overlay places it.
   if (ctx.drawImage && images.length > 0) {
     const alpha = ctx.globalAlpha ?? 1;
     ctx.globalAlpha = 0.75;
     for (const image of images) {
+      ctx.globalAlpha = image.opaque ? alpha : 0.75;
       const place = (b: Box) => ({ x: (b.x * view.zoom - view.scrollX) * dpr, y: (b.y * view.zoom - view.scrollY) * dpr, width: b.width * view.zoom * dpr, height: b.height * view.zoom * dpr });
       const from = place(image.from);
       const to = place(image.to);
