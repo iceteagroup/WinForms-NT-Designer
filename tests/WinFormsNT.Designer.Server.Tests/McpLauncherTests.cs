@@ -126,9 +126,19 @@ public sealed class McpLauncherTests : FormServerTests
         Assert.Null(removed["mcpServers"]!["winforms-nt-designer"]);
         Assert.NotNull(removed["mcpServers"]!["other"]);
 
+        // The docs' MCP server beside ours, over HTTP; remove takes it too.
+        JsonNode docs = config["mcpServers"]!["winforms-nt-docs"]!;
+        Assert.Equal(("http", "https://winforms-nt.org/mcp"), (docs["type"]!.GetValue<string>(), docs["url"]!.GetValue<string>()));
+        Assert.Null(removed["mcpServers"]!["winforms-nt-docs"]);
+
         // Each agent's own shape.
         Assert.Equal("local", JsonNode.Parse(AgentConfigs.Json(null, Format.Copilot, command, false)!)!["mcpServers"]!["winforms-nt-designer"]!["type"]!.GetValue<string>());
         Assert.NotNull(JsonNode.Parse(AgentConfigs.Json("// comment\n{}", Format.VisualStudio, command, false)!)!["servers"]!["winforms-nt-designer"]);
+        Assert.Equal("http", JsonNode.Parse(AgentConfigs.Json(null, Format.VisualStudio, command, false)!)!["servers"]!["winforms-nt-docs"]!["type"]!.GetValue<string>());
+        Assert.Equal("*", JsonNode.Parse(AgentConfigs.Json(null, Format.Copilot, command, false)!)!["mcpServers"]!["winforms-nt-docs"]!["tools"]![0]!.GetValue<string>());
+        Assert.Equal("https://winforms-nt.org/mcp", JsonNode.Parse(AgentConfigs.Json(null, Format.Cursor, command, false)!)!["mcpServers"]!["winforms-nt-docs"]!["url"]!.GetValue<string>());
+        Assert.Equal("https://winforms-nt.org/mcp", JsonNode.Parse(AgentConfigs.Json(null, Format.McpServers, command, false)!)!["mcpServers"]!["winforms-nt-docs"]!["url"]!.GetValue<string>());
+        Assert.Equal("https://winforms-nt.org/mcp", JsonNode.Parse(AgentConfigs.Json(null, Format.Gemini, command, false)!)!["mcpServers"]!["winforms-nt-docs"]!["httpUrl"]!.GetValue<string>());
 
         // TOML (Codex): our table is replaced in place of the old one, the others stay.
         string toml = "model = \"o4\"\n\n[mcp_servers.winforms-nt-designer]\ncommand = \"old\"\n\n[mcp_servers.winforms-nt-designer.env]\nA = \"1\"\n\n[mcp_servers.other]\ncommand = \"x\"\n";
