@@ -16,8 +16,10 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
         {
             Assert.True(EditGate.PartAccepts(null, "on disk", () => "on disk"));
             Assert.False(EditGate.PartAccepts(null, "typed, not saved", () => "on disk"));
-            // No file (it was deleted): nothing to compare with, not taken.
+            // No file (it was deleted) while the editor still has its text: not taken.
             Assert.False(EditGate.PartAccepts(null, "text", () => null));
+            // No file yet and no text (a project resource file and its class that an import creates): taken.
+            Assert.True(EditGate.PartAccepts(null, "", () => null));
         }
 
         [Fact]

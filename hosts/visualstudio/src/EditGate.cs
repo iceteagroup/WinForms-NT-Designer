@@ -147,8 +147,12 @@ namespace WinFormsNT.Designer.VisualStudio
         ///  designer change was applied to the file, or its text was sent to the designer), null when there was none:
         ///  then the server read the file, and the change is taken only while Visual Studio's text is the file's.
         /// </summary>
+        /// <remarks>
+        ///  A file that is not there yet and that Visual Studio has no text of (the project resource file and its class
+        ///  that an image import creates) is the empty text the server read: the change that creates it is taken.
+        /// </remarks>
         public static bool PartAccepts(string? synced, string text, Func<string?> onDisk)
-            => synced != null ? string.Equals(synced, text, StringComparison.Ordinal) : string.Equals(onDisk(), text, StringComparison.Ordinal);
+            => synced != null ? string.Equals(synced, text, StringComparison.Ordinal) : string.Equals(onDisk() ?? "", text, StringComparison.Ordinal);
 
         private static EditResult NotApplied(EditOutcome outcome, string name, string why)
             => new EditResult(

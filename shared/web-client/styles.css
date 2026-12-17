@@ -1505,7 +1505,7 @@ img.icon-image {
   outline: none;
 }
 
-/* The component combo above the grid's toolbar. */
+/* The component combo below the grid's toolbar. */
 .properties-component {
   flex: none;
   height: 24px;
