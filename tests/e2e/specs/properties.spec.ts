@@ -131,9 +131,11 @@ test("the grid: a component combo, color swatches with their editor, a double cl
   const grid = page.locator("#properties");
   await expect(grid).toHaveAttribute("data-components", "LoginForm");
 
-  // The combo lists the components and shows the selection; choosing one selects it.
+  // The combo, under the toolbar, lists the components and shows the selection; choosing one selects it.
   const combo = grid.locator("select.properties-component");
   await expect(combo).toHaveValue("LoginForm");
+  const barBox = (await grid.locator(".properties-bar").boundingBox())!;
+  expect((await combo.boundingBox())!.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
   await combo.selectOption("okButton");
   await expect(page.locator("#overlay")).toHaveAttribute("data-selection", "okButton");
   await expect(grid).toHaveAttribute("data-components", "okButton");

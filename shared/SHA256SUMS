@@ -133,7 +133,7 @@ e0d425ea2d3e45f14e131e53a6548ba914657ac54a2bb6c84983c8ba751c4a42  ./web-client/s
 754cd62aa516b4a36a41dd807fe8027f38872a35e1027fa915f72fb7bd4a8e21  ./web-client/src/page.ts
 878714c1e4865ec27dec9212f0c81b155d713f17a320286a4ec8bdda82cd0523  ./web-client/src/popups.ts
 ce2ede3a54bad3a0bd85497cbc9e4ecbbf1751787d7d84ad909d2ba1ab880c36  ./web-client/src/problems.ts
-ea53db726cd17908556c586b6afb0e78526039f67bcfc6dbe1da09e1dca77bb1  ./web-client/src/properties.ts
+d45949225b4b46f10546694252d647773ab383adb8dbe12fbf68a4f6564750de  ./web-client/src/properties.ts
 bc9e8d963cf72993ef70d6c51fb216e5da963dcea783e1f2a5c8be84bdc861fc  ./web-client/src/propertyeditor.ts
 db0dd262bedcbf29876013e18ebaef07698a3517f5dbfe2a157fcea1bc217569  ./web-client/src/readonly.ts
 b2c49f9f957b0c592ec115fb25b7719c2983a4fef6743e94001217e319a3e3a0  ./web-client/src/reconnect.ts
@@ -152,7 +152,7 @@ be17f011ba0228d0ab4c1c886aa6f008d25c2b4681b1302a0269e97287facb65  ./web-client/s
 bf0cca6e96a6224d60b260a2c754b6c52e9b3bff34ced6cf6fc7257c0a21e1c9  ./web-client/src/tray.ts
 8b105bdbda0c13bc81f04aaee0b7153888e36225e3edec6752a0781322892ebe  ./web-client/src/visibility.ts
 d3d8c5a296c4600dc28a7efd3d92afc82c16717b06bddcef553e92982196b7b1  ./web-client/src/zoom.ts
-25e095fde86e350d6d5c9f818fb1eea5b97ab129e8b2245ceda6f67e9cab16c6  ./web-client/styles.css
+b47633f8564e69dd773ba692e4e0f258c0c86f0321464dc4de0ab51d402b757f  ./web-client/styles.css
 43dc87380fa60410a6e0f6c2b390584dac6baa7e104aff958639705f475dc70d  ./web-client/test/adorners.test.ts
 36fd32fcdde51ef86038bfaf04f6392704ae24308723a944858237e10e7115fe  ./web-client/test/buildprogress.test.ts
 195fade4d3df2bbb1976d832a8ee5e320b1f9154247723fd57e597a69ea69524  ./web-client/test/chrome.test.ts

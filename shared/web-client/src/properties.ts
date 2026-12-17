@@ -208,7 +208,7 @@ export class PropertyPanel {
     describe.dataset["toggle"] = "description";
     bar.append(spacer, describe);
 
-    // The component combo above the toolbar (Visual Studio's): every component of the form, the selection shown.
+    // The component combo below the toolbar: every component of the form, the selection shown; picking one selects it.
     this.picker = document.createElement("select");
     this.picker.className = "properties-component";
     this.picker.setAttribute("aria-label", "Component");
@@ -259,7 +259,7 @@ export class PropertyPanel {
         this.search.dispatchEvent(new Event("input"));
       }
     });
-    element.replaceChildren(this.picker, bar, this.search, this.list, this.verbs, this.description);
+    element.replaceChildren(bar, this.picker, this.search, this.list, this.verbs, this.description);
     this.installColumnSplitter();
     this.description.hidden = readFlag(descriptionKey) === false;
     this.installDescriptionSplitter();
