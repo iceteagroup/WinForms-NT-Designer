@@ -10,13 +10,12 @@ async function main(): Promise<void> {
   const repo = resolve(extension, "../..");
   const serverDll = process.env["DESIGNER_SERVER_DLL"] ?? join(repo, "src/WinFormsNT.Designer.Server/bin/Release/net10.0/winforms-nt-designer.dll");
   const workspace = mkdtempSync(join(tmpdir(), "winforms-nt-vscode-"));
-  // The sample with what it needs to build: the packages and the props it imports.
+  // The sample with what it needs to build: the props it imports and NuGet.config (nuget.org only).
   cpSync(join(repo, "samples/Corpus"), join(workspace, "samples/Corpus"), { recursive: true, filter: (p) => !/[\\/](bin|obj)([\\/]|$)/.test(p) });
   for (const file of ["Versions.props", "NuGet.config"]) {
     cpSync(join(repo, file), join(workspace, file));
   }
 
-  cpSync(join(repo, "packages"), join(workspace, "packages"), { recursive: true });
   mkdirSync(join(workspace, ".vscode"), { recursive: true });
   writeFileSync(join(workspace, ".vscode/settings.json"), JSON.stringify({ "winformsNT.designer.serverPath": serverDll }));
   try {
