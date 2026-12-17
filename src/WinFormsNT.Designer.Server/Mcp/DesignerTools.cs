@@ -97,7 +97,7 @@ public sealed partial class DesignerTools(McpDesigner designer)
         path = d.File!.DesignerPath,
         root = d.File.Editor.Code.ClassName,
         rootType = d.File.Design?.RootType.FullName,
-        unsaved = d.File.IsDirty,
+        unsaved = designer.Unsaved(d.File),
         readOnly = d.ReadOnlyReason,
     };
 
@@ -140,7 +140,7 @@ public sealed partial class DesignerTools(McpDesigner designer)
             path = d.File!.DesignerPath,
             root = d.File.Editor.Code.ClassName,
             rootType = d.File.Design?.RootType.FullName,
-            unsaved = d.File.IsDirty,
+            unsaved = designer.Unsaved(d.File),
             selection = d.Selection.Count > 0 ? d.Selection : null,
         }),
     });
@@ -397,9 +397,49 @@ public sealed partial class DesignerTools(McpDesigner designer)
     {
         PropertyListResult? result = await designer.RequestAsync<ComponentsRef, PropertyListResult>(RpcMethods.PropertyList, new ComponentsRef(doc, [element]), doc, default).ConfigureAwait(false);
         Dictionary<string, string> shown = [];
+        List<string> unlisted = [];
         foreach (string name in names)
         {
-            shown[name] = Find(result?.Properties ?? [], name)?.ValueText ?? "";
+            if (Find(result?.Properties ?? [], name)?.ValueText is { } text)
+            {
+                shown[name] = text;
+            }
+            else
+            {
+                unlisted.Add(name);
+            }
+        }
+
+        // A property the grid does not list (a form's ClientSize): its value as its converter writes it.
+        if (unlisted.Count > 0)
+        {
+            Dictionary<string, string> read = await designer.ReadAsync(doc, (_, design) =>
+            {
+                Dictionary<string, string> values = [];
+                if (design.Find(element) is { } component)
+                {
+                    PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(component);
+                    foreach (string name in unlisted)
+                    {
+                        if (properties[name] is { } property)
+                        {
+                            try
+                            {
+                                values[name] = property.Converter.ConvertToInvariantString(property.GetValue(component)) ?? "";
+                            }
+                            catch (Exception ex) when (ex is not OutOfMemoryException)
+                            {
+                            }
+                        }
+                    }
+                }
+
+                return values;
+            }).ConfigureAwait(false);
+            foreach (string name in unlisted)
+            {
+                shown[name] = read.GetValueOrDefault(name, "");
+            }
         }
 
         return shown;
@@ -456,9 +496,17 @@ public sealed partial class DesignerTools(McpDesigner designer)
         }
 
         Size size = await designer.ReadAsync(doc, (_, design) => design.Find(element) is Control control ? control.Size : throw new McpDesignerException($"No control {element}.")).ConfigureAwait(false);
-        string value = $"{width ?? size.Width}, {height ?? size.Height}";
+        Size wanted = new(width ?? size.Width, height ?? size.Height);
+        string value = $"{wanted.Width}, {wanted.Height}";
         await designer.RequestAsync(RpcMethods.PropertySet, new PropertySetParams(doc, [element], "Size", JsonSerializer.SerializeToElement(value)), doc, default).ConfigureAwait(false);
-        return Json(new { element, values = await ShownAsync(doc, element, ["Size"]).ConfigureAwait(false), at = Where(doc) });
+
+        // A control that sizes itself (AutoSize, a docked edge) keeps its own size: said, not passed off as done.
+        (Size now, bool autoSize, DockStyle dock) = await designer.ReadAsync(doc, (_, design) => design.Find(element) is Control control ? (control.Size, control.AutoSize, control.Dock) : (Size.Empty, false, DockStyle.None)).ConfigureAwait(false);
+        string? note = now == wanted ? null
+            : autoSize ? $"{element} was not resized: AutoSize is on, so its size follows its content. Set AutoSize to false first to give it a size."
+            : dock != DockStyle.None ? $"{element} is {now.Width} x {now.Height}, not {wanted.Width} x {wanted.Height}: Dock {dock} decides part of its size."
+            : $"{element} is {now.Width} x {now.Height}, not {wanted.Width} x {wanted.Height}: the control or its parent limits its size.";
+        return Json(new { element, values = await ShownAsync(doc, element, ["Size"]).ConfigureAwait(false), note, at = Where(doc) });
     }
 
     [McpServerTool(Name = "winforms_delete", Title = "Delete components", Destructive = true, OpenWorld = false)]
@@ -535,6 +583,20 @@ public sealed partial class DesignerTools(McpDesigner designer)
     {
         int doc = designer.Resolve(document);
         await designer.RequestAsync(RpcMethods.DocumentSave, new DocumentRef(doc), doc, default).ConfigureAwait(false);
+        if (designer.HostOwnsText && designer.Document(doc)?.File is { } file)
+        {
+            // The IDE saves its documents of the form: the result says what is on disk once it has.
+            bool unsaved = true;
+            for (int i = 0; i < 50 && (unsaved = designer.Unsaved(file)); i++)
+            {
+                await Task.Delay(100).ConfigureAwait(false);
+            }
+
+            return unsaved
+                ? Json(new { saved = (string?)null, note = "The IDE was asked to save the form, but its files on disk still differ from the designer's text after 5 seconds (a save dialog, a read-only file, or the form's view is not open). winforms_list_documents shows when it is saved.", at = Where(doc) })
+                : Json(new { saved = file.DesignerPath, at = Where(doc) });
+        }
+
         return Json(new { saved = designer.Document(doc)?.File?.DesignerPath, at = Where(doc) });
     }
 

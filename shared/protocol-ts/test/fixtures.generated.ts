@@ -1247,6 +1247,13 @@ export const messageFixtures = [
     } satisfies P.DirtyChangedParams,
   },
   {
+    key: "document/saveRequested.params",
+    file: "messages/document-saveRequested.params.json",
+    value: {
+      "documentId": 3
+    } satisfies P.DocumentRef,
+  },
+  {
     key: "document/sourceChanged.params",
     file: "messages/document-sourceChanged.params.json",
     value: {

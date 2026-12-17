@@ -313,6 +313,25 @@ public sealed class McpTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  A value the grid does not list (a form's ClientSize) is returned as written; a resize a control does not take
+    ///  (AutoSize) says so.
+    /// </summary>
+    [Fact]
+    public async Task SetAndResize_SayWhatTheControlHas()
+    {
+        (TestClient owner, int documentId, string root) = await OpenAsync("LoginForm");
+        await using (owner)
+        await using (McpClient client = await ConnectAsync())
+        {
+            JsonElement set = await CallJsonAsync(client, "winforms_set_properties", new() { ["document"] = documentId, ["element"] = root, ["values"] = new Dictionary<string, string?> { ["ClientSize"] = "500, 400" } });
+            Assert.Equal("500, 400", set.GetProperty("values").GetProperty("ClientSize").GetString());
+
+            JsonElement resized = await CallJsonAsync(client, "winforms_resize", new() { ["document"] = documentId, ["element"] = "userLabel", ["width"] = 300, ["height"] = 40 });
+            Assert.Contains("AutoSize", resized.GetProperty("note").GetString(), StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>apply builds a layout in one call and one undo step, with $refs; one refused operation changes nothing; check reports the lint.</summary>
     [Fact]
     public async Task Apply_BuildsALayoutAsOneStep_AndCheckFindsTheProblems()
@@ -554,6 +573,52 @@ public sealed class McpHostedTests : FormServerTests
             }
 
             Assert.Equal(Text(documentId), host);
+        }
+    }
+
+    /// <summary>
+    ///  winforms_save in an IDE: the IDE's view of the form is asked to save (the server writes nothing itself), and
+    ///  the form counts as unsaved until its files on disk have the designer's text.
+    /// </summary>
+    [Fact]
+    public async Task Save_AsksTheIdesViewToSave_AndUnsavedFollowsTheDisk()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        {
+            string path = _server.Documents.Find(documentId)!.File!.DesignerPath;
+            string disk = File.ReadAllText(path);
+            HttpClientTransport transport = new(new HttpClientTransportOptions
+            {
+                Endpoint = new Uri($"http://127.0.0.1:{_server.Port}{DesignerServer.McpPath}"),
+                AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = $"Bearer {Token}" },
+            });
+            await using McpClient client = await McpClient.CreateAsync(transport);
+            async Task<JsonElement> Call(string tool, Dictionary<string, object?> arguments)
+            {
+                CallToolResult result = await client.CallToolAsync(tool, arguments);
+                string text = string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text));
+                Assert.False(result.IsError ?? false, $"{tool}: {text}");
+                return JsonDocument.Parse(text).RootElement.Clone();
+            }
+
+            bool Unsaved(JsonElement list) => list.GetProperty("documents").EnumerateArray().Single(d => d.GetProperty("document").GetInt32() == documentId).GetProperty("unsaved").GetBoolean();
+
+            await Call("winforms_set_properties", new() { ["document"] = documentId, ["element"] = "userLabel", ["values"] = new Dictionary<string, string?> { ["Text"] = "Login:" } });
+            Assert.True(Unsaved(await Call("winforms_list_documents", new())));
+
+            // The IDE's page hears the request; here it saves as VS Code would: the file, then document/save.
+            owner.Notifications.Clear();
+            Task<JsonElement> saving = Call("winforms_save", new() { ["document"] = documentId });
+            JsonElement requested = await owner.WaitForNotificationAsync("document/saveRequested");
+            Assert.Equal(documentId, Params(requested).GetProperty("documentId").GetInt32());
+            Assert.Equal(disk, File.ReadAllText(path));
+            Assert.True(Unsaved(await Call("winforms_list_documents", new())));
+            await File.WriteAllTextAsync(path, Text(documentId));
+            await CallAsync(owner, "document/save", new { documentId });
+
+            Assert.Equal(path, (await saving).GetProperty("saved").GetString());
+            Assert.False(Unsaved(await Call("winforms_list_documents", new())));
         }
     }
 }

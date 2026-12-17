@@ -324,6 +324,14 @@ public sealed partial class DocumentHost : IDisposable
     {
         (DesignDocument document, _) = Find(parameters!.DocumentId) ?? throw NotOpen(parameters.DocumentId);
         DesignerFile file = document.File ?? throw new RpcException(RpcErrorCodes.InvalidParams, $"Document {document.Id} is not a file.");
+        // A save asked for by another session (an agent's winforms_save) while an IDE host owns the text: the IDE's
+        // view of the form (this session) saves it, as Ctrl+S in it does; its save then reaches here from that view.
+        if (_options.Host != HostKind.Standalone && RpcSession.RoutedFrom is { } from && from != _session)
+        {
+            await _session.NotifyAsync(RpcMethods.DocumentSaveRequested, new DocumentRef(document.Id), CancellationToken.None).ConfigureAwait(false);
+            return null;
+        }
+
         // An IDE host owns the text and saves it: the files only count as saved.
         bool written = _options.Host == HostKind.Standalone
             ? await _ui.InvokeAsync(file.Save).ConfigureAwait(false)

@@ -813,6 +813,7 @@ export const RpcMethods = {
   glyphsUpdate: "glyphs/update",
   selectionChanged: "selection/changed",
   documentDirtyChanged: "document/dirtyChanged",
+  documentSaveRequested: "document/saveRequested",
   documentSourceChanged: "document/sourceChanged",
   diagnosticsUpdate: "diagnostics/update",
   surfaceSizeChanged: "surface/sizeChanged",
@@ -906,6 +907,7 @@ export interface ServerNotifications {
   "glyphs/update": GlyphsUpdateParams;
   "selection/changed": SelectionChangedParams;
   "document/dirtyChanged": DirtyChangedParams;
+  "document/saveRequested": DocumentRef;
   "document/sourceChanged": SourceChangedParams;
   "diagnostics/update": DiagnosticsUpdateParams;
   "surface/sizeChanged": SurfaceSizeChangedParams;

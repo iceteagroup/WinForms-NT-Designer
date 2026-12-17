@@ -81,6 +81,12 @@ public sealed class McpDesigner : IDisposable
         return result is { ValueKind: not JsonValueKind.Null } element ? (TResult?)ProtocolJson.Deserialize(element, typeof(TResult)) : default;
     }
 
+    /// <summary>Whether an IDE host owns the forms' text (it saves them), as opposed to the server writing the files.</summary>
+    public bool HostOwnsText => _options.Host != HostKind.Standalone;
+
+    /// <summary>Whether a form has changes that are not on disk: under an IDE, its text against the files.</summary>
+    public bool Unsaved(DesignerFile file) => HostOwnsText ? file.DiffersFromDisk() : file.IsDirty;
+
     /// <summary>Sends a protocol request for an open document whose result is not read.</summary>
     public Task RequestAsync<TParams>(string method, TParams parameters, int documentId, CancellationToken cancellationToken)
         => RequestAsync(method, ProtocolJson.ToElement(parameters), documentId, cancellationToken);

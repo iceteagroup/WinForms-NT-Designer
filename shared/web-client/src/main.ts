@@ -1849,6 +1849,13 @@ async function main(): Promise<void> {
     if (opened?.editor && hostLink) {
       const link = hostLink;
       opened.editor.onSaveRequest = () => link.requestSave();
+      // An agent's winforms_save: the IDE saves the form's documents, as Ctrl+S here does.
+      const documentId = opened.documentId;
+      session.client.on("document/saveRequested", (p) => {
+        if (p.documentId === documentId) {
+          link.requestSave();
+        }
+      });
     }
 
     if (opened && background !== openedWith) {

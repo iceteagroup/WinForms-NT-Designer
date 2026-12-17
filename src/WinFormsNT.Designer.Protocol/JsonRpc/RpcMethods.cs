@@ -88,6 +88,10 @@ public static class RpcMethods
     public const string GlyphsUpdate = "glyphs/update";
     public const string SelectionChanged = "selection/changed";
     public const string DocumentDirtyChanged = "document/dirtyChanged";
+
+    /// <summary>An IDE host owns the form's text: the view that shows the form is asked to save it (an agent's
+    /// winforms_save), as Ctrl+S in it would.</summary>
+    public const string DocumentSaveRequested = "document/saveRequested";
     public const string DocumentSourceChanged = "document/sourceChanged";
     public const string DiagnosticsUpdate = "diagnostics/update";
     public const string SurfaceSizeChanged = "surface/sizeChanged";
@@ -198,6 +202,7 @@ public static class RpcMethods
         Notification(GlyphsUpdate, typeof(GlyphsUpdateParams)),
         Notification(SelectionChanged, typeof(SelectionChangedParams)),
         Notification(DocumentDirtyChanged, typeof(DirtyChangedParams)),
+        Notification(DocumentSaveRequested, typeof(DocumentRef)),
         Notification(DocumentSourceChanged, typeof(SourceChangedParams)),
         Notification(DiagnosticsUpdate, typeof(DiagnosticsUpdateParams)),
         Notification(SurfaceSizeChanged, typeof(SurfaceSizeChangedParams)),

@@ -1172,6 +1172,40 @@ public sealed class DesignerFile
     }
 
     /// <summary>
+    ///  Whether the text differs from the files on disk: what an IDE that owns the text has not saved yet. The saved
+    ///  text says nothing there (the IDE's unsaved text reaches the designer as a reload).
+    /// </summary>
+    public bool DiffersFromDisk()
+    {
+        try
+        {
+            if (!File.Exists(DesignerPath) || !string.Equals(Read(DesignerPath).Text, Text, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            foreach (SideFile side in Sides)
+            {
+                string? onDisk = File.Exists(side.Path) ? Read(side.Path).Text : null;
+                if (!string.Equals(onDisk, side.Text, StringComparison.Ordinal) && !(onDisk is null && string.IsNullOrEmpty(side.Text)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (IOException)
+        {
+            return IsDirty;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return IsDirty;
+        }
+    }
+
+    /// <summary>
     ///  Writes the edited text when it differs from the saved one. Refuses when the file changed on disk since it was
     ///  opened or saved (an edit made outside the designer would be lost).
     /// </summary>

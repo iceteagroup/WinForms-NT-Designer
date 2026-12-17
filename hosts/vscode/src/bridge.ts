@@ -130,6 +130,8 @@ const parts = new PartSync();
 export class DocumentFollower implements vscode.Disposable {
   private applying = 0;
   private saving = 0;
+  /** The files that are not the form's own that this designer changed (settings, project resources, other parts). */
+  private readonly changedParts = new Set<string>();
   private readonly subscriptions: vscode.Disposable[];
   private readonly files: Set<string>;
 
@@ -167,7 +169,9 @@ export class DocumentFollower implements vscode.Disposable {
   async saveForm(): Promise<void> {
     this.saving++;
     try {
-      const dirty = vscode.workspace.textDocuments.filter((d) => d.isDirty && this.owns(d));
+      // The other files the designer changed go with them (Settings.settings, Resources.resx and their Designer.cs,
+      // another part of the class after a rename): the build needs them as the form's files are.
+      const dirty = vscode.workspace.textDocuments.filter((d) => d.isDirty && (this.owns(d) || this.changedPart(d)));
       let saved = true;
       for (const document of dirty) {
         saved = (await document.save()) && saved;
@@ -209,7 +213,15 @@ export class DocumentFollower implements vscode.Disposable {
     this.applying++;
     // A change that waits behind one that was not applied is not tried: it answers with the file's text.
     const followed = this.follows(vscode.Uri.file(path).fsPath);
-    return changes.enqueue(() => applyChange(path, edits, followed ? undefined : parts, followed), () => currentText(path)).finally(() => this.applying--);
+    return changes.enqueue(() => applyChange(path, edits, followed ? undefined : parts, followed), () => currentText(path))
+      .then((result) => {
+        if (result.applied && !followed) {
+          this.changedParts.add(fileKey(vscode.Uri.file(path).fsPath));
+        }
+
+        return result;
+      })
+      .finally(() => this.applying--);
   }
 
   /** The designer was sent a file's text (a reload): for a file that is not the form's own, what both now have. */
@@ -228,6 +240,10 @@ export class DocumentFollower implements vscode.Disposable {
     return vscode.workspace.textDocuments
       .filter((d) => d.isDirty && d.uri.scheme === "file" && !this.owns(d) && parts.knows(d.uri.fsPath))
       .map((d) => ({ path: d.uri.fsPath, text: d.getText() }));
+  }
+
+  private changedPart(document: vscode.TextDocument): boolean {
+    return document.uri.scheme === "file" && this.changedParts.has(fileKey(document.uri.fsPath));
   }
 
   private owns(document: vscode.TextDocument): boolean {
