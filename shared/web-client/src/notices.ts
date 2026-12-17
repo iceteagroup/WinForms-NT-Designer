@@ -63,7 +63,7 @@ export class Notices {
   private last: { text: string; at: number } | null = null;
   /** When a host was last sent a notice. */
   private toldHost = -Infinity;
-  /** The designer's toolbar, whose foot the bar stands on; null when the page has none (a panel alone). */
+  /** The designer's toolbar, whose top the bar stands on; null when the page has none (a panel alone). */
   anchor: HTMLElement | null = null;
   /** What the error that is shown is about (see {@link error}); null when none is shown, or it has no subject. */
   private subject: string | null = null;
@@ -142,7 +142,7 @@ export class Notices {
     this.element.replaceChildren?.();
   }
 
-  /** Stands the bar on the toolbar's foot: over the toolbar, under the surface, never over the rulers. */
+  /** Stands the bar on the toolbar's top: over the foot of the design area, never over the toolbar or the rulers. */
   place(): void {
     const toolbar = this.anchor;
     if (!toolbar) {
@@ -151,7 +151,7 @@ export class Notices {
 
     const box = toolbar.hidden ? null : toolbar.getBoundingClientRect();
     if (box && box.height > 0) {
-      this.element.style.setProperty("--notice-bottom", `${Math.max(0, window.innerHeight - box.bottom)}px`);
+      this.element.style.setProperty("--notice-bottom", `${Math.max(0, window.innerHeight - box.top)}px`);
     } else {
       this.element.style.removeProperty("--notice-bottom");
     }

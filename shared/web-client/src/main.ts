@@ -1860,7 +1860,8 @@ async function main(): Promise<void> {
       // A drag from VS Code's toolbox view, let go at a point of the screen: dropped here when that is on the surface.
       const points = new ScreenPoints(window);
       const toolDrop = (itemId: string, screenX: number, screenY: number) => void points.pagePoint(screenX, screenY).then((at) => {
-        if (at !== null) {
+        // A drop the page's own drag and drop placed already (VS Code on Windows passes the drag too) is not placed twice.
+        if (at !== null && !opened.editor?.droppedNatively(itemId)) {
           hostToolDrag(window, { itemId, phase: "drop", x: at.x, y: at.y });
         }
       });
