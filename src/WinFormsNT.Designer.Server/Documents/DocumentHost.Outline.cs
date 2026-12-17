@@ -54,7 +54,21 @@ public sealed partial class DocumentHost
                     && !(DesignGeometry.InTray(c) && DesignGeometry.IsReadOnlyInherited(design, c))
                     && TypeDescriptor.GetAttributes(c)[typeof(DesignTimeVisibleAttribute)] is not DesignTimeVisibleAttribute { Visible: false })
                 .Select(c => new OutlineNode(DesignGeometry.Name(design, c)!, c.GetType().FullName ?? c.GetType().Name, []) { Inheritance = DesignGeometry.InheritanceMark(design, c) })];
-            return new OutlineResult(root, tray);
+            HashSet<string> shown = [.. tray.Select(t => t.Id)];
+            void Shown(OutlineNode node)
+            {
+                shown.Add(node.Id);
+                foreach (OutlineNode child in node.Children)
+                {
+                    Shown(child);
+                }
+            }
+
+            Shown(root);
+            OutlineNode[] others = [.. design.Container.Components.Cast<IComponent>()
+                .Where(c => c != design.Root && DesignGeometry.Name(design, c) is { } name && !shown.Contains(name) && !DesignGeometry.IsReadOnlyInherited(design, c))
+                .Select(c => new OutlineNode(DesignGeometry.Name(design, c)!, c.GetType().FullName ?? c.GetType().Name, []) { Inheritance = DesignGeometry.InheritanceMark(design, c) })];
+            return new OutlineResult(root, tray) { Others = others.Length == 0 ? null : others };
         }).ConfigureAwait(false);
     }
 

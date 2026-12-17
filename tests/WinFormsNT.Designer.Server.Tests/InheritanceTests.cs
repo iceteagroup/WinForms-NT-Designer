@@ -236,10 +236,15 @@ public sealed class InheritanceTests : FormServerTests
             Assert.Contains("            this.noteLabel.ForeColor = System.Drawing.SystemColors.ControlText;\n", Text(documentId), StringComparison.Ordinal);
             Assert.False((await PropertyAsync(client, documentId, "noteLabel", "ForeColor")).GetProperty("isDefault").GetBoolean());
 
-            // The font it shows, given to it: its own from then on.
+            // The font it shows is the family the code asks for (Segoe UI), the base's: given to it, nothing is written.
+            // Another one given to it is its own from then on.
             string font = (await PropertyAsync(client, documentId, "noteLabel", "Font")).GetProperty("valueText").GetString()!;
+            Assert.StartsWith("Segoe UI, ", font, StringComparison.Ordinal);
             await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "noteLabel" }, name = "Font", value = font });
-            Assert.Contains("            this.noteLabel.Font = new System.Drawing.Font(", Text(documentId), StringComparison.Ordinal);
+            Assert.DoesNotContain("noteLabel.Font", Text(documentId), StringComparison.Ordinal);
+            font = font.Replace(", 9pt", ", 10pt", StringComparison.Ordinal);
+            await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "noteLabel" }, name = "Font", value = font });
+            Assert.Contains("            this.noteLabel.Font = new System.Drawing.Font(\"Segoe UI\", 10F", Text(documentId), StringComparison.Ordinal);
             Assert.False((await PropertyAsync(client, documentId, "noteLabel", "Font")).GetProperty("isDefault").GetBoolean());
             await CallAsync(client, "property/reset", new { documentId, componentIds = new[] { "noteLabel" }, name = "Font" });
             await CallAsync(client, "property/reset", new { documentId, componentIds = new[] { "noteLabel" }, name = "ForeColor" });

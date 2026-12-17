@@ -88,11 +88,11 @@ test("the first build shows its progress, without Cancel; a build of the page ca
   await expect(notice).toBeVisible();
   await expect(notice.locator(".notice-text")).toHaveText("The build was cancelled");
   await expect(notice).toHaveAttribute("data-severity", "info");
-  // It stands over the toolbar, under the surface: the rulers are not under it, and nothing moved.
+  // It stands on the toolbar, over the foot of the surface: neither the toolbar nor the rulers are under it, and nothing moved.
   const bar = (await notice.boundingBox())!;
   const corner = (await page.locator("#ruler-corner").boundingBox())!;
   const toolbar = (await page.locator("#toolbar").boundingBox())!;
-  expect(Math.abs(bar.y + bar.height - (toolbar.y + toolbar.height))).toBeLessThan(1);
+  expect(Math.abs(bar.y + bar.height - toolbar.y)).toBeLessThan(1);
   expect(bar.y).toBeGreaterThan(corner.y + corner.height);
   expect(await designBox(page)).toEqual(box);
   await page.locator("#ruler-corner").click();

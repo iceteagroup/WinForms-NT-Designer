@@ -104,7 +104,7 @@ namespace Corpus
             // 
             // button1
             // 
-            this.button1.Location = new System.Drawing.Point(113, 79);
+            this.button1.Location = new System.Drawing.Point(113, 80);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(100, 23);
             this.button1.TabIndex = 1;
@@ -114,7 +114,7 @@ namespace Corpus
             // checkBox1
             // 
             this.checkBox1.AutoSize = true;
-            this.checkBox1.Location = new System.Drawing.Point(113, 111);
+            this.checkBox1.Location = new System.Drawing.Point(113, 112);
             this.checkBox1.Name = "checkBox1";
             this.checkBox1.Size = new System.Drawing.Size(110, 19);
             this.checkBox1.TabIndex = 2;

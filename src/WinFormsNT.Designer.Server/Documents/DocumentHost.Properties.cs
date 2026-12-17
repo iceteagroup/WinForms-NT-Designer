@@ -257,6 +257,21 @@ public sealed partial class DocumentHost
             }
         }
 
+        // A font is shown by the family the code asks for (Segoe UI), not the one it is drawn with here (Selawik), as it
+        // is written.
+        for (int i = 0; i < descriptors.Length; i++)
+        {
+            if (values[i] is System.Drawing.Font)
+            {
+                texts[i] = DesignFonts.WithRequestedFamily(values[i], texts[i]);
+            }
+            else if (owners[i] is System.Drawing.Font owner && descriptors[i].Name == nameof(System.Drawing.Font.Name))
+            {
+                texts[i] = DesignFonts.RequestedFamily(owner);
+                values[i] = texts[i];
+            }
+        }
+
         bool mixed = texts.Distinct(StringComparer.Ordinal).Count() > 1;
         ITypeDescriptorContext context = Context(design, components[0], property);
         TypeConverter converter = property.Converter;
@@ -294,6 +309,9 @@ public sealed partial class DocumentHost
                 if (converter.GetPropertiesSupported(context) && converter.GetProperties(context, parentValue, [BrowsableAttribute.Yes]) is { Count: > 0 } subProperties)
                 {
                     children = [];
+                    // A value made anew from its parts (a Font, which has no setters): its parts are edited through the
+                    // converter, as a property grid does, unless the property itself is read-only.
+                    bool madeFromParts = !property.IsReadOnly && converter.GetCreateInstanceSupported(context);
                     foreach (PropertyDescriptor sub in subProperties)
                     {
                         // The parts of the value shown: the code's for a shadowed property (the form's Location), else the live one's.
@@ -301,7 +319,7 @@ public sealed partial class DocumentHost
                         PropertyDescriptor[] subDescriptors = [.. subOwners.Select(o => o is null ? null : TypeDescriptor.GetProperties(o)[sub.Name] ?? sub).OfType<PropertyDescriptor>()];
                         if (subDescriptors.Length == components.Length && Item(design, components, subDescriptors, $"{path}.{sub.Name}", subOwners) is { } child)
                         {
-                            children.Add(child with { DisplayName = sub.DisplayName, Category = "" });
+                            children.Add(child with { DisplayName = sub.DisplayName, Category = "", IsReadOnly = child.IsReadOnly && !(madeFromParts && sub.IsReadOnly) });
                         }
                     }
                 }

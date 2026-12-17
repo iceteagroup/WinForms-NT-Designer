@@ -6,6 +6,7 @@ import { enhanceSelect } from "./selectpopup";
 import { languageOf, localizePage, setLanguage, t } from "./i18n";
 import { installTooltips } from "./tooltip";
 import { closeContextMenu, showContextMenu, type MenuEntry, type MenuItem } from "./contextmenu";
+import { readOutline } from "./outlineread";
 import { RpcRequestError, type RpcClient } from "./rpc";
 import { readPageParameters, preferredTheme, type ViewPanel } from "./page";
 import { startSession } from "./session";
@@ -24,6 +25,7 @@ import { extentWithPopups, PopupSurfaces } from "./popups";
 import { EditorPopup, paintLayer, routeFrame } from "./propertyeditor";
 import { PropertyPanel } from "./properties";
 import { OutlinePanel } from "./outline";
+import { forwardKeysToVsCode } from "./hostkeys";
 import { TrayPanel } from "./tray";
 import { installSplitters } from "./splitters";
 import { commandsFirst, connectHost, hostMessage, jcefChannel, listenForViewTheme, parentWindowChannel, viewChannel, webView2Channel, type HostChannel, type HostLink, type HostStart, type ToHost } from "./hostbridge";
@@ -570,7 +572,7 @@ async function openDocument(
     const tree = new SurfaceTree(element("overlay"), element("surface-tree"));
     surfaceTree = tree;
     const refreshTree = async () => {
-      const outline = await client.request("outline/get", { documentId }).catch(() => null);
+      const outline = await readOutline(client, documentId).catch(() => null);
       tree.setOutline(outline?.root ?? null, outline?.tray ?? []);
       paintChrome(dpr); // the selection's type, on the toolbar
     };
@@ -971,6 +973,7 @@ async function openDocument(
     const properties = element("properties");
     const grid = new PropertyPanel(properties, client, documentId, popup);
     grid.onShowCode = showCode;
+    grid.onError = propertyError;
     properties.hidden = false;
     panelToggle("properties-toggle", properties);
     await grid.show(editor.selectionIds);
@@ -1025,6 +1028,7 @@ async function openDocument(
     };
     editor.onDefaultAction = defaultAction;
     editor.onContextMenu = (x, y, id, first, byKeyboard) => void showSurfaceMenu(client, documentId, editor, id, opened.rootComponentId!, x, y, defaultAction, first, byKeyboard);
+    outlinePanel.onContextMenu = (x, y, id) => void showSurfaceMenu(client, documentId, editor, id, opened.rootComponentId!, x, y, defaultAction);
     editor.onAdornerMenu = (x, y, entries) => {
       showContextMenu(entries, x, y).dataset["adorner"] = "menu";
     };
@@ -1127,12 +1131,24 @@ function showCode(result: EventSetResult): void {
   }
 }
 
+/** What a tool window's menu asks of the host: the page has no code view nor property grid of its own. */
+interface ToolWindowHost {
+  openCode(path: string): void;
+  showProperties(): void;
+}
+
+/** The states of the document's commands, as the menu shows them: the editor's, or an outline tool window's own. */
+interface CommandStates {
+  readonly enabled: ReadonlyMap<string, boolean>;
+  readonly checked: ReadonlyMap<string, boolean>;
+}
+
 /**
- * The surface's context menu, as Visual Studio's: View Code, the order and grid commands, Lock Controls, a
+ * The surface's context menu (the outline's too), as Visual Studio's: View Code, the order and grid commands, Lock Controls, a
  * Select item for each container around the control, the clipboard, the control designer's verbs, and Properties.
  * <c>first</c>: the items of the input adorner that was right-clicked, shown above them.
  */
-async function showSurfaceMenu(client: RpcClient, documentId: number, editor: DocumentEditor, id: string, root: string, x: number, y: number, defaultAction: () => void, first: readonly MenuEntry[] = [], byKeyboard = false): Promise<void> {
+async function showSurfaceMenu(client: RpcClient, documentId: number, editor: CommandStates, id: string, root: string, x: number, y: number, defaultAction: () => void, first: readonly MenuEntry[] = [], byKeyboard = false, toolWindow: ToolWindowHost | null = null): Promise<void> {
   const [outline, actions] = await Promise.all([
     client.request("outline/get", { documentId }).catch(() => null),
     client.request("action/list", { documentId, componentId: id }).catch(() => null),
@@ -1169,7 +1185,9 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Do
       run: () =>
         void client.request("document/source", { documentId }).then((source) => {
           const code = source.path.replace(/\.Designer\.cs$/i, ".cs");
-          if (hostLink) {
+          if (toolWindow) {
+            toolWindow.openCode(code);
+          } else if (hostLink) {
             hostLink.openFile(code);
           } else {
             element("code-toggle").click();
@@ -1199,7 +1217,9 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Do
       label: t("Properties"),
       shortcut: "F4",
       run: () => {
-        if (hostPanels) {
+        if (toolWindow) {
+          toolWindow.showProperties();
+        } else if (hostPanels) {
           hostPanels("properties");
         } else if (element("properties").hidden) {
           element("properties-toggle").click();
@@ -1267,6 +1287,15 @@ function wireViewCode(client: RpcClient, documentId: number): void {
 /** Where the IDE shows the panels as its own tool windows: the toolbar's panel buttons show those instead. */
 let hostPanels: ((panel: "toolbox" | "properties" | "outline", toggle?: boolean) => void) | null = null;
 
+/** A value the property grid's server refused: the reason in an error notice, until a value is taken. */
+function propertyError(message: string | null): void {
+  if (message === null) {
+    notices.ok("property");
+  } else {
+    notices.show("error", t("Invalid property value: {0}", message), "property");
+  }
+}
+
 function panelToggle(id: string, panel: HTMLElement): void {
   const toggle = element<HTMLButtonElement>(id);
   toggle.disabled = false;
@@ -1307,7 +1336,31 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
   const readOnly = new ReadOnlyState(client, documentId, attached.readOnlyReason ?? null);
   mountReadOnlyBanner(readOnly);
   if (panel === "outline") {
-    await new OutlinePanel(host, client, documentId).refresh(attached.selection);
+    const outline = new OutlinePanel(host, client, documentId);
+    // The outline's context menu is the surface's: the command states come as the designer's change, the selection as
+    // the outline shows it; the default event's handler opens in the host's editor.
+    const states = { enabled: new Map<string, boolean>(), checked: new Map<string, boolean>() };
+    client.on("commands/changed", (p) => {
+      if (p.documentId === documentId) {
+        for (const s of p.states) {
+          states.enabled.set(s.id, s.enabled);
+          states.checked.set(s.id, s.checked ?? false);
+        }
+      }
+    });
+    outline.onContextMenu = (x, y, id) => {
+      const defaultAction = (): void =>
+        void client.request("event/set", { documentId, componentId: id, eventName: "", handler: "" }).then((result) => {
+          if (result.handler && result.path) {
+            send?.(hostMessage.openFile(result.path, result.line));
+          }
+        }, (e: unknown) => notices.error(e, "event"));
+      void showSurfaceMenu(client, documentId, states, id, attached.rootComponentId ?? "", x, y, defaultAction, [], false, {
+        openCode: (path) => send?.(hostMessage.openFile(path)),
+        showProperties: () => send?.(hostMessage.toolWindow("properties")),
+      });
+    };
+    await outline.refresh(attached.selection);
     setStatus("ready", `Outline of ${attached.path}`);
     return;
   }
@@ -1331,7 +1384,8 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
     // So is a toolbox while the form is shown in a language other than the default (language.ts).
     new LanguageState(client, documentId, attached.language ?? null).onChange((shown) => (toolbox.disabledReason = toolboxReason(shown)));
     toolbox.onRefresh = async () => {
-      await client.request("project/build");
+      // The build is this page's own: the IDE's status bar offers Cancel for it, as for a build of the designer's page.
+      await buildProject(client);
       toolbox.show((await client.request("toolbox/list", { documentId })).categories);
     };
     toolbox.show((await client.request("toolbox/list", { documentId })).categories);
@@ -1365,6 +1419,7 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
     }
   };
   const grid = new PropertyPanel(host, client, documentId, popup);
+  grid.onError = propertyError;
   grid.onShowCode = (result) => {
     if (result.handler && result.path) {
       send?.(hostMessage.openFile(result.path, result.line));
@@ -1460,6 +1515,11 @@ async function main(): Promise<void> {
   installTooltips();
   if (host !== "standalone") {
     document.body.dataset["host"] = host;
+    // VS Code's keys (F1, Ctrl+Shift+P, Ctrl+P...) from the designer and its views, which VS Code does not hear itself.
+    if (host === "vscode" && window.parent !== window) {
+      forwardKeysToVsCode(window, window.parent);
+    }
+
     // In an IDE the designer has the IDE's theme, and no choice of its own to show: a theme chosen in a browser
     // before (this browser remembers it) does not stand against the IDE's.
     if (hostTheme !== null) {
@@ -1571,8 +1631,13 @@ async function main(): Promise<void> {
       prepare: (client) => {
         builds = new BuildProgress(client);
         // The designer's page says where a build is: in the IDE's own status bar or progress, on its toolbar alone
-        // in a browser. A tool window's page says nothing: its designer does.
+        // in a browser. A tool window's page says nothing (its designer does), but in VS Code for the toolbox's own
+        // build (its Refresh), which only it can cancel.
         if (view) {
+          if (view.panel === "toolbox" && statusHost && host === "vscode") {
+            relayBuildProgress(builds, statusHost, true);
+          }
+
           return;
         }
 
@@ -1796,7 +1861,8 @@ async function main(): Promise<void> {
       // A drag from VS Code's toolbox view, let go at a point of the screen: dropped here when that is on the surface.
       const points = new ScreenPoints(window);
       const toolDrop = (itemId: string, screenX: number, screenY: number) => void points.pagePoint(screenX, screenY).then((at) => {
-        if (at !== null) {
+        // A drop the page's own drag and drop placed already (VS Code on Windows passes the drag too) is not placed twice.
+        if (at !== null && !opened.editor?.droppedNatively(itemId)) {
           hostToolDrag(window, { itemId, phase: "drop", x: at.x, y: at.y });
         }
       });

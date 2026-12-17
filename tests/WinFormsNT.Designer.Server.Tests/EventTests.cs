@@ -97,6 +97,31 @@ public sealed class EventTests : FormServerTests
         }
     }
 
+    /// <summary>A handler written with <c>object? sender</c> (nullable on) is the event's handler: a double click goes to it.</summary>
+    [Fact]
+    public async Task AHandlerWithANullableSender_Matches()
+    {
+        string path = Path.Combine(_sample.Directory, "LoginForm.cs");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("okButton_Click(object sender, EventArgs e)", "okButton_Click(object? sender, EventArgs? e)", StringComparison.Ordinal));
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        {
+            Assert.Contains("okButton_Click(object? sender", Code(documentId), StringComparison.Ordinal);
+            JsonElement click = Event(await CallAsync(client, "event/list", new { documentId, componentId = "okButton" }), "Click");
+            Assert.Equal(["okButton_Click"], click.GetProperty("compatible").EnumerateArray().Select(e => e.GetString()));
+
+            string text = Text(documentId);
+            JsonElement result = await CallAsync(client, "event/set", new { documentId, componentId = "okButton", eventName = "", handler = "" });
+            Assert.Equal("okButton_Click", result.GetProperty("handler").GetString());
+            Assert.True(result.GetProperty("line").GetInt32() > 0);
+            Assert.Equal(text, Text(documentId));
+
+            // Another event of the same delegate can be wired to it too.
+            await CallAsync(client, "event/set", new { documentId, componentId = "cancelButton", eventName = "Click", handler = "okButton_Click" });
+            Assert.Contains("this.cancelButton.Click += new System.EventHandler(this.okButton_Click);", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task WiringAnExistingMethod_ChangesOnlyTheDesignerFile_AndUnwiringKeepsTheMethod()
     {

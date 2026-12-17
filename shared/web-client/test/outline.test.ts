@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { treeKey, type TreeRow } from "../src/outline";
+import { clickSelection, treeKey, type TreeRow } from "../src/outline";
 
 // Form1 > panel1 (open) > button1, label1; group1 (folded, has children); then the tray's timer1.
 const rows: TreeRow[] = [
@@ -55,5 +55,22 @@ describe("treeKey (the Document Outline's keyboard)", () => {
     }
 
     expect(treeKey([], null, "ArrowDown")).toBeNull();
+  });
+});
+
+describe("clickSelection", () => {
+  const ids = ["form", "panel", "button1", "button2", "label1"];
+
+  it("selects the row alone, toggles it with Ctrl, and the rows from the anchor with Shift", () => {
+    expect(clickSelection(ids, ["panel"], "panel", "label1", false, false)).toEqual(["label1"]);
+    expect(clickSelection(ids, ["panel"], "panel", "label1", true, false)).toEqual(["panel", "label1"]);
+    expect(clickSelection(ids, ["panel", "label1"], "panel", "label1", true, false)).toEqual(["panel"]);
+    expect(clickSelection(ids, ["panel"], "panel", "button2", false, true)).toEqual(["panel", "button1", "button2"]);
+    // Upwards from the anchor too, in the order shown.
+    expect(clickSelection(ids, ["label1"], "label1", "button1", false, true)).toEqual(["button1", "button2", "label1"]);
+    // Ctrl+Shift adds the range to the selection.
+    expect(clickSelection(ids, ["form"], "button1", "button2", true, true)).toEqual(["form", "button1", "button2"]);
+    // No anchor shown: Shift is a plain click.
+    expect(clickSelection(ids, [], null, "button1", false, true)).toEqual(["button1"]);
   });
 });

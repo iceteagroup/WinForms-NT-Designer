@@ -32,7 +32,7 @@ public sealed class ToolStripActions(ToolStrip strip) : DesignerActionList(strip
     /// <summary>
     ///  Adds the standard items after those the strip has, as one change: on a menu strip the File, Edit, Tools and
     ///  Help menus with their usual entries, access keys and shortcut keys; on a tool strip New, Open, Save, Print, Cut,
-    ///  Copy, Paste and Help. The items have no images.
+    ///  Copy, Paste and Help. The usual ones have their images (StandardItemImages).
     /// </summary>
     public void InsertStandardItems()
     {
@@ -182,6 +182,7 @@ internal static class StripItems
 
         ToolStripItem item = CreateNamed(host, type, NameFromText(text, type));
         item.Text = text;
+
         return item;
     }
 
@@ -287,8 +288,7 @@ internal static class StripItems
     }
 
     /// <summary>
-    ///  Adds the standard buttons to a tool strip. Their display style is left as it is by default (image and text):
-    ///  there are no images for them, so they show their texts until they are given some.
+    ///  Adds the standard buttons to a tool strip: each shows its image, its text being its tooltip.
     /// </summary>
     public static void AddStandardButtons(IDesignerHost host, ToolStrip strip)
     {
@@ -308,6 +308,20 @@ internal static class StripItems
 
         ToolStripItem item = CreateNamed(host, type, NameFromText(text, type));
         item.Text = text;
+
+        // The usual image of New, Open, Save, Print, Cut, Copy, Paste and Help, as Visual Studio's standard items have
+        // (written to the form's .resx); a tool strip's button shows its image only, its text being its tooltip.
+        // (The Help menu has none: its entries are the help.)
+        if (!(item is ToolStripMenuItem && text == "&Help") && StandardItemImages.For(text) is { } image)
+        {
+            item.Image = image;
+            item.ImageTransparentColor = System.Drawing.Color.Magenta;
+            if (item is ToolStripButton)
+            {
+                item.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            }
+        }
+
         return item;
     }
 }

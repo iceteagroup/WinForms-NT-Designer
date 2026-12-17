@@ -27,6 +27,13 @@ function run(dotnet: string, args: readonly string[], cwd?: string): Promise<str
   });
 }
 
+/** The file of the active editor tab, a text editor's or a designer's (a custom editor), when it is a file on disk. */
+function activeFile(): string | undefined {
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  const uri = input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom ? input.uri : vscode.window.activeTextEditor?.document.uri;
+  return uri?.scheme === "file" ? uri.fsPath : undefined;
+}
+
 export function registerTemplates(context: vscode.ExtensionContext, output: vscode.OutputChannel, dotnet: () => string): void {
   const folder = join(context.extensionPath, "templates");
   let installing: Promise<boolean> | undefined;
@@ -40,6 +47,9 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
         if (!bundled) {
           if (installed === undefined && !quiet) {
             void vscode.window.showWarningMessage(`This build of the extension has no ${pack.id} package. Install the templates with: dotnet new install ${pack.id}`);
+          } else if (installed !== undefined && force && !quiet) {
+            // Install Templates with nothing to install: it says what is there.
+            void vscode.window.showInformationMessage(`${pack.stack} templates ${installed} are installed; this build of the extension bundles no package to install.`);
           }
           return installed !== undefined;
         }
@@ -65,7 +75,7 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
   };
 
   const pick = <T extends TemplateInfo>(templates: readonly T[], title: string) =>
-    vscode.window.showQuickPick(templates.map(t => ({ label: t.label, description: t.shortName, detail: t.description, template: t })), { title, matchOnDetail: true });
+    vscode.window.showQuickPick(templates.map(t => ({ label: t.label, description: t.shortName, detail: t.description, template: t })), { title, matchOnDescription: true, matchOnDetail: true });
 
   const askName = (title: string, value: string, exists?: (name: string) => boolean) =>
     vscode.window.showInputBox({
@@ -112,7 +122,8 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
   };
 
   const newItem = async (uri?: vscode.Uri) => {
-    let folderPath = uri?.fsPath;
+    // From the palette: the folder of the file being edited (or designed), as the Explorer's menu takes a file's folder.
+    let folderPath = uri?.fsPath ?? activeFile();
     if (folderPath && existsSync(folderPath) && !statSync(folderPath).isDirectory()) folderPath = join(folderPath, "..");
     if (!folderPath) {
       const chosenFolder = await vscode.window.showOpenDialog({ title: "Folder of the project to add the item to", canSelectFolders: true, canSelectFiles: false, openLabel: "Add Here", defaultUri: vscode.workspace.workspaceFolders?.[0]?.uri });

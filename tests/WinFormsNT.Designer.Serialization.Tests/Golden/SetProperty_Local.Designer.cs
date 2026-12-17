@@ -63,8 +63,8 @@ namespace Corpus
             // itemsListView
             // 
             this.itemsListView.Items.AddRange(new System.Windows.Forms.ListViewItem[] {
-                        listViewItem1,
-                        new System.Windows.Forms.ListViewItem("Second")});
+            listViewItem1,
+            new System.Windows.Forms.ListViewItem("Second")});
             this.itemsListView.Location = new System.Drawing.Point(12, 44);
             this.itemsListView.Name = "itemsListView";
             this.itemsListView.Size = new System.Drawing.Size(258, 60);

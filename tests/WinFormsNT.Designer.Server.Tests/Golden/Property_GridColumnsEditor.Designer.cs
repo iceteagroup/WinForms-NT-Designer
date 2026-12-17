@@ -121,9 +121,8 @@ namespace Corpus
             // 
             // Column1
             // 
-            this.Column1.HeaderText = "Column";
+            this.Column1.HeaderText = "Column1";
             this.Column1.Name = "Column1";
-            this.Column1.Width = 100;
             // 
             // LoginForm
             // 

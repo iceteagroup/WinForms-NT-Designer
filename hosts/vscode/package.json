@@ -53,6 +53,11 @@
         }
       },
       {
+        "command": "winformsNT.revertForm",
+        "title": "Revert Form",
+        "category": "WinForms NT"
+      },
+      {
         "command": "winformsNT.undo",
         "title": "Designer: Undo",
         "category": "WinForms NT"
@@ -221,6 +226,10 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "winformsNT.revertForm",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
           "command": "winformsNT.cancelBuild",
           "when": "winformsNT.buildCancellable"
         },
@@ -317,6 +326,13 @@
           "when": "activeCustomEditorId == winformsNT.designer"
         }
       ],
+      "editor/title/context": [
+        {
+          "command": "winformsNT.revertForm",
+          "when": "activeCustomEditorId == winformsNT.designer",
+          "group": "1_close"
+        }
+      ],
       "editor/title": [
         {
           "command": "winformsNT.openDesigner",
@@ -349,7 +365,7 @@
         "winformsNT.designer.mcp": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Let GitHub Copilot (agent mode) and other agents see and edit the open forms through the designer's MCP tools (`winforms_get_context`, `winforms_add_component`, `winforms_set_properties`, ...). VS Code gets the designer's MCP launcher and the WinForms NT docs' MCP server (`https://winforms-nt.org/mcp`), and the designer server adds it to the user config of the other agents it finds (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the winforms-nt agent skill (how to build WinForms NT apps) in the user skills folders of Claude Code, Copilot and the other agents found. On by default; turn it off to keep agents away from the designer. A change restarts the designer servers at once; no port or token is written anywhere but the user's own discovery file."
+          "markdownDescription": "Let GitHub Copilot (agent mode) and other agents see and edit the open forms through the designer's MCP tools (`winforms_get_context`, `winforms_add_component`, `winforms_set_properties`, ...). VS Code gets the designer's MCP launcher and the WinForms NT docs' MCP server (`https://winforms-nt.org/mcp`), and the designer server adds it to the user config of the other agents it finds (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the winforms-nt agent skill (how to build WinForms NT apps) in the user skills folders of Claude Code, Copilot and the other agents found, and, for Claude Code and Copilot, a rule that applies to `.Designer.cs` files: change forms with the designer's tools, not by editing the file. On by default; turn it off to keep agents away from the designer. A change restarts the designer servers at once; no port or token is written anywhere but the user's own discovery file."
         },
         "winformsNT.designer.configuration": {
           "type": "string",
@@ -422,18 +438,21 @@
         {
           "type": "webview",
           "id": "winformsNT.toolbox",
+          "when": "config.winformsNT.designer.toolWindows",
           "name": "WinForms NT Toolbox",
           "icon": "media/view-toolbox.svg"
         },
         {
           "type": "webview",
           "id": "winformsNT.properties",
+          "when": "config.winformsNT.designer.toolWindows",
           "name": "WinForms NT Properties",
           "icon": "media/view-properties.svg"
         },
         {
           "type": "webview",
           "id": "winformsNT.outline",
+          "when": "config.winformsNT.designer.toolWindows",
           "name": "WinForms NT Outline",
           "icon": "media/view-outline.svg"
         }

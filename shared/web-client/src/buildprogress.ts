@@ -169,11 +169,13 @@ export function hostLine(text: string): string {
  * in its own status bar or progress, and sends <c>cancelBuild</c> for {@link BuildProgress.cancelOwn}. A line that
  * says what the last one said is not sent again; the first one is sent whatever it says: the host may still show
  * the line of the page that was here before (a page loaded again while its build ran), which no page will end.
+ * With <c>ownOnly</c> (a tool window's page) only the page's own builds are told, and no line while none runs.
  */
-export function relayBuildProgress(progress: BuildProgress, send: (message: ToHost) => void): void {
+export function relayBuildProgress(progress: BuildProgress, send: (message: ToHost) => void, ownOnly = false): void {
   let last = "";
   const tell = (line: BuildLine) => {
-    const message = buildProgressMessage(line);
+    // A tool window's page tells only its own builds (the designer's page tells the others).
+    const message = buildProgressMessage(ownOnly && !line.cancellable ? { text: null, cancellable: false } : line);
     const text = JSON.stringify(message);
     if (text !== last) {
       last = text;

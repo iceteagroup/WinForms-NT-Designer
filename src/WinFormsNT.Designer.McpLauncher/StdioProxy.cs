@@ -20,7 +20,21 @@ internal sealed class StdioProxy(TextReader input, TextWriter output, string roo
     public const string FallbackProtocolVersion = "2025-06-18";
 
     public const string NotRunning =
-        "No WinForms NT designer is running. Ask the user to open a form in the WinForms NT designer (Visual Studio, VS Code or Rider), then call the tool again.";
+        "No WinForms NT designer is running. Ask the user to open a form in the WinForms NT designer (Visual Studio, VS Code or Rider), then call the tool again. "
+        + "Do not change the form by editing its .Designer.cs file instead: the designer writes that file.";
+
+    /// <summary>
+    ///  The instructions the launcher gives when it answers the initialize request itself (no designer running then).
+    ///  Agents keep the instructions of the initialize result for the whole session, so they hold the same rule as the
+    ///  designer's own (DesignerTools.Instructions): forms change through the tools, never by editing the files.
+    /// </summary>
+    public const string Instructions =
+        "These tools are the WinForms NT designer: they see and change the forms the user has open in it. "
+        + "Rule: change a form (add, remove, move, resize, rename controls, set properties, wire events) with these winforms_ tools, never with your file editing tools on its .Designer.cs or .resx, not even for a one-line change: "
+        + "the designer writes InitializeComponent itself, as Visual Studio does, and overwrites a hand edit on its next save. "
+        + "Build or change a layout with winforms_apply (many operations, one undo step), fix what winforms_check reports, look with winforms_render, then winforms_save; event handler bodies go in the form's own .cs file. "
+        + "When the user says this, here or the selected control, call winforms_get_context first; open a form that is not open with winforms_open_document. "
+        + "When a tool answers that no designer is running, ask the user to open the form in the WinForms NT designer (Visual Studio, VS Code or Rider), then call it again; do not edit the .Designer.cs instead.";
 
     private readonly HttpClient http = new(handler ?? new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
     private readonly SemaphoreSlim writeGate = new(1, 1);
@@ -272,7 +286,7 @@ internal sealed class StdioProxy(TextReader input, TextWriter output, string roo
             ["protocolVersion"] = protocolVersion,
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = true } },
             ["serverInfo"] = new JsonObject { ["name"] = Discovery.ServerName, ["version"] = typeof(StdioProxy).Assembly.GetName().Version?.ToString(3) },
-            ["instructions"] = "These tools are the WinForms NT designer. No designer is running yet: when the user opens a form in it, the tools work on that form.",
+            ["instructions"] = Instructions,
         };
     }
 

@@ -251,6 +251,20 @@ describe("WinForms NT Designer", () => {
     }
   });
 
+  it("reverts a form's unsaved files, its .Designer.cs too, with Revert Form", async () => {
+    await api();
+    const document = await vscode.workspace.openTextDocument(loginDesigner);
+    // Earlier tests leave the document changed: the disk text is what it reverts to.
+    const original = new TextDecoder("utf-8").decode(await vscode.workspace.fs.readFile(document.uri)).replace(/^\uFEFF/, "");
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(0, 0), "// unsaved\n");
+    assert.ok(await vscode.workspace.applyEdit(edit));
+    assert.ok(document.isDirty);
+    await vscode.commands.executeCommand("winformsNT.revertForm", vscode.Uri.file(loginForm));
+    assert.strictEqual(document.getText(), original);
+    assert.ok(!document.isDirty);
+  });
+
   it("opens only the project's own files for the client (View Code, event handlers)", () => {
     const project = join("/repo", "App");
     assert.strictEqual(projectFile(project, join(project, "Form1.Designer.cs")), join(project, "Form1.Designer.cs"));

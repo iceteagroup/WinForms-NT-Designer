@@ -166,11 +166,21 @@ public sealed partial class DocumentHost
 
     private static ParameterInfo[] Parameters(Type delegateType) => delegateType.GetMethod("Invoke")?.GetParameters() ?? [];
 
-    /// <summary>Whether a method's parameters (as written) are the delegate's types, by name with or without namespace.</summary>
-    private static bool Matches(CodeMethod method, ParameterInfo[] parameters)
+    /// <summary>
+    ///  Whether a method's parameters (as written) are the delegate's types, by name with or without namespace. A nullable
+    ///  annotation on a reference type (<c>object? sender</c>) is the same type: only a value type's <c>?</c> is another one.
+    /// </summary>
+    internal static bool Matches(CodeMethod method, ParameterInfo[] parameters)
         => method.ParameterTypes.Count == parameters.Length
-            && method.ParameterTypes.Zip(parameters).All(pair => pair.First.Replace("global::", "", StringComparison.Ordinal) is var written
+            && method.ParameterTypes.Zip(parameters).All(pair => Written(pair.First, pair.Second.ParameterType) is var written
                 && (written == CSharpName(pair.Second.ParameterType) || written == ShortName(pair.Second.ParameterType) || (pair.Second.ParameterType == typeof(object) && written == "object")));
+
+    /// <summary>A parameter type as written, without <c>global::</c>, spaces and a reference type's nullable annotation.</summary>
+    private static string Written(string written, Type type)
+    {
+        written = written.Replace("global::", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
+        return !type.IsValueType && written.EndsWith('?') ? written[..^1] : written;
+    }
 
     /// <summary>A parameter's type as the stub writes it: short when the code file sees the namespace, else full.</summary>
     private static string TypeIn(DesignerFile file, string code, Type type, LoadedDesign design)

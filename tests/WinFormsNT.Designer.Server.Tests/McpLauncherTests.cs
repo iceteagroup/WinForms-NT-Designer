@@ -71,6 +71,9 @@ public sealed class McpLauncherTests : FormServerTests
             """{"jsonrpc":"2.0","id":4,"method":"resources/templates/list"}""");
         Assert.Equal("2025-06-18", replies[1]["result"]!["protocolVersion"]!.GetValue<string>());
         Assert.True(replies[1]["result"]!["capabilities"]!["tools"]!["listChanged"]!.GetValue<bool>());
+
+        // The agent keeps these instructions for its whole session: they hold the designer files' rule too.
+        Assert.Contains("never with your file editing tools on its .Designer.cs", replies[1]["result"]!["instructions"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Empty(replies[2]["result"]!["tools"]!.AsArray());
         Assert.True(replies[3]["result"]!["isError"]!.GetValue<bool>());
         Assert.Equal(StdioProxy.NotRunning, replies[3]["result"]!["content"]![0]!["text"]!.GetValue<string>());
@@ -210,6 +213,38 @@ public sealed class McpLauncherTests : FormServerTests
             AgentSkills.Apply(folders, content, remove: true);
             Assert.False(Directory.Exists(Path.GetDirectoryName(claude)));
             Assert.True(File.Exists(shared));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TheDesignerFilesRuleIsWrittenForClaudeCodeAndCopilot_ScopedToDesignerFiles_NeverOverAnotherFile_AndRemoved()
+    {
+        string home = Directory.CreateTempSubdirectory("nt-home-").FullName;
+        try
+        {
+            // Claude Code (by ~/.claude.json) and Copilot (by ~/.copilot).
+            File.WriteAllText(Path.Combine(home, ".claude.json"), "{}");
+            Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+            IReadOnlyList<RuleFile> files = AgentRules.Known(home, null);
+            string claude = Path.Combine(home, ".claude", "rules", "winforms-nt-designer.md");
+            string copilot = Path.Combine(home, ".copilot", "instructions", "winforms-nt-designer.instructions.md");
+
+            Assert.Equal(2, AgentRules.Apply(files, remove: false).Count(l => l.Contains("written to", StringComparison.Ordinal)));
+            Assert.StartsWith("---\npaths:\n  - \"**/*.Designer.cs\"\n", File.ReadAllText(claude), StringComparison.Ordinal);
+            Assert.Contains("applyTo: \"**/*.Designer.cs,**/*.Designer.vb\"\n", File.ReadAllText(copilot), StringComparison.Ordinal);
+            Assert.Contains("winforms_apply", File.ReadAllText(copilot), StringComparison.Ordinal);
+            Assert.All(AgentRules.Apply(files, remove: false), l => Assert.Contains("unchanged", l, StringComparison.Ordinal));
+
+            // A file of the same name the designer did not write is neither replaced nor removed.
+            File.WriteAllText(copilot, "---\napplyTo: \"**\"\n---\nmine\n");
+            Assert.Contains(AgentRules.Apply(files, remove: false), l => l.Contains("skipped", StringComparison.Ordinal));
+            AgentRules.Apply(files, remove: true);
+            Assert.False(File.Exists(claude));
+            Assert.Equal("---\napplyTo: \"**\"\n---\nmine\n", File.ReadAllText(copilot));
         }
         finally
         {

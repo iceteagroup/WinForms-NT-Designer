@@ -53,6 +53,21 @@ export function settingsApplied(): void {
   }
 }
 
+/**
+ * The setting toolWindows changed: the open designers show their pages again, with their own panels or without, and
+ * the tool windows' container opens when they are turned on.
+ */
+export function toolWindowsChanged(): void {
+  toolWindowsShown = toolWindowsEnabled() && panels.size > 0;
+  if (toolWindowsShown) {
+    void vscode.commands.executeCommand("workbench.view.extension.winformsNT").then(() => vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup"));
+  }
+
+  for (const session of panels.keys()) {
+    void session.pageSettingsChanged();
+  }
+}
+
 /** A debug session started, or the last one ended: every designer tells its page (read-only while debugging). */
 export function debuggingChanged(): void {
   for (const session of panels.keys()) {
@@ -83,8 +98,27 @@ export async function openProjectFile(projectDirectory: string, file: string, li
     const at = typeof line === "number" && line > 0 ? line - 1 : 0;
     // At the column too when there is one: an error page's place opens at the error.
     const position = new vscode.Position(at, typeof column === "number" && column > 0 ? column - 1 : 0);
-    await vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: vscode.ViewColumn.Beside, preview: false, selection: new vscode.Range(position, position) });
+    await vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: codeColumn(target), preview: false, selection: new vscode.Range(position, position) });
   }
+}
+
+/**
+ * Where a file of the form's code opens: in the group that shows it already as text; else in another group than the
+ * designer's (the first one); beside the designer, in a new group, only when it is alone.
+ */
+function codeColumn(file: string): vscode.ViewColumn {
+  const groups = vscode.window.tabGroups.all;
+  const showing = groups.find((g) => g.tabs.some((t) => t.input instanceof vscode.TabInputText && isSamePath(t.input.uri.fsPath, file)));
+  if (showing) {
+    return showing.viewColumn;
+  }
+
+  const other = groups.find((g) => !g.isActive);
+  return other?.viewColumn ?? vscode.ViewColumn.Beside;
+}
+
+function isSamePath(a: string, b: string): boolean {
+  return process.platform === "win32" || process.platform === "darwin" ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 /**
@@ -197,8 +231,8 @@ export const cancelBuildCommand = "winformsNT.cancelBuild";
  */
 export class DesignerBuildBar implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem("winformsNT.build", vscode.StatusBarAlignment.Left, 0);
-  /** The designers' lines; the key is the designer's view, which Cancel is posted to. */
-  readonly builds = new BuildStatus<DesignerView>((line) => this.show(line));
+  /** The pages' lines (the designers', a toolbox tool window's own); the key is the page's view, which Cancel is posted to. */
+  readonly builds = new BuildStatus<{ post: (message: unknown) => void }>((line) => this.show(line));
   private disposed = false;
 
   constructor() {

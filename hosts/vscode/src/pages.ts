@@ -132,6 +132,30 @@ function themeScript(): string {
   new MutationObserver(postTheme).observe(document.body, { attributes: true, attributeFilter: ["class"] });`;
 }
 
+/**
+ * The wrapper's script that gives VS Code the keys the client's page leaves to it (F1, Ctrl+Shift+P...): VS Code
+ * listens for keys on this page, not in the frame of another origin inside it. pressKey takes the page's wrapperKey
+ * message (shared/web-client/src/hostkeys.ts) and presses the key on this page; false for any other message.
+ */
+function keyScript(): string {
+  return `
+  function pressKey(data) {
+    if (!data || data.type !== "wrapperKey" || typeof data.key !== "string" || typeof data.code !== "string") {
+      return false;
+    }
+
+    const event = new KeyboardEvent("keydown", {
+      key: data.key, code: data.code, ctrlKey: !!data.ctrlKey, shiftKey: !!data.shiftKey, altKey: !!data.altKey,
+      metaKey: !!data.metaKey, repeat: !!data.repeat, bubbles: true, cancelable: true,
+    });
+    // VS Code reads the key code, which a new KeyboardEvent cannot be given.
+    Object.defineProperty(event, "keyCode", { get: () => (typeof data.keyCode === "number" ? data.keyCode : 0) });
+    Object.defineProperty(event, "which", { get: () => (typeof data.keyCode === "number" ? data.keyCode : 0) });
+    window.dispatchEvent(event);
+    return true;
+  }`;
+}
+
 /** The client in an iframe, and the relay between it and the extension. */
 export function designerPage(url: string, origin: string): string {
   return `<!doctype html>
@@ -149,12 +173,16 @@ export function designerPage(url: string, origin: string): string {
   // What the extension and this page send goes to the designer server's page only, whatever the frame shows by then.
   const frameOrigin = new URL(frame.src).origin;
   window.addEventListener("message", (event) => {
+    if (event.source === frame.contentWindow && pressKey(event.data)) {
+      return;
+    }
+
     if (event.source === frame.contentWindow) {
       vscode.postMessage(event.data);
     } else if (event.source !== window) {
       frame.contentWindow.postMessage(event.data, frameOrigin);
     }
-  });${themeScript()}
+  });${keyScript()}${themeScript()}
 </script>
 </body>
 </html>`;
@@ -176,10 +204,10 @@ export function panelPage(url: string, origin: string): string {
   const frame = document.getElementById("panel");
   const frameOrigin = new URL(frame.src).origin;
   window.addEventListener("message", (event) => {
-    if (event.source === frame.contentWindow) {
+    if (event.source === frame.contentWindow && !pressKey(event.data)) {
       vscode.postMessage(event.data);
     }
-  });${themeScript()}
+  });${keyScript()}${themeScript()}
 </script>
 </body>
 </html>`;

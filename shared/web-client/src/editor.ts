@@ -304,6 +304,7 @@ export class DocumentEditor {
       e.preventDefault();
       const at = this.createPreview === null ? this.point(e) : { x: this.createPreview.box.x, y: this.createPreview.box.y };
       this.overToolboxItem(null, null);
+      this.nativeDrop = { itemId: item, time: performance.now() };
       this.place(item, at, at);
     });
     // The same, dragged with the pointer (where the browser runs no HTML drag and drop).
@@ -1405,6 +1406,17 @@ export class DocumentEditor {
 
   /** Counts the adds and the presses: only the answer of the last add, with no press since, opens a smart tag. */
   private adds = 0;
+  /**
+   * The toolbox item the browser's own drop last placed, and when. VS Code passes a drag from its Toolbox view to the
+   * designer's webview on some systems (Windows), and the view also reports where that drag ended (toolDrop): the
+   * report of a drop placed here a moment ago is the same drop, not a second one.
+   */
+  private nativeDrop: { itemId: string; time: number } | null = null;
+
+  /** Whether the browser's drop placed this toolbox item in the last <c>within</c> milliseconds. */
+  droppedNatively(itemId: string, within = 2000): boolean {
+    return this.nativeDrop !== null && this.nativeDrop.itemId === itemId && performance.now() - this.nativeDrop.time <= within;
+  }
 
   /** Opens the smart tag of the component just added, once the glyphs of its selection have arrived. */
   private showPendingActions(): void {

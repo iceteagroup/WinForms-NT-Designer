@@ -36,6 +36,12 @@ public static class ComponentDesigners
     public static event Action<IComponent, Type, Exception>? Faulted;
 
     /// <summary>
+    ///  A component's <see cref="DesignerAttribute"/> names a designer that is not found (its design assembly is
+    ///  missing, or has no such type): the component and the name. The built-in designer is used. Raised on the UI thread.
+    /// </summary>
+    public static event Action<IComponent, string>? DesignerNotFound;
+
+    /// <summary>
     ///  A design assembly was found and is about to be loaded: its file and the folder chosen (the server logs it).
     ///  Also raised with no file when a package has the assembly only for API levels above this designer's. Each is
     ///  raised once per load of the project (a file that cannot be loaded is found again with every component).
@@ -215,7 +221,13 @@ public static class ComponentDesigners
         Type required = isRoot ? typeof(DocumentDesigner) : component is Control ? typeof(ControlDesigner) : typeof(ComponentDesigner);
         foreach (DesignerAttribute attribute in TypeDescriptor.GetAttributes(component).OfType<DesignerAttribute>())
         {
-            if (Resolve(attribute.DesignerTypeName, component.GetType().Assembly) is { } type && required.IsAssignableFrom(type) && !type.IsAbstract)
+            Type? resolved = Resolve(attribute.DesignerTypeName, component.GetType().Assembly);
+            if (resolved is null && !NamesStockAssembly(attribute.DesignerTypeName))
+            {
+                DesignerNotFound?.Invoke(component, attribute.DesignerTypeName);
+            }
+
+            if (resolved is { } type && required.IsAssignableFrom(type) && !type.IsAbstract)
             {
                 lock (s_failures)
                 {
@@ -230,6 +242,20 @@ public static class ComponentDesigners
         }
 
         return null;
+    }
+
+    /// <summary>Whether "Type, Assembly" names a type of System.Design or System.Windows.Forms.Design (the built-in designers stand for them).</summary>
+    private static bool NamesStockAssembly(string typeName)
+    {
+        int comma = typeName.IndexOf(',', StringComparison.Ordinal);
+        try
+        {
+            return comma >= 0 && s_stockDesignAssemblies.Contains(new AssemblyName(typeName[(comma + 1)..].Trim()).Name!);
+        }
+        catch (Exception ex) when (ex is ArgumentException or FileLoadException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

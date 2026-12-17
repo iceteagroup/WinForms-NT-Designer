@@ -2,12 +2,12 @@
 // server, shows the web client as a custom editor, and keeps VS Code the owner of the text.
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { applySourceChange } from "./bridge";
+import { applySourceChange, revertForm } from "./bridge";
 import { fromHost } from "./messages";
 import { designerFileOf, fileKey, isSourceFile } from "./paths";
 import { buildCapMilliseconds, isBuildTask, isDotNetDebugSession, Running, taskInfo, type HostState } from "./hoststate";
 import { configurationName, Delayed, designerSettings, logFile, logLevel, SaidOnce, type Logging } from "./options";
-import { cancelBuildCommand, debuggingChanged, DesignerBuildBar, DesignerEditorProvider, DesignerProblems, DesignerStatusBar, postToDesigners, settingsApplied, viewType, views, windowFocused } from "./provider";
+import { cancelBuildCommand, debuggingChanged, DesignerBuildBar, DesignerEditorProvider, DesignerProblems, DesignerStatusBar, postToDesigners, settingsApplied, toolWindowsChanged, viewType, views, windowFocused } from "./provider";
 import { toolWindowIds, ToolWindowProvider } from "./toolwindows";
 import { FormDecorationProvider } from "./decorations";
 import { mcpEnabled, registerMcp } from "./mcp";
@@ -151,6 +151,10 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
         postToDesigners(fromHost.settings(settings()));
       }
 
+      if (e.affectsConfiguration("winformsNT.designer.toolWindows")) {
+        toolWindowsChanged();
+      }
+
       applying.trigger();
     }),
     // Copilot (MCP): the running servers, when winformsNT.designer.mcp is on (VS Code 1.101 and later).
@@ -163,7 +167,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     vscode.window.registerCustomEditorProvider(viewType, new DesignerEditorProvider(servers, state, (line) => output.appendLine(line), problems, statusBar, buildBar, context.extensionUri), { webviewOptions: { retainContextWhenHidden: true } }),
     // The toolbox, properties and outline as tool windows, following the active designer.
     ...(["toolbox", "properties", "outline"] as const).map((kind) =>
-      vscode.window.registerWebviewViewProvider(toolWindowIds[kind], new ToolWindowProvider(kind), { webviewOptions: { retainContextWhenHidden: true } }),
+      vscode.window.registerWebviewViewProvider(toolWindowIds[kind], new ToolWindowProvider(kind, buildBar), { webviewOptions: { retainContextWhenHidden: true } }),
     ),
     // The title button is offered on winforms-nt forms only.
     vscode.window.onDidChangeActiveTextEditor((e) => void vscode.commands.executeCommand("setContext", "winformsNT.isForm", e !== undefined && isWinFormsNTForm(e.document.uri.fsPath))),
@@ -175,6 +179,14 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       }
 
       await vscode.commands.executeCommand("vscode.openWith", target, viewType);
+    }),
+    // Revert Form: the designer tab's form files go back to what is on disk (File: Revert File reverts the code file only).
+    vscode.commands.registerCommand("winformsNT.revertForm", async (uri?: vscode.Uri) => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      const target = uri ?? (input instanceof vscode.TabInputCustom && input.viewType === viewType ? input.uri : undefined);
+      if (target) {
+        await revertForm(target.fsPath);
+      }
     }),
     // Designer commands for keybindings and the command palette: run in the active designer view.
     ...([["winformsNT.undo", "edit.undo"], ["winformsNT.redo", "edit.redo"], ["winformsNT.delete", "edit.delete"], ["winformsNT.selectAll", "edit.selectAll"]] as const).map(([command, commandId]) =>

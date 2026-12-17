@@ -433,6 +433,7 @@ export interface EventSetResult {
 export interface OutlineResult {
   root: OutlineNode;
   tray: OutlineNode[];
+  others?: OutlineNode[];
 }
 
 export interface OutlineNode {

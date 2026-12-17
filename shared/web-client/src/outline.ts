@@ -4,6 +4,7 @@
 // says are invalid (acceptsChildren, a control into itself); the server checks again.
 
 import type { OutlineNode } from "../../protocol-ts/src/protocol.generated";
+import { readOutline } from "./outlineread";
 import type { RpcClient } from "./rpc";
 import { inheritedGlyphMarkup } from "./glyphs";
 import { t } from "./i18n";
@@ -79,6 +80,26 @@ export interface TreeRow {
   depth: number;
   hasChildren: boolean;
   open: boolean;
+}
+
+/**
+ * The selection a click on a row makes, as a tree view's: alone, the row; with Ctrl (Cmd), the row added to the
+ * selection or taken from it; with Shift, the rows shown from the anchor (the row last clicked without Shift) to it,
+ * added to the selection with Ctrl and Shift. <c>rows</c> are the ids of the rows shown, top to bottom.
+ */
+export function clickSelection(rows: readonly string[], selection: readonly string[], anchor: string | null, id: string, ctrl: boolean, shift: boolean): string[] {
+  const from = anchor === null ? -1 : rows.indexOf(anchor);
+  const to = rows.indexOf(id);
+  if (shift && from >= 0 && to >= 0) {
+    const range = rows.slice(Math.min(from, to), Math.max(from, to) + 1);
+    return ctrl ? [...selection.filter((s) => !range.includes(s)), ...range] : range;
+  }
+
+  if (ctrl) {
+    return selection.includes(id) ? selection.filter((s) => s !== id) : [...selection, id];
+  }
+
+  return [id];
 }
 
 /** What a key does in the tree: moves the active row, folds or unfolds a row, or selects the active one. */
@@ -157,6 +178,11 @@ export class OutlinePanel {
   private shown: TreeRow[] = [];
   /** The row the keyboard is on (aria-activedescendant), or null before the tree was entered. */
   private active: string | null = null;
+  /** The row a Shift+click selects from: the one last clicked without Shift. */
+  private anchor: string | null = null;
+
+  /** Called for the context menu of a row (a right click, or the menu key on the active row), once its component is selected. */
+  onContextMenu: ((x: number, y: number, id: string) => void) | null = null;
 
   constructor(
     private readonly element: HTMLElement,
@@ -223,6 +249,15 @@ export class OutlinePanel {
         return;
       }
 
+      // The menu key (and Shift+F10): the context menu of the active row, at the row.
+      if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && this.active !== null) {
+        e.preventDefault();
+        e.stopPropagation();
+        const box = this.tree.querySelector<HTMLElement>(`[data-id="${CSS.escape(this.active)}"]`)?.getBoundingClientRect();
+        void this.menu(this.active, box ? box.left + 16 : 0, box ? box.bottom : 0);
+        return;
+      }
+
       const known = ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "].includes(e.key);
       if (!known) {
         return;
@@ -282,7 +317,7 @@ export class OutlinePanel {
       this.selection = selection;
     }
 
-    const outline = await this.client.request("outline/get", { documentId: this.documentId });
+    const outline = await readOutline(this.client, this.documentId);
     this.root = outline.root;
     // The tray also lists the strips (they show in Visual Studio's tray); the outline has them in the tree.
     const inTree = new Set<string>();
@@ -311,6 +346,17 @@ export class OutlinePanel {
   }
 
   /** Marks the row the keyboard is on, names it to assistive technology, and brings it into view. */
+  /** Selects the component when it is not in the selection, then asks for its context menu. */
+  private async menu(id: string, x: number, y: number): Promise<void> {
+    this.active = id;
+    if (!this.selection.includes(id)) {
+      this.anchor = id;
+      await this.client.request("selection/set", { documentId: this.documentId, componentIds: [id] }).catch(() => undefined);
+    }
+
+    this.onContextMenu?.(x, y, id);
+  }
+
   private markActive(): void {
     this.tree.removeAttribute("aria-activedescendant");
     for (const row of this.tree.querySelectorAll<HTMLElement>(".outline-node")) {
@@ -430,8 +476,19 @@ export class OutlinePanel {
     row.addEventListener("click", (e) => {
       // Where the keyboard starts from, when the tree is entered with it later.
       this.active = node.id;
-      const ids = e.ctrlKey || e.metaKey ? (this.selection.includes(node.id) ? this.selection.filter((s) => s !== node.id) : [...this.selection, node.id]) : [node.id];
+      const ids = clickSelection(this.shown.map((r) => r.id), this.selection, this.anchor, node.id, e.ctrlKey || e.metaKey, e.shiftKey);
+      if (!e.shiftKey || this.anchor === null) {
+        this.anchor = node.id;
+      }
+
       void this.client.request("selection/set", { documentId: this.documentId, componentIds: ids.length > 0 ? ids : [this.root!.id] });
+    });
+
+    // The context menu of the component, as on the surface: a row outside the selection is selected first.
+    row.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      void this.menu(node.id, e.clientX, e.clientY);
     });
 
     if (inTray || node === this.root) {

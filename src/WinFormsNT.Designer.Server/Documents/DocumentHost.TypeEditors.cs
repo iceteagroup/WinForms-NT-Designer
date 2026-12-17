@@ -278,6 +278,11 @@ public sealed partial class DocumentHost
                 // keeps its identity when the dialog changes its text or its children).
                 IReadOnlyList<object?>? baseItems = itemsBefore is not null && bound is null ? design.BaseItems(component, property.Name) : null;
                 string?[]? baseStates = baseItems is not null && !ofComponents ? [.. baseItems.Select(ItemState)] : null;
+
+                // A tree of values (TreeView.Nodes): written as Visual Studio writes it, every node a local with its
+                // properties (its Name), not only its constructor call. Not on an inherited tree (the base's nodes stay).
+                bool ofTree = itemsBefore is not null && !ofComponents && !ofPlain && baseItems is null && IsTreeCollection(property.PropertyType);
+                string? treeBefore = ofTree ? TreeKey(TreeItems(itemsBefore!)) : null;
                 if (baseItems is not null && WithoutBaseItems(itemsBefore!, baseItems, null) is null)
                 {
                     throw new RpcException(RpcErrorCodes.InvalidParams, $"{name} of {componentId} no longer holds all the items the base class gives it (this form's code removes some): it cannot be edited here.");
@@ -429,6 +434,17 @@ public sealed partial class DocumentHost
                         List<LocalItem> plainAfter = PlainItems(itemsAfter, itemsBefore, localsBefore, skipped);
                         bool plainChanged = !plainBefore.Select(PlainKey).SequenceEqual(plainAfter.Select(PlainKey));
                         FinishTypeEditor(editorId, document.Id, componentId, property, plainChanged ? PlainCollection(property.PropertyType, plainAfter) with { Skipped = skipped } : null, plainChanged);
+                        return;
+                    }
+
+                    if (ofTree)
+                    {
+                        bool cancelled = service.Cancelled || service.Dialog is { DialogResult: not DialogResult.OK };
+                        List<TreeLocal> tree = TreeItems(itemsAfter);
+                        bool treeChanged = !cancelled && (changed || TreeKey(tree) != treeBefore);
+                        FinishTypeEditor(editorId, document.Id, componentId, property, treeChanged
+                            ? new CollectionItems([], CollectionElementType(property.PropertyType)) { Tree = tree, LocalBaseName = LocalBase(ItemType(property.PropertyType)) }
+                            : null, treeChanged);
                         return;
                     }
 
@@ -953,6 +969,12 @@ public sealed partial class DocumentHost
         /// </summary>
         public IReadOnlyList<LocalItem>? Locals { get; init; }
 
+        /// <summary>
+        ///  For a tree of values (TreeView.Nodes): the roots, each with its children, written as locals
+        ///  (<see cref="Codes"/> is not used).
+        /// </summary>
+        public IReadOnlyList<TreeLocal>? Tree { get; init; }
+
         /// <summary>For <see cref="Locals"/>: whether the collection takes them as one <c>AddRange</c> of an array, else an <c>Add</c> each.</summary>
         public bool AddRange { get; init; } = true;
 
@@ -980,7 +1002,11 @@ public sealed partial class DocumentHost
                 _ = code is null ? editor.ResetProperty(name, property) : editor.SetProperty(name, property, code);
             }
 
-            if (Locals is not null)
+            if (Tree is not null)
+            {
+                editor.SetCollectionTree(component, member, Tree, ElementType, LocalBaseName);
+            }
+            else if (Locals is not null)
             {
                 editor.SetCollectionLocals(component, member, Locals, ElementType, AddRange, LocalBaseName);
             }
@@ -1180,13 +1206,43 @@ public sealed partial class DocumentHost
             string name = Enumerable.Range(1, int.MaxValue).Select(n => baseName + n).First(n => design.Find(n) is null && !design.Code.Declares(n) && n != "components" && taken.Add(n));
             bool ownName = item.GetType().GetProperty("Name") is { CanWrite: true, CanRead: true } own && own.PropertyType == typeof(string) && string.IsNullOrEmpty(own.GetValue(item) as string);
             design.Container.Add(item, name);
+
+            // A new grid column's header is its name, as Visual Studio's Add Column writes it (Column1).
+            if (item is DataGridViewColumn column && (string.IsNullOrEmpty(column.HeaderText) || column.HeaderText == "Column"))
+            {
+                column.HeaderText = name;
+            }
+
+            // A new tool strip item shows its name, as Visual Studio's Items editor makes it (toolStripButton1); a
+            // separator and a hosted control (combo box, text box, progress bar) have none.
+            if (item is ToolStripItem { Text: null or "" } stripItem and not (ToolStripSeparator or ToolStripControlHost))
+            {
+                stripItem.Text = name;
+            }
+
+            // A new tab page as the smart tag's Add Tab and Visual Studio make it: padded, with the visual style's back color.
+            if (parent is not null && item is TabPage newPage)
+            {
+                newPage.Padding = new Padding(3);
+                newPage.UseVisualStyleBackColor = true;
+            }
+
             // A Name of the item's own (a DataGridView column's key in its collection) is the field's name, as Visual Studio
             // writes it; a Name that is the site's (a ColumnHeader's) is not written.
             // A page's Visible is the tab control's doing (it shows one page and hides the others): not written.
-            List<(string, string)> properties = [.. SerializedProperties(item).Where(p => p.Property != "Name" && !(parent is not null && p.Property == nameof(Control.Visible)))];
-            if (ownName && item.GetType().GetProperty("Name") is { } nameProperty && (gridColumn || string.IsNullOrEmpty(nameProperty.GetValue(item) as string)))
+            // A new column header's text is the placeholder the control shows for none ("ColumnHeader"): not written.
+            List<(string, string)> properties = [.. SerializedProperties(item).Where(p => p.Property != "Name" && !(parent is not null && p.Property == nameof(Control.Visible))
+                && !(item is ColumnHeader && p.Property == nameof(ColumnHeader.Text) && p.Code == "\"ColumnHeader\""))];
+            // A tool strip item's Name answers its site's name: it is written as Visual Studio writes it.
+            if (ownName && item.GetType().GetProperty("Name") is { } nameProperty && (gridColumn || item is ToolStripItem || string.IsNullOrEmpty(nameProperty.GetValue(item) as string)))
             {
                 nameProperty.SetValue(item, name);
+                properties.Add(("Name", CodeValueWriter.Write(name)));
+            }
+
+            // A control (a tab page) is named in the code as every control is (this.tabPage3.Name = "tabPage3").
+            if (parent is not null && item is Control && !properties.Any(p => p.Item1 == "Name"))
+            {
                 properties.Add(("Name", CodeValueWriter.Write(name)));
             }
 
@@ -1235,11 +1291,69 @@ public sealed partial class DocumentHost
 
         string[] codes = [.. after.OfType<IComponent>().Select(c => "this." + DesignGeometry.Name(design, c))];
         // Pages in a new order: each page's Controls.Add in its place (the tab control's order is the pages' order).
-        string[] order = parent is not null && !before.Where(after.Contains).SequenceEqual(after.Where(before.Contains))
-            ? [.. after.OfType<IComponent>().Select(c => DesignGeometry.Name(design, c)).OfType<string>()]
+        // Pages added: the same, so that a new page goes where the dialog put it (last when added), among the pages this
+        // file adds (a base class's page has no Controls.Add here).
+        bool reordered = !before.Where(after.Contains).SequenceEqual(after.Where(before.Contains));
+        string[] order = parent is not null && (reordered || added.Count > 0)
+            ? [.. after.OfType<IComponent>().Select(c => DesignGeometry.Name(design, c)).OfType<string>()
+                .Where(n => reordered || added.Any(a => a.Name == n) || design.Code.Declares(n))]
             : [];
         return new CollectionItems(codes, CollectionElementType(collection)) { Removed = removed, Added = added, Changed = changed, OfControls = parent is not null, Order = order, Owner = parent };
     }
+
+    /// <summary>
+    ///  A collection of values that hold children of their own type (TreeView.Nodes): its item's converter describes
+    ///  an item by a constructor that takes the children as an array.
+    /// </summary>
+    internal static bool IsTreeCollection(Type type)
+        => typeof(IEnumerable).IsAssignableFrom(type) && ItemType(type) is var item && item != typeof(object) && !typeof(IComponent).IsAssignableFrom(item)
+            && item.GetConstructors().Any(c => c.GetParameters().Any(p => p.ParameterType == item.MakeArrayType()))
+            && TypeDescriptor.GetConverter(item).CanConvertTo(typeof(System.ComponentModel.Design.Serialization.InstanceDescriptor));
+
+    /// <summary>The locals of a tree's items: <c>treeNode</c> for a TreeNode.</summary>
+    private static string LocalBase(Type item) => char.ToLowerInvariant(item.Name[0]) + item.Name[1..];
+
+    /// <summary>
+    ///  A tree's items as they are written: each created by its converter's constructor call, its children's array
+    ///  standing for their locals, with every property it serializes (Name, Text...) set on its local.
+    /// </summary>
+    private static List<TreeLocal> TreeItems(IEnumerable<object?> items)
+    {
+        List<TreeLocal> tree = [];
+        foreach (object item in items.OfType<object>())
+        {
+            Type type = item.GetType();
+            if (TypeDescriptor.GetConverter(item).ConvertTo(item, typeof(System.ComponentModel.Design.Serialization.InstanceDescriptor)) is not System.ComponentModel.Design.Serialization.InstanceDescriptor { MemberInfo: System.Reflection.ConstructorInfo constructor } descriptor)
+            {
+                tree.Add(new TreeLocal(CodeValueWriter.TypeName(type), CodeValueWriter.Write(item), [], []));
+                continue;
+            }
+
+            List<TreeLocal> children = [];
+            List<string> arguments = [];
+            foreach (object? argument in descriptor.Arguments)
+            {
+                if (argument is Array array && argument.GetType().GetElementType() is { } element && element.IsAssignableFrom(type))
+                {
+                    children.AddRange(TreeItems(array.Cast<object?>()));
+                    arguments.Add(TreeLocal.ChildrenToken);
+                }
+                else
+                {
+                    arguments.Add(CodeValueWriter.Write(argument));
+                }
+            }
+
+            string creation = $"new {CodeValueWriter.TypeName(constructor.DeclaringType!)}({string.Join(", ", arguments)})";
+            tree.Add(new TreeLocal(CodeValueWriter.TypeName(type), creation, SerializedProperties(item), children));
+        }
+
+        return tree;
+    }
+
+    /// <summary>What a tree writes, to tell whether an edit changed it.</summary>
+    private static string TreeKey(IEnumerable<TreeLocal> tree)
+        => string.Join(";", tree.Select(t => $"{t.CreationCode}{{{string.Join(",", t.Properties.Select(p => p.Property + "=" + p.Code))}}}[{TreeKey(t.Children)}]"));
 
     /// <summary>A collection whose items are values written as code (strings, objects): its indexer's type is one.</summary>
     internal static bool IsValueCollection(Type type)

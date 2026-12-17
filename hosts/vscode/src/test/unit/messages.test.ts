@@ -140,4 +140,12 @@ describe("the wrapper pages' theme", () => {
       assert.deepStrictEqual(inPage(themeColorIds, read, "vscode-light"), themeMessage(themeColorIds, read, "vscode-light"));
     }
   });
+
+  it("presses on the wrapper the keys the client leaves to VS Code, and does not relay them to the extension", () => {
+    for (const page of [designerPage("http://127.0.0.1:5000/?host=vscode#token=t", "http://127.0.0.1:5000/"), panelPage("http://127.0.0.1:5000/?view=toolbox&attach=1&host=vscode#token=t", "http://127.0.0.1:5000")]) {
+      assert.ok(page.includes('data.type !== "wrapperKey"'), page);
+      assert.ok(page.includes("window.dispatchEvent(event);"), page);
+      assert.ok(/event\.source === frame\.contentWindow && !?pressKey\(event\.data\)/.test(page), page);
+    }
+  });
 });
