@@ -136,6 +136,12 @@ public static class Program
             {
                 logger.LogInformation("MCP: {Line}", line);
             }
+
+            // The WinForms NT agent skill in the agents' user skills folders, beside the MCP entries.
+            foreach (string line in McpLauncher.AgentSkills.Apply(McpLauncher.AgentSkills.Known(home, localAppData), McpLauncher.AgentSkills.Content(), remove: false))
+            {
+                logger.LogInformation("MCP: {Line}", line);
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

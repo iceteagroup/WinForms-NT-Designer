@@ -7,7 +7,7 @@ namespace WinFormsNT.Designer.McpLauncher;
 
 /// <summary>
 ///  winforms-nt-designer-mcp. With no arguments: the stdio MCP server agents start. <c>install</c> writes its entry into
-///  every agent's user config found (<c>--remove</c> takes it out again); <c>config</c> prints the entry.
+///  every agent's user config found and the agent skill into their skills folders (<c>--remove</c> takes them out again); <c>config</c> prints the entry.
 /// </summary>
 public static class Program
 {
@@ -16,7 +16,8 @@ public static class Program
 
           (none)              Serve MCP on stdin/stdout, forwarding to the WinForms NT designer the user works in.
           install [--remove]  Add (or remove) this designer in the user config of every agent found: Claude Code,
-                              GitHub Copilot, Visual Studio, Cursor, Gemini CLI, Codex.
+                              GitHub Copilot, Visual Studio, Cursor, Gemini CLI, Codex; and the winforms-nt agent skill
+                              in their user skills folders (~/.claude/skills, ~/.copilot/skills, ~/.agents/skills).
           config              Print the config entry, for an agent the launcher does not know.
           --help              Show this help.
 
@@ -44,6 +45,11 @@ public static class Program
                 string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 string? localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } l ? l : null;
                 foreach (string line in AgentConfigs.Apply(AgentConfigs.Known(home, localAppData), command, remove))
+                {
+                    Console.Out.WriteLine(line);
+                }
+
+                foreach (string line in AgentSkills.Apply(AgentSkills.Known(home, localAppData), AgentSkills.Content(), remove))
                 {
                     Console.Out.WriteLine(line);
                 }

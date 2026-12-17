@@ -174,6 +174,49 @@ public sealed class McpLauncherTests : FormServerTests
         }
     }
 
+    [Fact]
+    public void TheSkillIsWrittenForTheAgentsThatAreInstalled_Once_NeverOverAnotherSkill_AndRemoved()
+    {
+        string home = Directory.CreateTempSubdirectory("nt-home-").FullName;
+        try
+        {
+            string content = AgentSkills.Content();
+            Assert.StartsWith("---\nname: winforms-nt\n", content.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.Contains(AgentSkills.Marker, content, StringComparison.Ordinal);
+
+            // Claude Code (by ~/.claude.json) and Cursor (the shared ~/.agents/skills); no Copilot.
+            File.WriteAllText(Path.Combine(home, ".claude.json"), "{}");
+            Directory.CreateDirectory(Path.Combine(home, ".cursor"));
+            IReadOnlyList<SkillFolder> folders = AgentSkills.Known(home, null);
+            string claude = Path.Combine(home, ".claude", "skills", "winforms-nt", "SKILL.md");
+            string shared = Path.Combine(home, ".agents", "skills", "winforms-nt", "SKILL.md");
+
+            Assert.Equal(2, AgentSkills.Apply(folders, content, remove: false).Count(l => l.Contains("written to", StringComparison.Ordinal)));
+            Assert.Equal(content, File.ReadAllText(claude));
+            Assert.Equal(content, File.ReadAllText(shared));
+            Assert.False(Directory.Exists(Path.Combine(home, ".copilot")));
+
+            // A second install changes nothing; a newer skill replaces the designer's own.
+            Assert.All(AgentSkills.Apply(folders, content, remove: false), l => Assert.Contains("unchanged", l, StringComparison.Ordinal));
+            AgentSkills.Apply(folders, content + "\nMore.\n", remove: false);
+            Assert.EndsWith("More.\n", File.ReadAllText(claude), StringComparison.Ordinal);
+
+            // A skill of the same name the designer did not write is neither replaced nor removed.
+            File.WriteAllText(shared, "---\nname: winforms-nt\ndescription: mine\n---\n");
+            Assert.Contains(AgentSkills.Apply(folders, content, remove: false), l => l.Contains("skipped", StringComparison.Ordinal));
+            Assert.Contains("description: mine", File.ReadAllText(shared), StringComparison.Ordinal);
+
+            // Remove takes out the designer's own and its folder.
+            AgentSkills.Apply(folders, content, remove: true);
+            Assert.False(Directory.Exists(Path.GetDirectoryName(claude)));
+            Assert.True(File.Exists(shared));
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
     public override async Task DisposeAsync()
     {
         await base.DisposeAsync();
