@@ -28,8 +28,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The Visual Studio extension builds on Windows: there VSCT compiles vsix/Commands.vsct into Commands.cto, so the
+  # command table is always the .vsct's (a build elsewhere can only use the committed .cto).
+  visualstudio:
+    name: Visual Studio extension
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check out WinForms-NT's templates
+        uses: actions/checkout@v4
+        with:
+          repository: iceteagroup/WinForms-NT
+          path: winforms-nt
+          sparse-checkout: templates
+
+      - name: Web client
+        working-directory: shared
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Build and pack
+        run: |
+          dotnet build hosts/visualstudio -c Release --nologo
+          dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server --nologo
+          python hosts/visualstudio/fetch-templates.py --pack-from winforms-nt
+          python hosts/visualstudio/pack-vsix.py --version "1.0.${{ github.run_number }}" --require-templates
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visualstudio-vsix
+          path: hosts/visualstudio/winforms-nt-designer.vsix
+          retention-days: 14
+
   release:
     name: Build the extensions and release them
+    needs: visualstudio
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -86,17 +136,16 @@ jobs:
           python3 ../visualstudio/fetch-templates.py --pack-from ../../winforms-nt --out templates
           ./gradlew buildPlugin --no-daemon
 
-      - name: Visual Studio extension
-        run: |
-          dotnet build hosts/visualstudio -c Release --nologo
-          dotnet publish src/WinFormsNT.Designer.Server -c Release -o hosts/visualstudio/server --nologo
-          python3 hosts/visualstudio/fetch-templates.py --pack-from winforms-nt
-          python3 hosts/visualstudio/pack-vsix.py --version "1.0.${{ github.run_number }}" --require-templates
+      - name: The Visual Studio extension (built on Windows)
+        uses: actions/download-artifact@v4
+        with:
+          name: visualstudio-vsix
+          path: vs
 
       - name: The release's files
         run: |
           mkdir release
-          cp hosts/visualstudio/winforms-nt-designer.vsix release/winforms-nt-designer-visualstudio.vsix
+          cp vs/winforms-nt-designer.vsix release/winforms-nt-designer-visualstudio.vsix
           cp hosts/vscode/winforms-nt-designer.vsix release/winforms-nt-designer-vscode.vsix
           cp hosts/rider/build/distributions/*.zip release/winforms-nt-designer-rider.zip
           ls -l release
