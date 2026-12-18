@@ -488,8 +488,7 @@
         "type": "winforms-nt",
         "label": "WinForms NT",
         "languages": [
-          "csharp",
-          "vb"
+          "csharp"
         ],
         "configurationAttributes": {
           "launch": {
