@@ -208,6 +208,73 @@ public sealed class VisualBasicTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  A VB form kept in one file is designed as a C# one is: the file is the design and the code, a new handler is a
+    ///  stub with Handles in the same file, a rename reaches the user's code and the Handles clauses, and it builds.
+    /// </summary>
+    [Fact]
+    public async Task AVbFormKeptInOneFile_IsDesigned_ItsHandlersInTheSameFile()
+    {
+        (TestClient client, int documentId, string root) = await OpenAsync("OneFileForm");
+        await using (client)
+        {
+            Assert.Equal("OneFileForm", root);
+            DesignerFile file = File(documentId);
+            Assert.True(file.IsVisualBasic);
+            Assert.True(file.OneFile);
+            Assert.EndsWith("OneFileForm.vb", file.DesignerPath, StringComparison.Ordinal);
+            Assert.Null(file.CodePath);
+            Assert.Equal(Disk("OneFileForm.vb"), file.Text);
+            Assert.Equal("GreetButton_Click", Event(await CallAsync(client, "event/list", new { documentId, componentId = "GreetButton" }), "Click").GetProperty("handler").GetString());
+
+            string before = file.Text;
+            await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "TitleLabel" }, name = "Text", value = "Edited" });
+            Assert.Contains("        Me.TitleLabel.Text = \"Edited\"\n", file.Text, StringComparison.Ordinal);
+            Assert.Contains("    Public Sub New()\n        InitializeComponent()\n    End Sub\n", file.Text, StringComparison.Ordinal);
+
+            // A new handler: its stub, with its Handles item, in the same file; the existing handler stays one.
+            JsonElement result = await CallAsync(client, "event/set", new { documentId, componentId = "TitleLabel", eventName = "Click", handler = "" });
+            Assert.Equal("TitleLabel_Click", result.GetProperty("handler").GetString());
+            Assert.Contains("    Private Sub TitleLabel_Click(sender As Object, e As EventArgs) Handles TitleLabel.Click\n\n    End Sub\n", file.Text, StringComparison.Ordinal);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(file.Text, "Handles GreetButton.Click"));
+            Assert.DoesNotContain("AddHandler", file.Text, StringComparison.Ordinal);
+
+            // An existing handler for another event: one more Handles item.
+            await CallAsync(client, "event/set", new { documentId, componentId = "GreetButton", eventName = "DoubleClick", handler = "GreetButton_Click" });
+            Assert.Contains("Handles GreetButton.Click, GreetButton.DoubleClick", file.Text, StringComparison.Ordinal);
+
+            // A rename: the design, the user's code and the Handles clauses.
+            await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "TitleLabel" }, name = "Name", value = "HeadingLabel" });
+            Assert.Contains("Friend WithEvents HeadingLabel As System.Windows.Forms.Label", file.Text, StringComparison.Ordinal);
+            Assert.Contains("Me.HeadingLabel.Text = \"Edited\"", file.Text, StringComparison.Ordinal);
+            Assert.Contains("        HeadingLabel.Text = \"Hello\"\n", file.Text, StringComparison.Ordinal);
+            Assert.Contains("Handles HeadingLabel.Click", file.Text, StringComparison.Ordinal);
+            Assert.DoesNotContain("TitleLabel.", file.Text, StringComparison.Ordinal);
+
+            // Removing a handler takes its Handles item away; the method stays.
+            await CallAsync(client, "event/set", new { documentId, componentId = "GreetButton", eventName = "DoubleClick", handler = (string?)null });
+            Assert.Contains("    Private Sub GreetButton_Click(sender As Object, e As EventArgs) Handles GreetButton.Click\n", file.Text, StringComparison.Ordinal);
+
+            foreach (int _ in Enumerable.Range(0, 5))
+            {
+                await CallAsync(client, "undo", new { documentId });
+            }
+
+            Assert.Equal(before, file.Text);
+            foreach (int _ in Enumerable.Range(0, 5))
+            {
+                await CallAsync(client, "redo", new { documentId });
+            }
+
+            // Saved, the one file is written (no .Designer.vb), and the project builds with it.
+            await CallAsync(client, "document/save", new { documentId });
+            Assert.Equal(file.Text, Disk("OneFileForm.vb"));
+            Assert.False(System.IO.File.Exists(Path.Combine(_sample.Directory, "OneFileForm.Designer.vb")));
+            JsonElement build = await CallAsync(client, "project/build", new { });
+            Assert.True(build.GetProperty("succeeded").GetBoolean(), build.ToString());
+        }
+    }
+
     /// <summary>A VB project's own resources and settings are not written yet (TODO(phase-vb)): the change is refused, nothing changes.</summary>
     [Fact]
     public async Task AChangeOfTheProjectsResources_IsRefused()

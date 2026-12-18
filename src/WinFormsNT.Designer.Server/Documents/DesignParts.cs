@@ -85,9 +85,11 @@ internal sealed record DesignParts(string DesignerPath, string? CodePath, string
     }
 
     /// <summary>
-    ///  A VB form's parts: its <c>.Designer.vb</c> and code file, from either half, as Visual Studio pairs them;
-    ///  else another part of the class in the project's VB files that declares InitializeComponent. A VB class without
-    ///  one (built by its constructor) is not designed: VB forms keep their design in InitializeComponent.
+    ///  A VB form's parts, found as a C# form's are: its <c>.Designer.vb</c> and code file, from either half, as Visual
+    ///  Studio pairs them; else the opened file when it declares InitializeComponent (a form kept in one file, or a part
+    ///  named otherwise whose other part is the code); else another part of the class in the project's VB files that
+    ///  declares InitializeComponent. A VB class without one (built by its constructor) is not designed: VB forms keep
+    ///  their design in InitializeComponent.
     /// </summary>
     private static DesignParts LocateVisualBasic(string full, string projectDirectory)
     {
@@ -108,45 +110,70 @@ internal sealed record DesignParts(string DesignerPath, string? CodePath, string
         SyntaxTree tree = WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Parse(text);
         List<Microsoft.CodeAnalysis.VisualBasic.Syntax.ClassBlockSyntax> classes = [.. tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.ClassBlockSyntax>()
             .Where(c => c.Parent is not Microsoft.CodeAnalysis.VisualBasic.Syntax.TypeBlockSyntax)];
-        if (classes.Any(VbDeclaresInitializeComponent))
+        // The opened file declares InitializeComponent: it is the design. Opened from a part that is not the class's only
+        // one (Form1.Layout.vb beside Form1.vb), the other part is the code; else the form is kept in one file, whose
+        // handlers go in the same file.
+        if (classes.FirstOrDefault(VbDeclaresInitializeComponent) is { } own)
         {
-            throw new Rpc.RpcException(Protocol.JsonRpc.RpcErrorCodes.InvalidParams,
-                $"{name} keeps InitializeComponent beside the form's code: the designer edits a VB form's design in its own file (Form1.Designer.vb), as Visual Studio does. Move InitializeComponent and the components' fields there to design it.");
+            string ownName = own.ClassStatement.Identifier.ValueText;
+            string ownScope = WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Scope(own);
+            string? main = VbOtherParts(ownName, ownScope, full, projectDirectory).FirstOrDefault(p => !p.DeclaresInitializeComponent)?.Path;
+            return new DesignParts(full, main, ResxBeside(main ?? full, isDesignerFile: false), OneFile: main is null, CodeFirst: null);
         }
 
         foreach (Microsoft.CodeAnalysis.VisualBasic.Syntax.ClassBlockSyntax declared in classes)
         {
             string className = declared.ClassStatement.Identifier.ValueText;
             string scope = WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Scope(declared);
-            foreach (string file in Directory.EnumerateFiles(directory, "*.vb").Concat(Directory.EnumerateFiles(projectDirectory, "*.vb", SearchOption.AllDirectories)
-                .Where(f => !string.Equals(Path.GetDirectoryName(f), directory, StringComparison.OrdinalIgnoreCase) && !IsBuildOutput(f, projectDirectory))))
+            if (VbOtherParts(className, scope, full, projectDirectory).FirstOrDefault(p => p.DeclaresInitializeComponent) is { } design)
             {
-                if (string.Equals(file, full, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                string other;
-                try
-                {
-                    other = File.ReadAllText(file);
-                }
-                catch (IOException)
-                {
-                    continue;
-                }
-
-                if (other.Contains("InitializeComponent", StringComparison.OrdinalIgnoreCase)
-                    && WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Classes(WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Parse(other), className)
-                        .Any(c => string.Equals(WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Scope(c), scope, StringComparison.OrdinalIgnoreCase) && VbDeclaresInitializeComponent(c)))
-                {
-                    return new DesignParts(file, full, ResxBeside(full, isDesignerFile: false), OneFile: false, CodeFirst: null);
-                }
+                return new DesignParts(design.Path, full, ResxBeside(full, isDesignerFile: false), OneFile: false, CodeFirst: null);
             }
         }
 
         throw new Rpc.RpcException(Protocol.JsonRpc.RpcErrorCodes.NotFound,
             $"{name} declares no VB form to design: no class of it has an InitializeComponent (in a .Designer.vb or another part).");
+    }
+
+    /// <summary>
+    ///  The other parts of a VB class (same name, ignoring case, and scope) in the project's VB files, the files beside
+    ///  <paramref name="full"/> first; not in bin or obj. A VB part need not say Partial when another part does.
+    /// </summary>
+    private static IEnumerable<Part> VbOtherParts(string className, string scope, string full, string projectDirectory)
+    {
+        string directory = Path.GetDirectoryName(full)!;
+        IEnumerable<string> beside = Directory.EnumerateFiles(directory, "*.vb");
+        IEnumerable<string> elsewhere = Directory.EnumerateFiles(projectDirectory, "*.vb", SearchOption.AllDirectories)
+            .Where(f => !string.Equals(Path.GetDirectoryName(f), directory, StringComparison.OrdinalIgnoreCase) && !IsBuildOutput(f, projectDirectory));
+        foreach (string file in beside.Concat(elsewhere))
+        {
+            if (string.Equals(file, full, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string text;
+            try
+            {
+                text = File.ReadAllText(file);
+            }
+            catch (IOException)
+            {
+                continue;
+            }
+
+            // Only a file that names the class is parsed.
+            if (!text.Contains(className, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (Microsoft.CodeAnalysis.VisualBasic.Syntax.ClassBlockSyntax part in WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Classes(WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Parse(text), className)
+                .Where(c => string.Equals(WinFormsNT.Designer.Serialization.VisualBasic.VisualBasicCode.Scope(c), scope, StringComparison.OrdinalIgnoreCase)))
+            {
+                yield return new Part(file, VbDeclaresInitializeComponent(part), part.Inherits.Count > 0);
+            }
+        }
     }
 
     private static bool VbDeclaresInitializeComponent(Microsoft.CodeAnalysis.VisualBasic.Syntax.ClassBlockSyntax type)

@@ -520,14 +520,16 @@ public sealed class VisualBasicDesign
     ///  new or changed ones are translated (<see cref="CSharpToVisualBasic"/>), and attach statements become
     ///  <c>Handles</c> items on their handler, in whichever of <paramref name="parts"/> declares it (by path; changed
     ///  ones are returned), or <c>AddHandler</c> statements when the component is not WithEvents.
+    ///  <paramref name="ownCode"/> changes the designer file's own code (a form kept in one file: a handler's stub, a rename's
+    ///  uses in the user's code): it is applied to the written file before the Handles clauses are set.
     /// </summary>
     /// <exception cref="NotSupportedException">The change touches what the projection keeps as written, or cannot be written in VB.</exception>
-    public VisualBasicEdit Apply(string shadow, IReadOnlyDictionary<string, string>? parts = null)
+    public VisualBasicEdit Apply(string shadow, IReadOnlyDictionary<string, string>? parts = null, Func<string, string>? ownCode = null)
     {
         parts ??= new Dictionary<string, string>();
         if (string.Equals(shadow, Shadow, StringComparison.Ordinal))
         {
-            return new VisualBasicEdit(Text, new Dictionary<string, string>());
+            return new VisualBasicEdit(ownCode?.Invoke(Text) ?? Text, new Dictionary<string, string>());
         }
 
         string[] before = [.. _lines.Select(l => l.Shadow)];
@@ -650,7 +652,7 @@ public sealed class VisualBasicDesign
 
         // The handlers the class declares, in any of its files: an attach statement on one of them can be a Handles item.
         HashSet<string> methods = new(StringComparer.OrdinalIgnoreCase);
-        foreach (string text in parts.Values.Prepend(Text))
+        foreach (string text in parts.Values.Prepend(Text).Concat(ownCode is null ? [] : [ownCode(Text)]))
         {
             methods.UnionWith(VisualBasicCode.Methods(text, ClassName).Select(m => m.Name));
         }
@@ -771,6 +773,10 @@ public sealed class VisualBasicDesign
         }
 
         string designer = result.ToString();
+        if (ownCode is not null)
+        {
+            designer = ownCode(designer);
+        }
 
         // The Handles clauses: every file of the class gets the items the shadow has, and loses the ones it no longer has.
         HashSet<string> projectable = new(_withEvents.Concat(withEvents).Concat(_handledInherited), StringComparer.OrdinalIgnoreCase);

@@ -84,7 +84,7 @@ public sealed class DesignerFile
     {
         if (_vb is not null)
         {
-            _vb = Project(text, CodeText);
+            _vb = Project(text, _code?.Text);
             Editor = NewEditor(_vb.Shadow);
         }
         else
@@ -779,8 +779,12 @@ public sealed class DesignerFile
 
             if (codeChange is not null && _code is null && OneFile)
             {
-                // A class kept in one file: its handler stubs and renames are changes of the same text.
-                SetText(codeChange(Text));
+                // A class kept in one file: its handler stubs and renames are changes of the same text. A VB form's are
+                // made when its projection's change is written back (below), before its Handles clauses are set.
+                if (_vb is null)
+                {
+                    SetText(codeChange(Text));
+                }
             }
             else if (codeChange is not null)
             {
@@ -883,7 +887,7 @@ public sealed class DesignerFile
                 VisualBasicEdit edit;
                 try
                 {
-                    edit = _vb.Apply(Editor.Text, vbParts);
+                    edit = _vb.Apply(Editor.Text, vbParts, OneFile && _code is null ? codeChange : null);
                 }
                 catch (NotSupportedException ex)
                 {
@@ -906,7 +910,7 @@ public sealed class DesignerFile
         if (_vb is not null)
         {
             // The VB file as written, projected again: the editor's text is the projection of what the file has now.
-            _vb = Project(vbAfter!, codeAfter);
+            _vb = Project(vbAfter!, _code is null ? null : codeAfter);
             Editor = NewEditor(_vb.Shadow);
         }
 
