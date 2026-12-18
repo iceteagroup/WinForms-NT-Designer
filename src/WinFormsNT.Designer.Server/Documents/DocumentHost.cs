@@ -299,7 +299,10 @@ public sealed partial class DocumentHost : IDisposable
         return new DocumentOpenResult(id, document.RootBounds, diagnostics) { FrameOrigin = document.FrameOrigin };
     }
 
-    /// <summary><c>session/setTheme</c>: the session's documents are recomposited over the theme's design-area color.</summary>
+    /// <summary>
+    ///  <c>session/setTheme</c>: the session's documents are recomposited over the theme's design-area color, and its
+    ///  open editors are drawn in the theme (the designed forms keep their own).
+    /// </summary>
     private async ValueTask<SetThemeResult?> SetThemeAsync(SetThemeParams? parameters, CancellationToken cancellationToken)
     {
         ThemeKind theme = parameters!.Theme;
@@ -313,7 +316,21 @@ public sealed partial class DocumentHost : IDisposable
 
         foreach (DesignDocument document in documents)
         {
-            await _ui.InvokeAsync(() => document.SetBackground(background)).ConfigureAwait(false);
+            bool editor;
+            lock (_open)
+            {
+                editor = _editors.ContainsKey(document.Id);
+            }
+
+            await _ui.InvokeAsync(() =>
+            {
+                if (editor && !document.Form.IsDisposed)
+                {
+                    SurfaceTheme.ApplyToEditor(document.Form, theme);
+                }
+
+                document.SetBackground(background);
+            }).ConfigureAwait(false);
         }
 
         return new SetThemeResult(SurfaceTheme.BackgroundHex(theme));

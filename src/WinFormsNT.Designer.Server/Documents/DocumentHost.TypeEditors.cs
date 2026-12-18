@@ -39,7 +39,8 @@ public sealed partial class DocumentHost
     /// <summary>Opens a property's drop-down editor; returns once its control is shown (EditValue goes on in its loop).</summary>
     private async Task<PropertyOpenEditorResult> OpenTypeEditorAsync(DesignDocument document, DesignerFile file, string componentId, string name, bool inOwner = false, int? dropDownWidth = null, string[]? also = null)
     {
-        Color background = SurfaceTheme.Background(_session.Client!.Theme);
+        ThemeKind theme = _session.Client!.Theme;
+        Color background = SurfaceTheme.Background(theme);
         int editorId = _registry.NextId();
         RpcSession? viewer = inOwner ? null : RpcSession.RoutedFrom; // an attached view (a tool window): the editor shows there
         // The editor's surface once shown; null when its dialog opened as a window of the system instead, whose
@@ -155,6 +156,7 @@ public sealed partial class DocumentHost
                     EditorFrame frame = new() { ClientSize = control.Size };
                     control.Location = Point.Empty;
                     frame.Controls.Add(control);
+                    SurfaceTheme.ApplyToEditor(frame, theme);
                     DesignDocument surface = DesignDocument.Open(_ui, editorId, $"editor:{componentId}.{name}", frame, background, interactive: true);
                     Register(surface, viewer);
                     lock (_open)
@@ -194,6 +196,8 @@ public sealed partial class DocumentHost
                             return;
                         }
 
+                        // In the IDE's theme, with what it shows (dialogs it owns); the designed forms keep theirs.
+                        SurfaceTheme.ApplyToEditor(dialog, theme);
                         DesignDocument surface = DesignDocument.Attach(editorId, $"editor:{componentId}.{name}", dialog, window, background);
                         // A dialog it shows (an Open dialog) is streamed over it.
                         window.HostsDialogs = true;

@@ -102,7 +102,8 @@ public sealed partial class DocumentHost
             return await OpenTypeEditorAsync(document, file, componentId, p.Name, p.InOwner, p.DropDownWidth).ConfigureAwait(false);
         }
 
-        Color background = SurfaceTheme.Background(_session.Client!.Theme);
+        ThemeKind theme = _session.Client!.Theme;
+        Color background = SurfaceTheme.Background(theme);
         int editorId = _registry.NextId();
         RpcSession? viewer = p.InOwner ? null : RpcSession.RoutedFrom;
         DesignDocument editor = await _ui.InvokeAsync(() =>
@@ -129,6 +130,7 @@ public sealed partial class DocumentHost
             EditorFrame frame = new() { ClientSize = control.Size };
             control.Location = Point.Empty;
             frame.Controls.Add(control);
+            SurfaceTheme.ApplyToEditor(frame, theme);
             return DesignDocument.Open(_ui, editorId, $"editor:{componentId}.{p.Name}", frame, background, interactive: true);
         }).ConfigureAwait(false);
 
