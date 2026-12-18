@@ -121,7 +121,7 @@ test("toolbar items move into the overflow menu as the window narrows, and back"
 
   // Narrower: more items go, from the end, in order.
   await page.setViewportSize({ width: 280, height: 600 });
-  await expect(toolbar).toHaveAttribute("data-overflow", /^(theme,)?(zoom,)?formtheme,toolbox,outline,properties,taborder,visibility,code,grid,selection$/);
+  await expect(toolbar).toHaveAttribute("data-overflow", /^(zoom,)?formtheme,toolbox,outline,properties,taborder,visibility,code,grid,selection$/);
   // In the menu the items are a menu's: a toggle is a checked item (a check mark, no boxed button), a button an item.
   await page.locator("#overflow").click();
   const inMenu = page.locator("#overflow-menu");
@@ -136,22 +136,19 @@ test("toolbar items move into the overflow menu as the window narrows, and back"
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.locator("#overflow")).toBeHidden();
-  await expect(page.locator("#toolbar-items [data-tool=theme]")).toBeVisible();
+  await expect(page.locator("#toolbar-items [data-tool=zoom]")).toBeVisible();
   // Back on the bar a toggle is a button again.
   await expect(page.locator("#toolbar-items #toolbox-toggle")).not.toHaveAttribute("role", /.*/);
 });
 
-/** Chooses a theme in the toolbar's Theme menu. */
-async function chooseTheme(page: Page, choice: "auto" | "light" | "dark"): Promise<void> {
-  await page.locator("#theme-button").click();
-  await expect(page.locator("#theme-button")).toHaveAttribute("aria-expanded", "true");
-  await page.locator(`#theme-menu [data-theme="${choice}"]`).click();
-  await expect(page.locator("#theme-menu")).toBeHidden();
-  await expect(page.locator(`#theme-menu [data-theme="${choice}"]`)).toHaveAttribute("aria-checked", "true");
+/** The designer has no theme of its own: alone in a browser it follows the operating system's (in an IDE, the IDE's). */
+async function chooseTheme(page: Page, choice: "light" | "dark"): Promise<void> {
+  await page.emulateMedia({ colorScheme: choice });
 }
 
-test("the Theme menu re-themes the chrome and the surface", async ({ page }) => {
+test("the system's theme re-themes the chrome and the surface; the toolbar has no theme selector", async ({ page }) => {
   await openForm(page, "LayoutForm.cs");
+  await expect(page.locator("#theme-button")).toHaveCount(0);
   await chooseTheme(page, "dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme-applied", "dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

@@ -341,7 +341,7 @@ button.tool[aria-pressed="true"] {
   color: var(--p-glyph);
 }
 
-/* An item that is not shown (the Theme button, in an IDE: the designer has the IDE's theme). */
+/* An item that is not shown (the language chip of a form in its default language). */
 #toolbar .tool[hidden] {
   display: none;
 }
@@ -413,56 +413,6 @@ button.tool[aria-pressed="true"] {
   margin-left: 2px;
 }
 
-/* The Theme button's menu: Auto, Light and Dark, the chosen one checked; above the button, as the overflow menu. */
-#theme-menu {
-  position: absolute;
-  bottom: calc(100% + 2px);
-  left: 6px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  min-width: 140px;
-  padding: 4px;
-  border: 1px solid var(--p-menu-border);
-  border-radius: var(--p-ctl-radius);
-  background: var(--p-menu-bg);
-  color: var(--p-menu-text);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
-}
-
-#theme-menu[hidden] {
-  display: none;
-}
-
-#theme-menu button {
-  position: relative;
-  padding: 4px 8px 4px 22px;
-  border: none;
-  border-radius: var(--p-ctl-radius);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-#theme-menu button:hover,
-#theme-menu button:focus-visible {
-  background: var(--p-menu-hover-bg);
-  color: var(--p-menu-hover-text);
-  outline: none;
-}
-
-#theme-menu button[aria-checked="true"]::before {
-  position: absolute;
-  top: 50%;
-  left: 7px;
-  width: 9px;
-  height: 5px;
-  border-bottom: 1.5px solid currentColor;
-  border-left: 1.5px solid currentColor;
-  content: "";
-  transform: translateY(-70%) rotate(-45deg);
-}
 
 /* Visual Studio 2026: the Fluent toolbar. A checked button is filled, with the accent's short line under its icon. */
 :root[data-host-variant="fluent"] #toolbar button.tool {

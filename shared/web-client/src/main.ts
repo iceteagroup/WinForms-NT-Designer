@@ -43,8 +43,6 @@ import { fittingItems, glyphColorsFor, paintRuler, resolveTheme, rulerColorsFor,
 /** Viewport changes are sent at most this often while the window is resized. */
 const viewportDebounceMs = 120;
 
-/** Where the theme choice is remembered (this browser only; a convenience, not a setting). */
-const themeStorageKey = "winforms-nt-designer.theme";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -74,21 +72,15 @@ window.addEventListener("unhandledrejection", (event) => {
   }
 });
 
-/** The theme the page shows now, and what changes it: the selector and, for Auto, the operating system. */
+/**
+ * The theme the page shows now, and what changes it: the IDE's theme, and in a browser alone the operating system's.
+ * The designer has no theme of its own to choose.
+ */
 const theme = {
   choice: "auto" as ThemeChoice,
   current: "light" as ThemeKind,
   auto: (): ThemeKind => preferredTheme((q) => window.matchMedia(q).matches),
 };
-
-function readThemeChoice(): ThemeChoice {
-  try {
-    const stored = localStorage.getItem(themeStorageKey);
-    return stored === "light" || stored === "dark" || stored === "auto" ? stored : "auto";
-  } catch {
-    return "auto";
-  }
-}
 
 /**
  * The IDE's look: the host, and the colors and font it last sent with its theme. The panels take them while
@@ -1432,74 +1424,9 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
   setStatus("ready", `Properties of ${attached.path}`);
 }
 
-/** The toolbar's Theme: an icon with a menu (Auto, Light, Dark), as the WPF NT and MAUI NT designers have it. */
-const themeMenu = {
-  /** What a choice in the menu does (the page's theme, once there is a session to tell). */
-  onChoose: null as ((choice: ThemeChoice) => void) | null,
-  /** Checks the choice in the menu. */
-  show(choice: ThemeChoice): void {
-    for (const item of element("theme-menu").querySelectorAll<HTMLElement>("[data-theme]")) {
-      item.setAttribute("aria-checked", String(item.dataset["theme"] === choice));
-    }
-
-    element("theme-button").dataset["theme"] = choice;
-  },
-};
-
-function wireThemeMenu(): void {
-  const button = element<HTMLButtonElement>("theme-button");
-  const menu = element("theme-menu");
-  const open = (show: boolean) => {
-    menu.hidden = !show;
-    button.setAttribute("aria-expanded", String(show));
-    if (show) {
-      // Above the button, wherever the toolbar has it (the bar, or the overflow menu).
-      const at = button.getBoundingClientRect();
-      const bar = element("toolbar").getBoundingClientRect();
-      menu.style.left = `${Math.max(0, Math.min(at.left - bar.left, bar.width - menu.offsetWidth))}px`;
-      menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    }
-  };
-  button.addEventListener("click", (e) => {
-    e.stopPropagation();
-    open(menu.hidden !== false);
-  });
-  for (const item of menu.querySelectorAll<HTMLElement>("[data-theme]")) {
-    item.addEventListener("click", () => {
-      const choice = item.dataset["theme"] as ThemeChoice;
-      themeMenu.show(choice);
-      open(false);
-      button.focus();
-      themeMenu.onChoose?.(choice);
-    });
-  }
-
-  document.addEventListener("pointerdown", (e) => {
-    if (!menu.hidden && !menu.contains(e.target as Node) && !button.contains(e.target as Node)) {
-      open(false);
-    }
-  });
-  menu.addEventListener("keydown", (e) => {
-    const items = [...menu.querySelectorAll<HTMLElement>("[data-theme]")];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      open(false);
-      button.focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
-    }
-  });
-}
-
 async function main(): Promise<void> {
   const dpr = window.devicePixelRatio || 1;
-  theme.choice = readThemeChoice();
   applyTheme(resolveTheme(theme.choice, theme.auto()));
-  wireThemeMenu();
-  themeMenu.show(theme.choice);
   fillToolIcons(document);
   installSplitters(document);
   sizeCanvases(dpr);
@@ -1520,13 +1447,6 @@ async function main(): Promise<void> {
       forwardKeysToVsCode(window, window.parent);
     }
 
-    // In an IDE the designer has the IDE's theme, and no choice of its own to show: a theme chosen in a browser
-    // before (this browser remembers it) does not stand against the IDE's.
-    if (hostTheme !== null) {
-      theme.choice = "auto";
-      themeMenu.show("auto");
-      element("theme-button").hidden = true;
-    }
 
     // The IDE's status bar shows the selection's name and bounds, when the host says it shows the page's
     // status: the toolbar's own label is for a browser, and for a host that does not.
@@ -1771,16 +1691,6 @@ async function main(): Promise<void> {
       }
 
       document.documentElement.dataset["themeApplied"] = kind;
-    };
-    themeMenu.onChoose = (choice) => {
-      theme.choice = choice;
-      try {
-        localStorage.setItem(themeStorageKey, theme.choice);
-      } catch {
-        // Not remembered (storage blocked): the choice still applies now.
-      }
-
-      void changeTheme();
     };
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => void changeTheme());
     // The host's theme, until the document is connected to its host. One that arrived while the session started is

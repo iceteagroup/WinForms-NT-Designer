@@ -42,9 +42,8 @@
             <!-- The language a Localizable form is shown in, when it is not the default one (language.ts): first, so
                  that a narrow toolbar keeps it out of the overflow menu. -->
             <button type="button" class="tool" data-tool="language" id="language-chip" aria-live="polite" hidden></button>
-            <!-- The order and the look of the WPF NT and MAUI NT designers' toolbars: the theme, the zoom, the panels, the
-                 view's toggles, then the selection. -->
-            <button class="tool icon-button" data-tool="theme" id="theme-button" type="button" title="Theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu"><span data-glyph="theme"></span><span class="label">Theme</span></button>
+            <!-- The order and the look of the WPF NT and MAUI NT designers' toolbars: the zoom, the panels, the view's
+                 toggles, then the selection. The designer has no theme of its own: it follows the IDE's. -->
             <span class="tool" data-tool="zoom" id="zoom-group" role="group" aria-label="Zoom"><span class="label">Zoom</span>
               <button class="icon-button" id="zoom-out" type="button" title="Zoom out (Ctrl+-)" aria-label="Zoom out" disabled><span data-glyph="zoomout"></span></button>
               <input id="zoom-slider" type="range" min="-200" max="300" step="1" value="0" aria-label="Zoom slider" disabled />
@@ -66,12 +65,6 @@
           </div>
           <button id="overflow" type="button" aria-label="More" aria-haspopup="true" hidden>»</button>
           <div id="overflow-menu" role="menu" hidden></div>
-          <!-- The Theme button's menu. -->
-          <div id="theme-menu" role="menu" aria-label="Theme" hidden>
-            <button type="button" role="menuitemradio" data-theme="auto" aria-checked="true">Auto</button>
-            <button type="button" role="menuitemradio" data-theme="light" aria-checked="false">Light</button>
-            <button type="button" role="menuitemradio" data-theme="dark" aria-checked="false">Dark</button>
-          </div>
         </div>
         <div id="tray" aria-label="Component tray" hidden></div>
       </div>

@@ -115,7 +115,7 @@ f18250de3954412b0843e2632c4175e7595f7aceb03a662246199a1976ff9f68  ./protocol-ts/
 ba973c85bea9eb269d10c1c144437cedbf2fdf35296fd6e50613cdd137e9fdf0  ./vitest.config.ts
 528d8ee60e89097bbc1f66cc7c5b73049eaf27be6d914ce8cf64b7ef2e7aa2ae  ./web-client/README.md
 6477b860d60de5ea4f803831f6107392dffae7fdb3841c7e18504ab66911750c  ./web-client/build.mjs
-446f492e0dad683181fc89f1f3f9a462ba25938fb5c1a5f49942347526ff00ce  ./web-client/index.html
+f492f12a728ab2e7d0d0e715630f8b294471607630367273e52b13c397d237e3  ./web-client/index.html
 b4dd231df2044b943ceed3ed02153e684c56d5d15bc7963a29bc4585ee6df139  ./web-client/src/adorners.ts
 80233acce6b557961cd56406b984765f47dc9ad37b5a4c85490d3e03c0f535ca  ./web-client/src/buildprogress.ts
 c61052ad728524dcd1c9c3d6f4ec7f2bca7ee9d44e2fcb48028ba4e2f3706a85  ./web-client/src/chrome.ts
@@ -129,7 +129,7 @@ ab6bdece521227c22de03ddb283148953862ebc297850c412a2b6321777195a2  ./web-client/s
 c660e8ab6d79a601ab04f279bd724c4d107fb62f8b3b4cc76fb5735c23678e14  ./web-client/src/i18n.ts
 883e434ef947c2d0a8ed3419d492adcda3d07eb68cbddd82c7d16c93e19d49d4  ./web-client/src/icons.ts
 b486428ada5cc4778ee7738f821f00c3fd77b4d88d7a353536245f852e7b0f7d  ./web-client/src/language.ts
-ffe1a24f09ced4f3fdd23515c7a09b9cac16ff9bca7c2b1e6e47b94271251e32  ./web-client/src/main.ts
+68c83444ac7da35a259d67be48d956795d6881ea6634c3b7941d8bdddc9ef960  ./web-client/src/main.ts
 5d932c62aa4af3f77af451c7e40762987a785a8aeb498e7c4c0e97778975d25b  ./web-client/src/notices.ts
 e3ee9678a0e74992f33ab179d305efaa24291ac9bac82d5361d81b4797af8f2c  ./web-client/src/outline.ts
 2b86e3298ae1a6492a3a5a7e74366a44035ee011809acaf2854be6939061c874  ./web-client/src/outlineread.ts
@@ -155,7 +155,7 @@ be17f011ba0228d0ab4c1c886aa6f008d25c2b4681b1302a0269e97287facb65  ./web-client/s
 ff2f586ac251ea528b0ff38ce265db85e4185deea5c70ee42175647c18bd43bd  ./web-client/src/tray.ts
 8b105bdbda0c13bc81f04aaee0b7153888e36225e3edec6752a0781322892ebe  ./web-client/src/visibility.ts
 d3d8c5a296c4600dc28a7efd3d92afc82c16717b06bddcef553e92982196b7b1  ./web-client/src/zoom.ts
-ada92f809a957d2854c033ac42f05bc8772c4bb5489c7a6a765eae1e47c8b297  ./web-client/styles.css
+319ccd7ded87d7467e9d4188edd536fe9aecc0ad2dc2595cd0322c6a1b75ab8b  ./web-client/styles.css
 43dc87380fa60410a6e0f6c2b390584dac6baa7e104aff958639705f475dc70d  ./web-client/test/adorners.test.ts
 36fd32fcdde51ef86038bfaf04f6392704ae24308723a944858237e10e7115fe  ./web-client/test/buildprogress.test.ts
 69d2d42677a44858e5c431c627fe47ae4e23e8e81ae3f2462cb08982fd052b8f  ./web-client/test/chrome.test.ts
