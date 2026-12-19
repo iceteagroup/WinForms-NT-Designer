@@ -89,9 +89,10 @@ internal static class Samples
         [typeof(EventSetParams)] = new EventSetParams(3, "okButton", "Click", ""),
         [typeof(EventSetResult)] = new EventSetResult("okButton_Click", "/repo/App/Form1.cs", 24),
         [typeof(OutlineResult)] = new OutlineResult(
-            new OutlineNode("Form1", "App.Form1", [new OutlineNode("panel1", "System.Windows.Forms.Panel", [new OutlineNode("okButton", "System.Windows.Forms.Button", [])]) { AcceptsChildren = true }]) { AcceptsChildren = true },
+            new OutlineNode("Form1", "App.Form1", [new OutlineNode("panel1", "System.Windows.Forms.Panel", [new OutlineNode("okButton", "System.Windows.Forms.Button", []) { IsHidden = false, IsLocked = true }]) { AcceptsChildren = true, IsHidden = true, IsLocked = false }]) { AcceptsChildren = true },
             [new OutlineNode("timer1", "System.Windows.Forms.Timer", [])]),
         [typeof(ComponentMoveParams)] = new ComponentMoveParams(3, ["okButton"], "Form1", 0),
+        [typeof(ComponentSetDesignFlagsParams)] = new ComponentSetDesignFlagsParams(3, ["okButton"]) { IsHidden = true },
         [typeof(OutlineChangedParams)] = new OutlineChangedParams(3),
         [typeof(PropertyOpenEditorParams)] = new PropertyOpenEditorParams(3, ["listBox1"], "Items"),
         [typeof(PropertyOpenEditorResult)] = new PropertyOpenEditorResult(4, new DesignSize(420, 320)),

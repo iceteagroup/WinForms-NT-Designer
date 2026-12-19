@@ -36,7 +36,9 @@ public static class ProtocolInfo
     ///  EventItem.IsReadOnly, GlyphKind.DesignBorder, ActionListResult.Title.
     ///  Version 24 (the toolbox's filters follow the selection; optional additions): ToolboxListParams.ComponentId (toolbox/list
     ///  takes ToolboxListParams instead of DocumentRef, the same JSON without it), ToolboxItem.Disabled.
-    public const int Version = 24;
+    ///  Version 25 (the outline's eye and padlock; optional additions): component/setDesignFlags,
+    ///  OutlineNode.IsHidden and OutlineNode.IsLocked.
+    public const int Version = 25;
 
     /// <summary>The WebSocket path on the server.</summary>
     public const string WebSocketPath = "/ws";

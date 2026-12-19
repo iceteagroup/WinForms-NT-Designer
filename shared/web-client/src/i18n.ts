@@ -51,6 +51,11 @@ const table: Record<string, readonly [string, string, string, string]> = {
   "Vertically": ["Verticalmente", "Verticalmente", "Verticalement", "Vertikal"],
   // The inheritance glyph's tooltip, as Visual Studio's localized versions word it.
   "Inherited control": ["Controllo ereditato", "Control heredado", "Contrôle hérité", "Geerbtes Steuerelement"],
+  "Hide on the design surface": ["Nascondi nell'area di progettazione", "Ocultar en la superficie de diseño", "Masquer sur l'aire de conception", "Auf der Entwurfsoberfläche ausblenden"],
+  "Show on the design surface": ["Mostra nell'area di progettazione", "Mostrar en la superficie de diseño", "Afficher sur l'aire de conception", "Auf der Entwurfsoberfläche einblenden"],
+  "Hidden with its parent": ["Nascosto con il contenitore", "Oculto con su contenedor", "Masqué avec son conteneur", "Mit dem Container ausgeblendet"],
+  "Lock": ["Blocca", "Bloquear", "Verrouiller", "Sperren"],
+  "Unlock": ["Sblocca", "Desbloquear", "Déverrouiller", "Entsperren"],
   "Inherited control (Private)": ["Controllo ereditato (privato)", "Control heredado (privado)", "Contrôle hérité (privé)", "Geerbtes Steuerelement (privat)"],
   "View Designer Code": ["Visualizza codice della finestra di progettazione", "Ver código del diseñador", "Afficher le code du concepteur", "Designercode anzeigen"],
   "Zoom": ["Zoom", "Zoom", "Zoom", "Zoom"],

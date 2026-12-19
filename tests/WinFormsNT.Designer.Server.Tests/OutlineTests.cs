@@ -68,6 +68,53 @@ public sealed class OutlineTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  The eye and the padlock (component/setDesignFlags): a row says whether its control is hidden on the surface and
+    ///  whether it is locked, as the .resx keeps them; the root has neither. Hiding leaves the code alone (Visible is
+    ///  not written), takes the control and its children off the surface, and undoes in one step.
+    /// </summary>
+    [Fact]
+    public async Task TheEyeAndPadlock_HideOnTheSurfaceAndLock_InTheResx()
+    {
+        (TestClient client, int documentId, string root) = await OpenAsync("GroupsForm");
+        await using (client)
+        {
+            string before = Text(documentId);
+            (double x, double y) = Center((await SelectAsync(client, documentId, "previewPanel")).Single(g => g.GetProperty("id").GetString() == "previewPanel:border"));
+            Assert.Equal("previewPanel", await HitAsync(client, documentId, x, y));
+            JsonElement tree = (await CallAsync(client, "outline/get", new { documentId })).GetProperty("root");
+            Assert.False(tree.TryGetProperty("isHidden", out _));
+            Assert.False(tree.TryGetProperty("isLocked", out _));
+            Assert.False(Child(tree, "previewPanel").GetProperty("isHidden").GetBoolean());
+            Assert.False(Child(tree, "previewPanel").GetProperty("isLocked").GetBoolean());
+
+            await CallAsync(client, "component/setDesignFlags", new { documentId, componentIds = new[] { "previewPanel" }, isHidden = true });
+            await CallAsync(client, "component/setDesignFlags", new { documentId, componentIds = new[] { "largeRadio" }, isLocked = true });
+            Assert.Equal(before, Text(documentId));
+            tree = (await CallAsync(client, "outline/get", new { documentId })).GetProperty("root");
+            Assert.True(Child(tree, "previewPanel").GetProperty("isHidden").GetBoolean());
+            Assert.False(Child(Child(tree, "previewPanel"), "previewLabel").GetProperty("isHidden").GetBoolean());
+            Assert.True(Child(Child(tree, "optionsGroup"), "largeRadio").GetProperty("isLocked").GetBoolean());
+            Assert.False(Child(Child(tree, "optionsGroup"), "mediumRadio").GetProperty("isLocked").GetBoolean());
+
+            // Off the surface: the panel is not hit (the form is), and the property grid still says Visible is True.
+            Assert.Equal(root, await HitAsync(client, documentId, x, y));
+            JsonElement visible = (await CallAsync(client, "property/list", new { documentId, componentIds = new[] { "previewPanel" } }))
+                .GetProperty("properties").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Visible");
+            Assert.Equal("True", visible.GetProperty("valueText").GetString());
+
+            await CallAsync(client, "undo", new { documentId });
+            await CallAsync(client, "undo", new { documentId });
+            tree = (await CallAsync(client, "outline/get", new { documentId })).GetProperty("root");
+            Assert.False(Child(tree, "previewPanel").GetProperty("isHidden").GetBoolean());
+            Assert.False(Child(Child(tree, "optionsGroup"), "largeRadio").GetProperty("isLocked").GetBoolean());
+
+            // The root is neither hidden nor locked here.
+            JsonElement response = await client.RequestAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 971, method = "component/setDesignFlags", @params = new { documentId, componentIds = new[] { root }, isHidden = true } }));
+            Assert.Equal(-32602, response.GetProperty("error").GetProperty("code").GetInt32());
+        }
+    }
+
     [Theory]
     [InlineData("smallRadio", "outline.moveUp", "Outline_MoveUp")]
     [InlineData("largeRadio", "outline.moveDown", "Outline_MoveDown")]

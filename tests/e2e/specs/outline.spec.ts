@@ -239,3 +239,33 @@ test("with Snap to Grid, a drag puts the control on the grid", async ({ page }) 
   expect(Number(x) % 8).toBe(0);
   expect(Number(y) % 8).toBe(0);
 });
+
+test("the outline's eye hides a control on the surface only, and its padlock locks it; both are kept in the .resx", async ({ page }) => {
+  await open(page, "GroupsForm");
+  const outline = page.locator("#outline");
+  await page.locator("#outline-toggle").click();
+  await expect(outline).toHaveAttribute("data-tree", /previewPanel/);
+  const row = (id: string) => outline.locator(`.outline-node[data-id="${id}"]`);
+  // The root has neither; a control has both, off.
+  await expect(row("GroupsForm").locator(".outline-flag")).toHaveCount(0);
+  await expect(row("previewPanel").locator(".outline-eye")).toHaveAttribute("data-state", "off");
+  await expect(row("largeRadio").locator(".outline-lock")).toHaveAttribute("data-state", "off");
+
+  await row("previewPanel").locator(".outline-eye").click();
+  await expect(row("previewPanel").locator(".outline-eye")).toHaveAttribute("data-state", "own");
+  await expect(row("previewLabel").locator(".outline-eye")).toHaveAttribute("data-state", "inherited");
+  await expect(row("previewPanel")).toHaveAttribute("data-hidden", "");
+  await row("largeRadio").locator(".outline-lock").click();
+  await expect(row("largeRadio").locator(".outline-lock")).toHaveAttribute("data-state", "own");
+  await page.screenshot({ path: test.info().outputPath("outline-eye-lock.png") });
+
+  // The code is not changed: Visible is not written; the .resx (made for them) has both.
+  const resx = await save(page, "GroupsForm.resx");
+  expect(resx).toContain('<metadata name="previewPanel.Hidden"');
+  expect(resx).toContain('<metadata name="largeRadio.Locked"');
+  expect(readFileSync(join(project.directory, "GroupsForm.Designer.cs"), "utf8")).not.toContain("Visible");
+
+  await row("previewPanel").locator(".outline-eye").click();
+  await expect(row("previewPanel").locator(".outline-eye")).toHaveAttribute("data-state", "off");
+  await expect(row("previewPanel")).not.toHaveAttribute("data-hidden", "");
+});

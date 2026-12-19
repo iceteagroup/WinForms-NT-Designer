@@ -101,11 +101,25 @@ public class JsonShapeTests
             ProtocolJson.Deserialize<ViewportSetParams>("""{"documentId":1,"zoom":1,"dpr":1,"scrollX":0,"scrollY":0,"width":1,"height":1,"visibleArea":{"x":-312,"y":-180.5,"width":1280,"height":720}}""").VisibleArea);
     }
 
+    /// <summary>Version 25: the outline's eye and padlock; its additions are optional.</summary>
+    [Fact]
+    public void Version25_IsTheVersion_AndItsMembersAreOptional()
+    {
+        Assert.Equal(25, ProtocolInfo.Version);
+
+        // A version 24 node still reads, without the flags, and is written as before.
+        OutlineResult outline = ProtocolJson.Deserialize<OutlineResult>("""{"root":{"id":"button1","typeName":"B","children":[],"acceptsChildren":false},"tray":[]}""");
+        Assert.Null(outline.Root.IsHidden);
+        Assert.Null(outline.Root.IsLocked);
+        Assert.Equal("""{"root":{"id":"button1","typeName":"B","children":[],"acceptsChildren":false},"tray":[]}""", ProtocolJson.Serialize(outline));
+        Assert.Equal("""{"root":{"id":"button1","typeName":"B","children":[],"acceptsChildren":false,"isHidden":true,"isLocked":false},"tray":[]}""",
+            ProtocolJson.Serialize(outline with { Root = outline.Root with { IsHidden = true, IsLocked = false } }));
+    }
+
     /// <summary>Version 24: the toolbox follows the selection; its additions are optional.</summary>
     [Fact]
-    public void Version24_IsTheVersion_AndItsMembersAreOptional()
+    public void Version24_MembersAreOptional()
     {
-        Assert.Equal(24, ProtocolInfo.Version);
 
         // A version 23 toolbox/list (a DocumentRef) still reads; an item is not disabled unless it says so.
         Assert.Null(ProtocolJson.Deserialize<ToolboxListParams>("""{"documentId":1}""").ComponentId);

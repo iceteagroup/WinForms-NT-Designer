@@ -174,6 +174,8 @@ export class OutlinePanel {
   private dragged: readonly string[] = [];
   /** The ids of the components a base class created, from the last tree. */
   private inherited = new Set<string>();
+  /** The ids of the controls inside a control hidden on the surface, from the last tree. */
+  private underHidden = new Set<string>();
   /** The rows shown, top to bottom (the tree's and the tray's), as the keyboard moves through them. */
   private shown: TreeRow[] = [];
   /** The row the keyboard is on (aria-activedescendant), or null before the tree was entered. */
@@ -357,6 +359,46 @@ export class OutlinePanel {
     return button;
   }
 
+  /**
+   * A row's eye or padlock: hides or shows the control on the design surface, locks or unlocks it
+   * (component/setDesignFlags, one undo step; kept in the .resx). <c>state</c> is <c>own</c> when the control is
+   * hidden or locked, <c>inherited</c> when a control around it is hidden (the eye shows dimmed; a click hides this
+   * one too), <c>off</c> otherwise.
+   */
+  private flag(node: OutlineNode, which: "isHidden" | "isLocked", state: "own" | "inherited" | "off"): HTMLButtonElement {
+    const eye = which === "isHidden";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `outline-flag ${eye ? "outline-eye" : "outline-lock"}`;
+    button.dataset["state"] = state;
+    button.tabIndex = -1;
+    button.setAttribute("aria-pressed", String(state === "own"));
+    const label = eye
+      ? state === "own" ? t("Show on the design surface") : state === "inherited" ? t("Hidden with its parent") : t("Hide on the design surface")
+      : state === "own" ? t("Unlock") : t("Lock");
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    const glyph = document.createElement("span");
+    glyph.className = "outline-flag-glyph";
+    glyph.dataset["glyph"] = eye ? (state === "off" ? "eye" : "eyeoff") : state === "off" ? "unlock" : "lock";
+    glyph.setAttribute("aria-hidden", "true");
+    button.append(glyph);
+    // The row selects on a click and drags; its toggles do neither.
+    button.draggable = false;
+    button.addEventListener("pointerdown", (e) => e.stopPropagation());
+    button.addEventListener("dragstart", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    button.addEventListener("click", (e) => {
+      e.stopPropagation();
+      void this.client
+        .request("component/setDesignFlags", { documentId: this.documentId, componentIds: [node.id], [which]: state !== "own" })
+        .catch(ignoreReadOnly);
+    });
+    return button;
+  }
+
   /** Marks the row the keyboard is on, names it to assistive technology, and brings it into view. */
   /** Selects the component when it is not in the selection, then asks for its context menu. */
   private async menu(id: string, x: number, y: number): Promise<void> {
@@ -392,15 +434,20 @@ export class OutlinePanel {
     const rows: HTMLElement[] = [];
     this.shown = [];
     this.inherited = new Set<string>();
-    const collect = (node: OutlineNode) => {
+    this.underHidden = new Set<string>();
+    const collect = (node: OutlineNode, hidden = false) => {
       if (node.inheritance) {
         this.inherited.add(node.id);
       }
 
-      node.children.forEach(collect);
+      if (hidden) {
+        this.underHidden.add(node.id);
+      }
+
+      node.children.forEach((c) => collect(c, hidden || node.isHidden === true));
     };
     collect(this.root);
-    this.tray.forEach(collect);
+    this.tray.forEach((n) => collect(n));
     const add = (node: OutlineNode, depth: number, inTray = false) => {
       const row = this.row(node, depth, inTray);
       row.id = `outline-row-${this.shown.length}`;
@@ -483,6 +530,26 @@ export class OutlinePanel {
       mark.title = text;
       mark.innerHTML = inheritedGlyphMarkup(text);
       row.append(mark);
+    }
+
+    // The eye (hidden on the design surface) and the padlock (Locked), at the right, as Visual Studio's Document
+    // Outline and the WPF and MAUI designers show them.
+    if (node.isHidden !== undefined || node.isLocked !== undefined) {
+      if (node.isHidden === true || this.underHidden.has(node.id)) {
+        row.dataset["hidden"] = "";
+      }
+
+      const flags = document.createElement("span");
+      flags.className = "outline-flags";
+      if (node.isHidden !== undefined) {
+        flags.append(this.flag(node, "isHidden", node.isHidden ? "own" : this.underHidden.has(node.id) ? "inherited" : "off"));
+      }
+
+      if (node.isLocked !== undefined) {
+        flags.append(this.flag(node, "isLocked", node.isLocked ? "own" : "off"));
+      }
+
+      row.append(flags);
     }
 
     row.addEventListener("click", (e) => {

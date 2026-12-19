@@ -184,6 +184,7 @@ public sealed partial class DocumentHost : IDisposable
             // own controls and types are reported, and the next good build reloads it with them.
             LoadedDesign design = file.Load(loaded?.DesignAssemblies() ?? [], GlobalUsings(loaded));
             Prepare(design, () => file.Language is not null);
+            HideOnSurface(file, design);
             try
             {
                 // A syntax error the build reports too (at the same line of the same file) is listed once, as the build's.

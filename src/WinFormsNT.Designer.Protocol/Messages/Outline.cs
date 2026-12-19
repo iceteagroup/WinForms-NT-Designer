@@ -49,6 +49,21 @@ public sealed record OutlineNode(string Id, string TypeName, IReadOnlyList<Outli
     ///  the base: shown and selected only); absent for the form's own components and the root.
     /// </summary>
     public string? Inheritance { get; init; }
+
+    /// <summary>
+    ///  Whether the control is hidden on the design surface (the outline's eye; protocol version 25): true or false for
+    ///  a control that can be hidden, absent for the root, the tray's components, a strip's items and a control
+    ///  inherited read-only. Design time only, kept in the form's .resx (<c>button1.Hidden</c>): the control's
+    ///  <c>Visible</c> and the form at run time are not changed.
+    /// </summary>
+    public bool? IsHidden { get; init; }
+
+    /// <summary>
+    ///  Whether the control is locked (its design-time <c>Locked</c>, the outline's padlock; protocol version 25): true
+    ///  or false for a control that can be locked, absent otherwise (the root, the tray's components, a strip's items,
+    ///  a control inherited read-only, which is always locked).
+    /// </summary>
+    public bool? IsLocked { get; init; }
 }
 
 /// <summary><c>outline/get</c>: the root's tree and the component tray.</summary>
@@ -66,6 +81,19 @@ public sealed record OutlineResult(OutlineNode Root, IReadOnlyList<OutlineNode> 
 ///  (0 is the front of the z-order), keeping them where they are on screen; one transaction.
 /// </summary>
 public sealed record ComponentMoveParams(int DocumentId, IReadOnlyList<string> ComponentIds, string ParentId, int Index);
+
+/// <summary>
+///  <c>component/setDesignFlags</c> (protocol version 25): the outline's eye and padlock. Hides or shows controls on the
+///  design surface (<see cref="IsHidden"/>) and locks or unlocks them (<see cref="IsLocked"/>, their design-time
+///  <c>Locked</c>); an absent flag is left as it is. Both are kept in the form's .resx (<c>button1.Hidden</c>,
+///  <c>button1.Locked</c>), as Visual Studio keeps Locked, and change nothing at run time; one undo step.
+/// </summary>
+public sealed record ComponentSetDesignFlagsParams(int DocumentId, IReadOnlyList<string> ComponentIds)
+{
+    public bool? IsHidden { get; init; }
+
+    public bool? IsLocked { get; init; }
+}
 
 /// <summary><c>outline/changed</c> (server notification): the tree changed; the client asks for it again.</summary>
 public sealed record OutlineChangedParams(int DocumentId);

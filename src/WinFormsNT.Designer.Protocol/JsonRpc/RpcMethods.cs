@@ -71,6 +71,7 @@ public static class RpcMethods
     public const string EventSet = "event/set";
     public const string OutlineGet = "outline/get";
     public const string ComponentMove = "component/move";
+    public const string ComponentSetDesignFlags = "component/setDesignFlags";
     public const string TabOrderSet = "tabOrder/set";
     public const string GuideList = "guide/list";
     public const string GuideSet = "guide/set";
@@ -174,6 +175,7 @@ public static class RpcMethods
         Request(EventSet, typeof(EventSetParams), typeof(EventSetResult)),
         Request(OutlineGet, typeof(DocumentRef), typeof(OutlineResult)),
         Request(ComponentMove, typeof(ComponentMoveParams), null),
+        Request(ComponentSetDesignFlags, typeof(ComponentSetDesignFlagsParams), null),
         Request(TabOrderSet, typeof(ComponentRef), null),
         Request(GuideList, typeof(DocumentRef), typeof(GuideListResult)),
         Request(GuideSet, typeof(GuideSetParams), null),

@@ -34,6 +34,7 @@ public sealed partial class DocumentHost
     {
         session.Handle<DocumentRef, OutlineResult>(RpcMethods.OutlineGet, OutlineAsync);
         session.Handle<ComponentMoveParams, object>(RpcMethods.ComponentMove, MoveAsync);
+        session.Handle<ComponentSetDesignFlagsParams, object>(RpcMethods.ComponentSetDesignFlags, SetDesignFlagsAsync);
     }
 
     private async ValueTask<OutlineResult?> OutlineAsync(DocumentRef? parameters, CancellationToken cancellationToken)
@@ -43,7 +44,7 @@ public sealed partial class DocumentHost
         {
             LoadedDesign design = file.Design!;
             OutlineNode root = design.Root is Control control
-                ? Node(design, control, design.Code.ClassName)
+                ? Node(file, design, control, design.Code.ClassName)
                 : new OutlineNode(design.Code.ClassName, design.RootType.FullName ?? design.RootType.Name, []);
             OutlineNode[] tray = [.. design.Container.Components.Cast<IComponent>()
                 // Items of another component (ColumnHeader, ToolStripItem, DataGridViewColumn) are [DesignTimeVisible(false)]:
@@ -73,7 +74,7 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>A control and its designed children, front first (controls inside undesigned parts, such as a split container's panels, are shown under the designed control).</summary>
-    private static OutlineNode Node(LoadedDesign design, Control control, string id)
+    private static OutlineNode Node(DesignerFile file, LoadedDesign design, Control control, string id)
     {
         List<OutlineNode> children = [];
         void Collect(Control parent)
@@ -86,7 +87,7 @@ public sealed partial class DocumentHost
                     // item is listed with the strip's items, not its control as well.
                     if (design.Find(name) is not ToolStripItem)
                     {
-                        children.Add(Node(design, child, name));
+                        children.Add(Node(file, design, child, name));
                     }
                 }
                 else
@@ -103,10 +104,14 @@ public sealed partial class DocumentHost
             children.AddRange(ItemNodes(design, strip.Items));
         }
 
+        // The eye and the padlock: for a control other than the root that the form can change.
+        bool flags = control != design.Root && !DesignGeometry.IsReadOnlyInherited(design, control);
         return new OutlineNode(id, control.GetType().FullName ?? control.GetType().Name, children)
         {
             AcceptsChildren = control == design.Root || DesignGeometry.IsContainer(design, control),
             Inheritance = DesignGeometry.InheritanceMark(design, control),
+            IsHidden = flags ? IsHidden(file, id) : null,
+            IsLocked = flags ? IsLocked(file, id) : null,
         };
     }
 

@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const ProtocolInfo = {
-  version: 24,
+  version: 25,
   webSocketPath: "/ws",
   tokenQueryParameter: "token",
 } as const;
@@ -442,6 +442,8 @@ export interface OutlineNode {
   children: OutlineNode[];
   acceptsChildren: boolean;
   inheritance?: string;
+  isHidden?: boolean;
+  isLocked?: boolean;
 }
 
 export interface ComponentMoveParams {
@@ -449,6 +451,13 @@ export interface ComponentMoveParams {
   componentIds: string[];
   parentId: string;
   index: number;
+}
+
+export interface ComponentSetDesignFlagsParams {
+  documentId: number;
+  componentIds: string[];
+  isHidden?: boolean;
+  isLocked?: boolean;
 }
 
 export interface GuideListResult {
@@ -797,6 +806,7 @@ export const RpcMethods = {
   eventSet: "event/set",
   outlineGet: "outline/get",
   componentMove: "component/move",
+  componentSetDesignFlags: "component/setDesignFlags",
   tabOrderSet: "tabOrder/set",
   guideList: "guide/list",
   guideSet: "guide/set",
@@ -874,6 +884,7 @@ export interface ClientRequests {
   "event/set": { params: EventSetParams; result: EventSetResult };
   "outline/get": { params: DocumentRef; result: OutlineResult };
   "component/move": { params: ComponentMoveParams; result: null };
+  "component/setDesignFlags": { params: ComponentSetDesignFlagsParams; result: null };
   "tabOrder/set": { params: ComponentRef; result: null };
   "guide/list": { params: DocumentRef; result: GuideListResult };
   "guide/set": { params: GuideSetParams; result: null };

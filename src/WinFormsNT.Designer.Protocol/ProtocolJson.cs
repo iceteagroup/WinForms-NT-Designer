@@ -49,6 +49,7 @@ namespace WinFormsNT.Designer.Protocol;
 [JsonSerializable(typeof(EventSetResult))]
 [JsonSerializable(typeof(OutlineResult))]
 [JsonSerializable(typeof(ComponentMoveParams))]
+[JsonSerializable(typeof(ComponentSetDesignFlagsParams))]
 [JsonSerializable(typeof(OutlineChangedParams))]
 [JsonSerializable(typeof(PropertyOpenEditorParams))]
 [JsonSerializable(typeof(PropertyOpenEditorResult))]

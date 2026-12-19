@@ -690,7 +690,8 @@ public sealed partial class DocumentHost
             }
 
             object? value = property.GetValue(component);
-            if (component is Control && property.Name is nameof(Control.Visible) or nameof(Control.Enabled) && value is true)
+            // A control the outline's eye hides is not hidden in the code.
+            if (component is Control && property.Name is nameof(Control.Visible) or nameof(Control.Enabled) && (value is true || (property.Name == nameof(Control.Visible) && IsHiddenOnSurface(component))))
             {
                 continue;
             }
