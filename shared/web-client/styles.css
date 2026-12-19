@@ -1874,7 +1874,12 @@ select optgroup {
 
 .properties-description {
   flex: none;
-  min-height: 56px;
+  /* A height of its own, as Visual Studio's: not the text's, or the list above would grow and shrink with each row
+     selected, and a row at the end of a scrolled list would move from under the press that selects it. A longer
+     text scrolls; the split above it sets another height. */
+  height: 84px;
+  box-sizing: border-box;
+  min-height: 40px;
   max-height: 40%;
   overflow: auto;
   padding: 6px 8px;

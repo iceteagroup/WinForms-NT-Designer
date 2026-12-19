@@ -1452,3 +1452,24 @@ test("Anchor, Dock and TextAlign open the page's drop-downs: presets, labelled r
   expect(source).toContain("this.okButton.Dock = System.Windows.Forms.DockStyle.Bottom;");
   expect(source).toContain("System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left");
 });
+
+test("the description keeps its height from row to row: a row at the end of a scrolled list stays under the press that selects it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openLogin(page);
+  const grid = page.locator("#properties");
+  await grid.locator("select.properties-component").selectOption("okButton");
+  await expect(grid).toHaveAttribute("data-components", "okButton");
+  const description = grid.locator(".properties-description");
+  // A long description (Anchor's), then the list scrolled to its end.
+  await grid.locator('.property[data-name="Anchor"] .property-name').click();
+  await expect(description).toContainText("Anchor");
+  const height = (await description.boundingBox())!.height;
+  const list = grid.locator(".properties-list");
+  await list.evaluate((l) => (l.scrollTop = l.scrollHeight));
+  // A press straight on Dock's button, with Dock's shorter description: the drop-down opens.
+  await grid.locator('.property[data-name="Dock"] button.property-editor').click();
+  await expect(page.locator('.layout-popup[data-property="Dock"]')).toBeVisible();
+  await expect(description).toContainText("Dock");
+  expect((await description.boundingBox())!.height).toBe(height);
+  await page.keyboard.press("Escape");
+});
