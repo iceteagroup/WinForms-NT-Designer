@@ -899,12 +899,16 @@ public sealed class DesignerCodeEditor
             creation = $"{statementIndent}{component.TypeName} {component.Name} = new {component.TypeName}({arguments});{NewLine}";
         }
 
-        edits.Add(Apply(new TextEdit(createPosition, createPosition, creation)));
+        // The written text, not the one asked for: Apply shortens the names (new DataRepeater() in a file with the using),
+        // and a position past the creation counted with the long name would land inside the next statement.
+        TextEdit created = Apply(new TextEdit(createPosition, createPosition, creation));
+        edits.Add(created);
+        int afterCreation = createPosition + created.NewText.Length;
 
         // The values its statements name: declared among the method's locals, after the creation.
         foreach (NewLocal local in component.Locals)
         {
-            int at = Math.Max(LocalPosition(), createPosition + creation.Length);
+            int at = Math.Max(LocalPosition(), afterCreation);
             edits.Add(Apply(new TextEdit(at, at, $"{statementIndent}{local.TypeName} {local.Name} = {Localize(local.CreationCode)};{NewLine}")));
         }
 
@@ -914,7 +918,7 @@ public sealed class DesignerCodeEditor
         {
             string call = $"((System.ComponentModel.ISupportInitialize)({Ref(component.Name)}))";
             int begin = Code.Statements.LastOrDefault(s => s is { Kind: StatementKind.Call, Member: "BeginInit" })?.LineSpan.End
-                ?? createPosition + creation.Length;
+                ?? afterCreation;
             edits.Add(Apply(new TextEdit(begin, begin, $"{statementIndent}{call}.BeginInit();{NewLine}")));
             int end = Code.Statements.LastOrDefault(s => s is { Kind: StatementKind.Call, Member: "EndInit" })?.LineSpan.End ?? BodyInsertPosition();
             edits.Add(Apply(new TextEdit(end, end, $"{statementIndent}{call}.EndInit();{NewLine}")));

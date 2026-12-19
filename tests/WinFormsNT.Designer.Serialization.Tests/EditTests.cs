@@ -182,6 +182,57 @@ public sealed class EditTests(Corpus corpus)
         Assert.Equal(After.ReplaceLineEndings("\n"), editor.Text);
     }
 
+    /// <summary>
+    ///  A new ISupportInitialize component in a file that writes short names, with locals after the creations (a
+    ///  TreeView's nodes): its BeginInit goes on a line of its own after its creation, not inside the next statement
+    ///  (the creation is written shorter than asked, and the position after it counted the long name).
+    /// </summary>
+    [Fact]
+    public void AddComponent_SupportInitialize_InAShortNamesFile_KeepsTheNextStatementWhole()
+    {
+        const string Before = """
+            using System.Windows.Forms;
+
+            namespace Demo
+            {
+                partial class Form1
+                {
+                    private void InitializeComponent()
+                    {
+                        this.treeView1 = new TreeView();
+                        TreeNode treeNode1 = new TreeNode("Node2");
+                        TreeNode treeNode2 = new TreeNode("Node0", new TreeNode[] {
+                        treeNode1});
+                        this.SuspendLayout();
+                        // 
+                        // treeView1
+                        // 
+                        this.treeView1.Name = "treeView1";
+                        this.treeView1.Nodes.AddRange(new TreeNode[] {
+                        treeNode2});
+                        // 
+                        // Form1
+                        // 
+                        this.Controls.Add(this.treeView1);
+                        this.ResumeLayout(false);
+                    }
+                    private TreeView treeView1;
+                }
+            }
+
+            """;
+        DesignerCodeEditor editor = new(Before.ReplaceLineEndings("\n"));
+        editor.AddComponent(new NewComponent("dataRepeater1", "System.Windows.Forms.DataRepeater", null,
+        [
+            ("Name", CodeValueWriter.Write("dataRepeater1")),
+        ]) { SupportsInitialize = true });
+        string[] lines = editor.Text.Split('\n').Select(l => l.Trim()).ToArray();
+        Assert.Equal("this.dataRepeater1 = new DataRepeater();", lines[Array.IndexOf(lines, "this.treeView1 = new TreeView();") + 1]);
+        Assert.Equal("((System.ComponentModel.ISupportInitialize)(this.dataRepeater1)).BeginInit();", lines[Array.IndexOf(lines, "this.dataRepeater1 = new DataRepeater();") + 1]);
+        Assert.Contains("TreeNode treeNode1 = new TreeNode(\"Node2\");", lines);
+        Assert.Contains("((System.ComponentModel.ISupportInitialize)(this.dataRepeater1)).EndInit();", lines);
+    }
+
     /// <summary>A new ISupportInitialize component gets its BeginInit after the creations and its EndInit among the closing layout calls.</summary>
     [Fact]
     public Task AddComponent_SupportingInitialize_GetsBeginAndEndInit() => EditAsync("AddComponent_Initialize", "LoginForm",
