@@ -297,7 +297,8 @@ public static class DesignGeometry
     ///  The design borders: a dashed outline on every visible container of the form that draws no border of its
     ///  own (a Panel and the panels built on it: FlowLayoutPanel, TableLayoutPanel, TabPage, with BorderStyle None,
     ///  and a split container's panels, which are its parts, not designed components), and a TableLayoutPanel's cell
-    ///  lines, so an empty one can be seen and dropped into.
+    ///  lines, so an empty one can be seen and dropped into; and the modern controls that draw nothing of their extent
+    ///  while empty (<see cref="IsEmptyModern"/>), until they have items.
     /// </summary>
     public static IReadOnlyList<Glyph> DesignBorderGlyphs(LoadedDesign design, Form host)
     {
@@ -306,7 +307,8 @@ public static class DesignGeometry
             .SelectMany(c => c.Controls.Cast<Control>()).Where(c => IsPart(design, c));
         foreach (IComponent component in design.Container.Components.Cast<IComponent>().Concat(parts))
         {
-            if (component == design.Root || component is not Panel { Visible: true, BorderStyle: BorderStyle.None } panel
+            if (component == design.Root || component is not Control { Visible: true } panel
+                || panel is not (Panel { BorderStyle: BorderStyle.None }) && !IsEmptyModern(panel)
                 || panel.FindForm() != host || Name(design, panel) is not { } id)
             {
                 continue;
@@ -336,6 +338,50 @@ public static class DesignGeometry
         }
 
         return glyphs;
+    }
+
+    /// <summary>
+    ///  The modern controls that draw nothing that shows their extent while they are empty, by type (a derived type
+    ///  too: ChipGroup is a SegmentedButton), with what they show: the collections (or the array) that are empty
+    ///  and, where it has one, a DataSource that is not set.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> s_emptyModern = new(StringComparer.Ordinal)
+    {
+        ["System.Windows.Forms.ActionCardList"] = [],
+        ["System.Windows.Forms.AvatarGroup"] = ["Items"],
+        ["System.Windows.Forms.ChartView"] = ["Series"],
+        ["System.Windows.Forms.KanbanBoard"] = ["Columns"],
+        ["System.Windows.Forms.OrgChart"] = ["Nodes"],
+        ["System.Windows.Forms.SegmentedButton"] = ["Items"],
+        ["System.Windows.Forms.Sparkline"] = ["Values"],
+        ["System.Windows.Forms.Stepper"] = ["Steps"],
+        ["System.Windows.Forms.Timeline"] = ["Items"],
+    };
+
+    /// <summary>
+    ///  Whether a control is one of the modern controls that are invisible on the surface while empty (no items, no
+    ///  data source), and is empty: it gets a design border, as a borderless panel does, until it shows something.
+    /// </summary>
+    public static bool IsEmptyModern(Control control)
+    {
+        for (Type? type = control.GetType(); type is not null && type != typeof(Control); type = type.BaseType)
+        {
+            if (type.FullName is { } name && s_emptyModern.TryGetValue(name, out string[]? shown))
+            {
+                foreach (string property in shown)
+                {
+                    object? value = type.GetProperty(property)?.GetValue(control);
+                    if (value is System.Collections.ICollection { Count: > 0 })
+                    {
+                        return false;
+                    }
+                }
+
+                return type.GetProperty("DataSource")?.GetValue(control) is null;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The handles of a control: the edges and corners its designer's selection rules let it be resized from.</summary>

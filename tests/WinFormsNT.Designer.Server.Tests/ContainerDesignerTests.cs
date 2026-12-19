@@ -346,4 +346,39 @@ public sealed class ContainerDesignerTests : FormServerTests
             Assert.DoesNotContain(await SelectAsync(client, documentId, "splitContainer1"), g => g.GetProperty("kind").GetString() == "containerMove");
         }
     }
+
+    /// <summary>
+    ///  The modern controls that draw nothing of their extent while empty get a design border until they have items
+    ///  (or a data source); a filled one, and one that always shows its extent, get none.
+    /// </summary>
+    [Fact]
+    public async Task EmptyModernControls_HaveADesignBorder_UntilTheyHaveItems()
+    {
+        (TestClient client, int documentId, string root) = await OpenAsync("LoginForm");
+        await using (client)
+        {
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.Sparkline", bounds = new { x = 10, y = 200, width = 0, height = 0 }, parentId = root });
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.Stepper", bounds = new { x = 10, y = 260, width = 0, height = 0 }, parentId = root });
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.ChipLabel", bounds = new { x = 300, y = 200, width = 0, height = 0 }, parentId = root });
+            client.Notifications.Clear();
+            JsonElement[] glyphs = await SelectAsync(client, documentId, root);
+            string[] outlined = [.. glyphs.Where(g => g.GetProperty("kind").GetString() == "designBorder").Select(g => g.GetProperty("componentId").GetString()!)];
+            Assert.Contains("sparkline1", outlined);
+            Assert.Contains("stepper1", outlined);
+            Assert.DoesNotContain("chipLabel1", outlined);
+        }
+
+        await Core.Platform.UiThread.Current.InvokeAsync(() =>
+        {
+            using System.Windows.Forms.Sparkline sparkline = new();
+            using System.Windows.Forms.ChipGroup chips = new();
+            Assert.True(DesignGeometry.IsEmptyModern(sparkline));
+            Assert.True(DesignGeometry.IsEmptyModern(chips));
+            sparkline.Values = [1, 2, 3];
+            chips.Items.Add(new System.Windows.Forms.Segment());
+            Assert.False(DesignGeometry.IsEmptyModern(sparkline));
+            Assert.False(DesignGeometry.IsEmptyModern(chips));
+            return 0;
+        });
+    }
 }
