@@ -3835,3 +3835,82 @@ body[data-reconnecting] #surface {
 .layout-alignment-sample[data-align$="Left"] { justify-content: flex-start; }
 .layout-alignment-sample[data-align$="Center"] { justify-content: center; }
 .layout-alignment-sample[data-align$="Right"] { justify-content: flex-end; }
+
+/*
+ * The error page stays centered and fits the design area at any width. The column's one track is minmax(0, 1fr), so a
+ * long line of code scrolls inside its excerpt instead of widening the column past 880px and pushing it off center.
+ * Narrow, the indents under the icon go and the page's padding shrinks, so nothing is cut off or scrolls sideways.
+ */
+.error-page {
+  container: error-page / inline-size;
+}
+
+.error-page-column {
+  box-sizing: border-box;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.error-page-column > *,
+.error-item > *,
+.error-instances > * {
+  min-width: 0;
+}
+
+.error-page .actions button {
+  white-space: nowrap;
+}
+
+@container error-page (max-width: 640px) {
+  .error-page-column {
+    padding: 24px 16px 32px;
+  }
+
+  .error-page-header {
+    gap: 12px;
+  }
+
+  .error-page-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .error-page-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .error-page .actions,
+  .error-page-why {
+    margin-left: 0;
+    padding-left: 0;
+  }
+
+  .error-page-why {
+    padding: 10px 14px;
+  }
+
+  .error-item {
+    padding: 12px;
+  }
+
+  .error-instances,
+  .error-help {
+    padding-left: 0;
+  }
+}
+
+@container error-page (max-width: 420px) {
+  .error-page h1 {
+    font-size: 17px;
+  }
+
+  .error-page-icon {
+    display: none;
+  }
+
+  .error-page .actions button:not(.link),
+  .error-page-continue button {
+    flex: 1 1 100%;
+  }
+}
