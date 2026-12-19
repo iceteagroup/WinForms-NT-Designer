@@ -160,7 +160,7 @@ be17f011ba0228d0ab4c1c886aa6f008d25c2b4681b1302a0269e97287facb65  ./web-client/s
 ff2f586ac251ea528b0ff38ce265db85e4185deea5c70ee42175647c18bd43bd  ./web-client/src/tray.ts
 8b105bdbda0c13bc81f04aaee0b7153888e36225e3edec6752a0781322892ebe  ./web-client/src/visibility.ts
 d3d8c5a296c4600dc28a7efd3d92afc82c16717b06bddcef553e92982196b7b1  ./web-client/src/zoom.ts
-bf0176f181b5bb60c9fb1afa152bdfcb3618ab4f434785bead793ec4348ce1ce  ./web-client/styles.css
+95a59946064792ef43855c07efbbc672f2d1059bc514bfeb2c27aa7590458d24  ./web-client/styles.css
 43dc87380fa60410a6e0f6c2b390584dac6baa7e104aff958639705f475dc70d  ./web-client/test/adorners.test.ts
 36fd32fcdde51ef86038bfaf04f6392704ae24308723a944858237e10e7115fe  ./web-client/test/buildprogress.test.ts
 69d2d42677a44858e5c431c627fe47ae4e23e8e81ae3f2462cb08982fd052b8f  ./web-client/test/chrome.test.ts
