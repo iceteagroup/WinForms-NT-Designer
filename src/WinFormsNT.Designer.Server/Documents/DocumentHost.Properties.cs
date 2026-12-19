@@ -373,7 +373,29 @@ public sealed partial class DocumentHost
             IsMixed = mixed,
             IsFlags = isFlags,
             Children = children is { Count: > 0 } ? children : null,
+            WebEditor = editor == PropertyEditorKind.None ? null : WebEditor(context, property, (owners[0] ?? components[0]).GetType()),
         };
+    }
+
+    /// <summary>
+    ///  The editor the page draws in place of the type's (<see cref="PropertyItem.WebEditor"/>): <c>color</c> for a
+    ///  Color property whose editor is winforms-nt's own ColorEditor. Null for a vendor's editor, which is its own.
+    /// </summary>
+    internal static string? WebEditor(ITypeDescriptorContext context, PropertyDescriptor property, Type componentType)
+    {
+        if (property.PropertyType != typeof(System.Drawing.Color) || EditorType(property, componentType) is not null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return DropDownEditor(context, property)?.GetType() == typeof(System.Drawing.Design.ColorEditor) ? "color" : null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

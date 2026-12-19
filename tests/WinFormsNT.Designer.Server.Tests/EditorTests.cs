@@ -70,6 +70,25 @@ public sealed partial class EditorTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  A Color whose editor is winforms-nt's ColorEditor is marked for the page's own color picker (webEditor
+    ///  "color"); a vendor's editor of a color, by its type (Rim) or as a PropertyEditor (Accent), is not.
+    /// </summary>
+    [Fact]
+    public async Task OnlyTheStockColorEditor_IsMarkedForThePagesColorPicker()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("GaugesForm");
+        await using (client)
+        {
+            JsonElement[] items = [.. (await CallAsync(client, "property/list", new { documentId, componentIds = new[] { "dial1" } })).GetProperty("properties").EnumerateArray()];
+            string? WebEditor(string name) => items.Single(p => p.GetProperty("name").GetString() == name).TryGetProperty("webEditor", out JsonElement e) ? e.GetString() : null;
+            Assert.Equal("color", WebEditor("BackColor"));
+            Assert.Null(WebEditor("Rim"));
+            Assert.Null(WebEditor("Accent"));
+            Assert.Null(WebEditor("Dock"));
+        }
+    }
+
     [Fact]
     public async Task TheEditor_IsASurface_AndAClickCommitsTheValue()
     {

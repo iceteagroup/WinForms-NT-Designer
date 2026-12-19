@@ -9,7 +9,9 @@ import { toolIconMarkup } from "./icons";
 import type { EventItem, EventSetResult, OutlineNode, OutlineResult, PropertyItem } from "../../protocol-ts/src/protocol.generated";
 import { readOutline } from "./outlineread";
 import type { RpcClient } from "./rpc";
-import type { EditorPopup } from "./propertyeditor";
+import { fitPopup, type EditorPopup } from "./propertyeditor";
+import { createColorPicker, parseColor } from "./colorpicker";
+import { colorText, systemColors, webColors } from "./colors";
 
 export type PropertyOrder = "categorized" | "alphabetical";
 
@@ -80,6 +82,9 @@ export function toggleFlag(text: string, flag: string, all: readonly string[]): 
 export class PropertyPanel {
   /** The components shown (the selection). */
   private components: readonly string[] = [];
+  /** The open color picker (toggleColorPicker), and what closes it. */
+  private colorPicker: HTMLElement | null = null;
+  private colorPickerCleanup: (() => void) | null = null;
   private items: PropertyItem[] = [];
   private events: EventItem[] = [];
   private order: PropertyOrder = "categorized";
@@ -452,6 +457,11 @@ export class PropertyPanel {
 
   /** Shows the properties of <c>componentIds</c> (re-read from the server). */
   show(componentIds: readonly string[]): Promise<void> {
+    // Another selection closes the color picker, which edits the one it opened for.
+    if (componentIds.join(",") !== this.components.join(",")) {
+      this.closeColorPicker();
+    }
+
     this.components = componentIds;
     this.syncPicker();
     void this.showVerbs(componentIds);
@@ -1138,6 +1148,76 @@ export class PropertyPanel {
     return cell;
   }
 
+  /**
+   * The color picker of a Color property whose editor is winforms-nt's ColorEditor (the WPF and MAUI designers show the
+   * same one): under the value cell, over the grid, which goes on redrawing under it. A pick is set as the text Color's
+   * converter reads ("Tomato", "Control", "255, 128, 0") and written to the code as Color.Tomato,
+   * SystemColors.Control or Color.FromArgb. It closes on Escape (putting back the value it opened with), on a press
+   * outside it, on its own button again, and when the selection changes.
+   */
+  private toggleColorPicker(item: PropertyItem, cell: HTMLElement, components: readonly string[]): void {
+    const open = this.colorPicker;
+    this.closeColorPicker();
+    if (open?.dataset["property"] === item.name) {
+      return;
+    }
+
+    const standard = item.standardValues;
+    const web = webColors(standard);
+    const system = systemColors(standard);
+    const known = [...web, ...system.map((c) => ({ name: c.name, color: c.color! }))];
+    const original = item.isMixed ? "" : item.valueText;
+    const set = (text: string) => {
+      if (!this.locked) {
+        void this.change(item.name, () => this.client.request("property/set", { documentId: this.documentId, componentIds: [...components], name: item.name, value: text }));
+      }
+    };
+    const picker = createColorPicker({
+      value: original,
+      color: parseColor(original, known),
+      webColors: web,
+      webText: (name) => name,
+      customText: colorText,
+      system: { label: "System", note: "Follows the Windows theme at run time.", list: () => system },
+      pick: set,
+      // A property at its default is reset, not set to the value it showed; a sub-property (FlatAppearance.BorderColor)
+      // is set back.
+      revert: item.isDefault && !item.name.includes(".") && !item.isMixed
+        ? () => void this.change(item.name, () => this.client.request("property/reset", { documentId: this.documentId, componentIds: [...components], name: item.name }))
+        : undefined,
+      close: () => this.closeColorPicker(),
+      storageKey: "winformsNT.designer.colors",
+    });
+    picker.classList.add("cp-popup");
+    picker.dataset["property"] = item.name;
+    document.body.append(picker);
+    const box = cell.getBoundingClientRect();
+    const at = fitPopup({ x: Math.max(0, box.left), y: box.bottom + 1 }, { width: picker.offsetWidth, height: picker.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+    picker.style.left = `${at.x}px`;
+    picker.style.top = `${at.y}px`;
+    this.colorPicker = picker;
+    // A press outside the picker closes it (keeping what was picked), as a press elsewhere closes a drop-down; the
+    // press on its own button toggles it there.
+    const outside = (e: PointerEvent) => {
+      // The grid redraws its rows as picks are written: the row is found again by its property.
+      const target = e.target instanceof Element ? e.target : null;
+      if (target && (picker.contains(target) || target.closest<HTMLElement>(".property")?.dataset["name"] === item.name)) {
+        return;
+      }
+
+      this.closeColorPicker();
+    };
+    document.addEventListener("pointerdown", outside, true);
+    this.colorPickerCleanup = () => document.removeEventListener("pointerdown", outside, true);
+  }
+
+  private closeColorPicker(): void {
+    this.colorPickerCleanup?.();
+    this.colorPickerCleanup = null;
+    this.colorPicker?.remove();
+    this.colorPicker = null;
+  }
+
   /** The button (a chevron, or "…" for a dialog) of a property with an editor (one component selected): it opens the editor below the button. */
   private appendEditorButton(cell: HTMLElement, item: PropertyItem): void {
     // Several components: the server lists an editor only where its value goes to all of them.
@@ -1154,6 +1234,12 @@ export class PropertyPanel {
       more.dataset["kind"] = item.editor;
       more.title = `Edit ${item.displayName}`;
       more.addEventListener("click", () => {
+        // winforms-nt's own ColorEditor: the designers' shared color picker, drawn by the page.
+        if (item.webEditor === "color") {
+          this.toggleColorPicker(item, cell, components);
+          return;
+        }
+
         // Under the value cell, from its left edge and at least as wide, as a property grid opens a drop-down.
         const box = cell.getBoundingClientRect();
         void editors.open(component, item.name, { x: Math.max(0, box.left), y: box.bottom + 1 }, item.editor, item.editor === "dropDown" ? box.width : undefined, components);

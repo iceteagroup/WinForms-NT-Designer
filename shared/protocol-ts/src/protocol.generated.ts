@@ -367,6 +367,7 @@ export interface PropertyItem {
   children?: PropertyItem[];
   isLocalizable: boolean;
   boundTo?: string;
+  webEditor?: string;
 }
 
 export interface PropertySetParams {

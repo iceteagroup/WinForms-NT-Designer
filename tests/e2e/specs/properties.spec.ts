@@ -386,7 +386,7 @@ test("a drop-down editor has no header: the editor alone under its row, with a l
   await openLogin(page);
   await select(page, "okButton");
   const grid = page.locator("#properties");
-  for (const name of ["BackColor", "Dock"]) {
+  for (const name of ["Anchor", "Dock"]) {
     const row = grid.locator(`.property[data-name="${name}"]`);
     await row.locator("button.property-editor").click();
     const popup = page.locator("#editor-popup");
@@ -409,11 +409,11 @@ test("a drop-down editor has no header: the editor alone under its row, with a l
     expect(Math.abs(box.y - (rowBox.y + rowBox.height))).toBeLessThanOrEqual(4);
     // Nothing moves a drop-down: a press and a drag in it leave it where it is.
     expect(await popup.getAttribute("data-moves")).toBeNull();
-    if (name === "BackColor") {
-      // On the empty end of the color editor's row of tabs (a press on Dock's picture would choose and close).
-      await page.mouse.move(canvas.x + canvas.width - 8, canvas.y + 8);
+    if (name === "Anchor") {
+      // On a corner of the Anchor editor, off its bars (a press on Dock's picture would choose and close).
+      await page.mouse.move(canvas.x + 6, canvas.y + 6);
       await page.mouse.down();
-      await page.mouse.move(canvas.x + canvas.width - 68, canvas.y + 58, { steps: 4 });
+      await page.mouse.move(canvas.x + 26, canvas.y + 26, { steps: 4 });
       await page.mouse.up();
       await expect(popup).toBeVisible();
       expect(await popup.boundingBox()).toEqual(box);
@@ -426,11 +426,11 @@ test("a drop-down editor has no header: the editor alone under its row, with a l
   }
 });
 
-/** Opens BackColor's drop-down editor (the color editor) from a grid and returns its popup, painted. */
-async function openColors(view: Page): Promise<Locator> {
-  await view.locator('#properties .property[data-name="BackColor"] button.property-editor').click();
+/** Opens Anchor's drop-down editor from a grid and returns its popup, painted (BackColor's is the page's own color picker). */
+async function openDropDown(view: Page): Promise<Locator> {
+  await view.locator('#properties .property[data-name="Anchor"] button.property-editor').click();
   const popup = view.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-property", "BackColor");
+  await expect(popup).toHaveAttribute("data-property", "Anchor");
   await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
   await expect(popup).toHaveAttribute("data-shape", "dropDown");
   return popup;
@@ -463,7 +463,7 @@ test("a drop-down editor in an IDE's tool window closes as in the designer: Esca
   const before = readFileSync(join(project.directory, "LoginForm.Designer.cs"), "utf8");
 
   // Escape with the keyboard on a value of the grid, not on the editor: the drop-down closes.
-  let popup = await openColors(panel);
+  let popup = await openDropDown(panel);
   let editorId = await popup.getAttribute("data-document-id");
   await grid.locator('.property[data-name="Text"] input').focus();
   await expect(popup).toBeVisible();
@@ -471,39 +471,39 @@ test("a drop-down editor in an IDE's tool window closes as in the designer: Esca
   await expectClosed(popup, editorId);
 
   // A press on another row of the view.
-  popup = await openColors(panel);
+  popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
   await grid.locator('.property[data-name="Text"] .property-name').click();
   await expectClosed(popup, editorId);
 
   // The row's own button is a toggle: a click on it while its drop-down is open closes it, and opens no other
   // (the press closes it; the click that follows must not ask for it again).
-  popup = await openColors(panel);
+  popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
-  const opened = editorsOf("okButton", "BackColor").all.length;
-  await grid.locator('.property[data-name="BackColor"] button.property-editor').click();
+  const opened = editorsOf("okButton", "Anchor").all.length;
+  await grid.locator('.property[data-name="Anchor"] button.property-editor').click();
   await expectClosed(popup, editorId);
   await panel.waitForTimeout(400);
   await expect(popup).toBeHidden();
-  expect(editorsOf("okButton", "BackColor").all).toHaveLength(opened);
-  expect(editorsOf("okButton", "BackColor").open).toEqual([]);
+  expect(editorsOf("okButton", "Anchor").all).toHaveLength(opened);
+  expect(editorsOf("okButton", "Anchor").open).toEqual([]);
   // The next click opens it again; so does the button's key after a press that closed it elsewhere.
-  popup = await openColors(panel);
+  popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
   await grid.locator('.property[data-name="Text"] .property-name').click();
   await expectClosed(popup, editorId);
-  await grid.locator('.property[data-name="BackColor"] button.property-editor').focus();
+  await grid.locator('.property[data-name="Anchor"] button.property-editor').focus();
   await panel.keyboard.press("Enter");
-  await expect(popup).toHaveAttribute("data-property", "BackColor");
+  await expect(popup).toHaveAttribute("data-property", "Anchor");
   editorId = await popup.getAttribute("data-document-id");
   await panel.keyboard.press("Escape");
   await expectClosed(popup, editorId);
 
-  // A press in the editor is the editor's: it stays (the empty end of the color editor's row of tabs).
-  popup = await openColors(panel);
+  // A press in the editor is the editor's: it stays (a corner of the Anchor editor, off its bars).
+  popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
   const canvas = (await popup.locator("canvas").boundingBox())!;
-  await panel.mouse.click(canvas.x + canvas.width - 8, canvas.y + 8);
+  await panel.mouse.click(canvas.x + 6, canvas.y + 6);
   await expect(popup).toBeVisible();
   await expect(popup).toHaveAttribute("data-document-id", editorId!);
 
@@ -524,7 +524,7 @@ test("a drop-down editor in an IDE's tool window closes as in the designer: Esca
   await panel.evaluate(() => delete (document as { hasFocus?: unknown }).hasFocus);
 
   // Another component is selected in the designer: the grid shows it, and the drop-down of the last one is gone.
-  popup = await openColors(panel);
+  popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
   await page.locator("#properties select.properties-component").selectOption("userTextBox");
   await expect(grid).toHaveAttribute("data-components", "userTextBox");
@@ -541,7 +541,7 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
   const grid = page.locator("#properties");
   const documentId = await page.locator("#frame").getAttribute("data-document-id");
 
-  let popup = await openColors(page);
+  let popup = await openDropDown(page);
   let editorId = await popup.getAttribute("data-document-id");
   await grid.locator('.property[data-name="Text"] input').focus();
   // What the rest of the page hears of the key: nothing, neither its press nor its release.
@@ -558,13 +558,13 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
   // The Escape was the drop-down's alone: the selection is what it was.
   await expect(page.locator("#overlay")).toHaveAttribute("data-selection", "okButton");
 
-  popup = await openColors(page);
+  popup = await openDropDown(page);
   editorId = await popup.getAttribute("data-document-id");
   await grid.locator('.property[data-name="Text"] .property-name').click();
   await expectClosed(popup, editorId);
 
   // The outline as a tool window selects another component: no press in this page, and the drop-down goes.
-  popup = await openColors(page);
+  popup = await openDropDown(page);
   editorId = await popup.getAttribute("data-document-id");
   const url = new URL(server.url);
   url.search = `?view=outline&attach=${documentId}&host=vscode&status=host`;
@@ -629,7 +629,7 @@ test("an editor asked for is not shown when the selection left its component bef
   await panel.goto(url.toString());
   const grid = panel.locator("#properties");
   const popup = panel.locator("#editor-popup");
-  const button = grid.locator('.property[data-name="BackColor"] button.property-editor');
+  const button = grid.locator('.property[data-name="Anchor"] button.property-editor');
   const combo = page.locator("#properties select.properties-component");
   await expect(grid).toHaveAttribute("data-components", "okButton");
 
@@ -655,20 +655,20 @@ test("an editor asked for is not shown when the selection left its component bef
   await expect.poll(() => held?.editorId ?? null).not.toBeNull();
   waiting = held!;
   held = null;
-  const before = editorsOf("okButton", "BackColor").all.length;
+  const before = editorsOf("okButton", "Anchor").all.length;
   await button.click();
   await panel.waitForTimeout(300);
   await expect(popup).toBeHidden();
-  expect(editorsOf("okButton", "BackColor").all).toHaveLength(before);
+  expect(editorsOf("okButton", "Anchor").all).toHaveLength(before);
   waiting.release();
-  await expect(popup).toHaveAttribute("data-property", "BackColor");
+  await expect(popup).toHaveAttribute("data-property", "Anchor");
   await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
   const second = await popup.getAttribute("data-document-id");
   expect(second).not.toBe(waiting.editorId);
   const log = server.log();
   expect(log.indexOf(`Document ${waiting.editorId} closed.`)).toBeGreaterThan(-1);
   expect(log.indexOf(`Document ${waiting.editorId} closed.`)).toBeLessThan(log.indexOf(`Document ${second} opened:`));
-  expect(editorsOf("okButton", "BackColor").open).toEqual([second]);
+  expect(editorsOf("okButton", "Anchor").open).toEqual([second]);
   await panel.keyboard.press("Escape");
   await expectClosed(popup, second);
 
@@ -677,7 +677,7 @@ test("an editor asked for is not shown when the selection left its component bef
   await button.dblclick();
   await panel.waitForTimeout(800);
   const shown = await popup.getAttribute("data-document-id");
-  await expect.poll(() => editorsOf("okButton", "BackColor").open).toEqual(shown === null ? [] : [shown]);
+  await expect.poll(() => editorsOf("okButton", "Anchor").open).toEqual(shown === null ? [] : [shown]);
   expect(await popup.isVisible()).toBe(shown !== null);
 });
 
@@ -696,7 +696,7 @@ test("a tool window whose connection closes shows no editor the server no longer
   });
   await panel.goto(url.toString());
   await expect(panel.locator("#properties")).toHaveAttribute("data-components", "okButton");
-  const popup = await openColors(panel);
+  const popup = await openDropDown(panel);
 
   // The server does not answer either, so the page stays as it is (one whose server answers attaches again by
   // itself).
@@ -714,7 +714,7 @@ test("a tool window whose connection closes shows no editor the server no longer
   await expect(panel.locator("#editor-popup")).toBeHidden();
   expect(await panel.locator("#editor-popup").getAttribute("data-document-id")).toBeNull();
   // And its editors open and close as before.
-  const again = await openColors(panel);
+  const again = await openDropDown(panel);
   await panel.keyboard.press("Escape");
   await expect(again).toBeHidden();
 });
@@ -1180,6 +1180,57 @@ test("the grid does what the usual does: Commands in the context menu, F4, a dou
   await expect(popup).toBeHidden();
 });
 
+test("a Color property opens the designers' color picker: web, system and custom colors written as code, Escape puts back what it had", async ({ page }) => {
+  await openLogin(page);
+  await select(page, "okButton");
+  const grid = page.locator("#properties");
+  const row = grid.locator('.property[data-name="BackColor"]');
+  await row.locator("button.property-editor").click();
+  const picker = page.locator(".cp-popup");
+  await expect(picker).toBeVisible();
+  await expect(page.locator("#editor-popup")).toBeHidden();
+  await expect(picker.locator(".cp-tab")).toHaveText(["Swatches", "Web", "System", "Custom"]);
+  // The button's Control opens on the System tab, with it chosen; under the value, in the window.
+  await expect(picker).toHaveAttribute("data-tab", "system");
+  await expect(picker.locator('.cp-row[aria-selected="true"]')).toHaveAttribute("data-text", "Control");
+  const rowBox = (await row.boundingBox())!;
+  const box = (await picker.boundingBox())!;
+  expect(Math.abs(box.y - (rowBox.y + rowBox.height))).toBeLessThanOrEqual(4);
+
+  // A web color, a system color and a custom one, each written at once; the picker stays open as the grid redraws.
+  await picker.locator('.cp-tab[data-tab="web"]').click();
+  await picker.locator(".cp-search").fill("tomat");
+  await picker.locator('.cp-row[data-text="Tomato"]').click();
+  await expect(row.locator("input")).toHaveValue("Tomato");
+  await expect(picker).toBeVisible();
+  expect(await save(page)).toContain("this.okButton.BackColor = System.Drawing.Color.Tomato;");
+  await picker.locator('.cp-tab[data-tab="system"]').click();
+  await picker.locator('.cp-row[data-text="Highlight"]').click();
+  expect(await save(page)).toContain("this.okButton.BackColor = System.Drawing.SystemColors.Highlight;");
+  await picker.locator(".cp-hex-input").fill("80FF8000");
+  await picker.locator(".cp-hex-input").press("Enter");
+  await expect(row.locator("input")).toHaveValue("128, 255, 128, 0");
+  expect(await save(page)).toContain("this.okButton.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(128)))), ((int)(((byte)(255)))), ((int)(((byte)(128)))), ((int)(((byte)(0)))));");
+
+  // Escape puts back what the property had: at its default, it is reset, and the code sets it no more.
+  await picker.locator(".cp-hex-input").press("Escape");
+  await expect(picker).toBeHidden();
+  await expect(row.locator("input")).toHaveValue("Control");
+  expect(await save(page)).not.toContain("this.okButton.BackColor");
+
+  // A press outside closes it, keeping the pick; so does another selection.
+  await row.locator("button.property-editor").click();
+  await picker.locator('.cp-tab[data-tab="web"]').click();
+  await picker.locator('.cp-row[data-text="Gold"]').click();
+  await grid.locator('.property[data-name="Text"] .property-name').click();
+  await expect(picker).toBeHidden();
+  expect(await save(page)).toContain("this.okButton.BackColor = System.Drawing.Color.Gold;");
+  await row.locator("button.property-editor").click();
+  await expect(picker).toBeVisible();
+  await page.locator("#properties select.properties-component").selectOption("userTextBox");
+  await expect(picker).toBeHidden();
+});
+
 test("a sub-property has the editor of its type, as in a property grid", async ({ page }) => {
   await openLogin(page);
   await select(page, "okButton");
@@ -1188,10 +1239,14 @@ test("a sub-property has the editor of its type, as in a property grid", async (
   await grid.locator('.property[data-name="FlatAppearance"] .property-expand').click();
   const border = grid.locator('.property[data-name="FlatAppearance.BorderColor"]');
   await border.locator('button.property-editor[data-kind="dropDown"]').click();
-  const popup = page.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
-  await page.keyboard.press("Escape");
-  await expect(popup).toBeHidden();
+  // A Color: the color picker, which sets the sub-property by its path.
+  const picker = page.locator(".cp-popup");
+  await expect(picker).toBeVisible();
+  await picker.locator('.cp-tab[data-tab="web"]').click();
+  await picker.locator('.cp-row[data-text="Navy"]').click();
+  expect(await save(page)).toContain("this.okButton.FlatAppearance.BorderColor = System.Drawing.Color.Navy;");
+  await border.locator('button.property-editor[data-kind="dropDown"]').click();
+  await expect(picker).toBeHidden();
 
   // Set by its text: its own statement.
   const input = border.locator("input").first();

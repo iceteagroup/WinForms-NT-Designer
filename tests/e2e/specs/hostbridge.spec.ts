@@ -603,8 +603,8 @@ test("in the workbench, a drop-down open in the Properties tool window closes wh
 
   const popup = panel.locator("#editor-popup");
   const open = async () => {
-    await grid.locator('.property[data-name="BackColor"] button.property-editor').click();
-    await expect(popup).toHaveAttribute("data-property", "BackColor");
+    await grid.locator('.property[data-name="Anchor"] button.property-editor').click();
+    await expect(popup).toHaveAttribute("data-property", "Anchor");
     await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
     await expect(popup).toHaveAttribute("data-shape", "dropDown");
   };
