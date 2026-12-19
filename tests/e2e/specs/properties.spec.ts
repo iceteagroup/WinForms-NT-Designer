@@ -1487,3 +1487,67 @@ test("the description keeps its height from row to row: a row at the end of a sc
   expect((await description.boundingBox())!.height).toBe(height);
   await page.keyboard.press("Escape");
 });
+
+test("Margin and Padding open the page's drop-down of their sides: modes on one line, a side writes as its mode says, presets and Reset", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await openLogin(page);
+  const grid = page.locator("#properties");
+  await grid.locator("select.properties-component").selectOption("okButton");
+  await expect(grid).toHaveAttribute("data-components", "okButton");
+  const open = async (name: string) => {
+    const button = grid.locator(`.property[data-name="${name}"] button.property-editor`);
+    await expect(button).toHaveAttribute("data-web-editor", "padding");
+    await grid.locator(`.property[data-name="${name}"] .property-name`).click();
+    await button.click();
+    const popup = page.locator(`.layout-popup[data-kind="padding"][data-property="${name}"]`);
+    await expect(popup).toBeVisible();
+    return popup;
+  };
+  const side = (popup: Locator, name: string) => popup.locator(`input[data-side="${name}"]`);
+
+  // Margin as an earlier test left it: 8 on every side, so All; each mode's name on one line.
+  let popup = await open("Margin");
+  await expect(popup.locator('.layout-spacing-mode[data-mode="all"]')).toHaveAttribute("aria-checked", "true");
+  for (const mode of await popup.locator(".layout-spacing-mode").all()) {
+    expect((await mode.boundingBox())!.height).toBeLessThanOrEqual(26);
+  }
+
+  // All: a side writes all four.
+  await side(popup, "Left").fill("5");
+  await side(popup, "Left").press("Enter");
+  await expect(side(popup, "Bottom")).toHaveValue("5");
+  // Left/right · top/bottom: a side writes its opposite too.
+  await popup.locator('.layout-spacing-mode[data-mode="pairs"]').click();
+  await side(popup, "Top").fill("2");
+  await side(popup, "Top").press("Enter");
+  await expect(side(popup, "Bottom")).toHaveValue("2");
+  await expect(side(popup, "Left")).toHaveValue("5");
+  await expect(grid.locator('.property[data-name="Margin"] input').first()).toHaveValue("5, 2, 5, 2");
+  // Each side: one alone. Escape with nothing typed closes.
+  await popup.locator('.layout-spacing-mode[data-mode="each"]').click();
+  await side(popup, "Right").fill("7");
+  await side(popup, "Right").press("Enter");
+  await expect(grid.locator('.property[data-name="Margin"] input').first()).toHaveValue("5, 2, 7, 2");
+  await side(popup, "Right").press("Escape");
+  await expect(popup).toHaveCount(0);
+  expect(await save(page)).toContain("this.okButton.Margin = new System.Windows.Forms.Padding(5, 2, 7, 2);");
+
+  // Opened again, it starts in the mode the value has; a preset sets all four sides.
+  popup = await open("Margin");
+  await expect(popup.locator('.layout-spacing-mode[data-mode="each"]')).toHaveAttribute("aria-checked", "true");
+  await popup.locator('.layout-preset[data-value="12"]').click();
+  await expect(popup.locator('.layout-preset[data-value="12"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(side(popup, "Top")).toHaveValue("12");
+  expect(await save(page)).toContain("this.okButton.Margin = new System.Windows.Forms.Padding(12);");
+
+  // Reset writes the default (the line goes) and closes.
+  await popup.locator(".layout-spacing-reset").click();
+  await expect(popup).toHaveCount(0);
+  expect(await save(page)).not.toContain("this.okButton.Margin =");
+
+  // Padding opens the same drop-down.
+  popup = await open("Padding");
+  await expect(popup.locator(".layout-spacing-picture")).toHaveAttribute("data-kind", "padding");
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+});

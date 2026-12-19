@@ -526,4 +526,20 @@ public sealed class EditorChromeTests : FormServerTests
             Assert.Equal("dock", WebEditor("Dock"));
         }
     }
+
+    /// <summary>Margin and Padding have no editor of their own: the page's drop-down of their four sides.</summary>
+    [Fact]
+    public async Task PaddingProperties_AreMarkedForThePagesDropDown()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        {
+            JsonElement[] items = [.. (await CallAsync(client, "property/list", new { documentId, componentIds = new[] { "okButton" } })).GetProperty("properties").EnumerateArray()];
+            JsonElement Item(string name) => items.Single(p => p.GetProperty("name").GetString() == name);
+            Assert.Equal("padding", Item("Margin").GetProperty("webEditor").GetString());
+            Assert.Equal("padding", Item("Padding").GetProperty("webEditor").GetString());
+            Assert.Equal("none", Item("Margin").GetProperty("editor").GetString());
+            Assert.False(Item("Text").TryGetProperty("webEditor", out _));
+        }
+    }
 }

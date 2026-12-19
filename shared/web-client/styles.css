@@ -3914,3 +3914,74 @@ body[data-reconnecting] #surface {
     flex: 1 1 100%;
   }
 }
+
+/* The Padding drop-down (layoutpopups.ts) of Margin, Padding and the other Padding properties: how the sides move
+   together, the box picture with a number box per side, presets for all four sides and Reset. */
+.layout-popup-padding {
+  --layout-margin: color-mix(in srgb, #e08a00 16%, transparent);
+  --layout-margin-line: color-mix(in srgb, #e08a00 70%, var(--p-text));
+  --layout-padding: color-mix(in srgb, #2a9d5c 18%, transparent);
+  --layout-padding-line: color-mix(in srgb, #2a9d5c 70%, var(--p-text));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.layout-spacing-modes { display: flex; border: 1px solid var(--p-input-border); border-radius: 4px; overflow: hidden; }
+.layout-spacing-mode {
+  flex: 1 1 auto;
+  height: 24px;
+  padding: 0 10px;
+  white-space: nowrap;
+  background: var(--p-bg);
+  border: 0;
+  border-left: 1px solid var(--p-input-border);
+}
+.layout-spacing-mode:first-child { border-left: 0; }
+.layout-spacing-mode:hover:not(:disabled) { background: var(--p-hover-bg); }
+.layout-spacing-mode[aria-checked="true"] { color: var(--p-accent); background: var(--p-tb-checked-bg); font-weight: 600; }
+.layout-spacing-mode:disabled { opacity: 0.5; cursor: default; }
+.layout-spacing-body { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.layout-spacing-picture {
+  position: relative;
+  flex: none;
+  width: 196px;
+  height: 120px;
+  box-sizing: border-box;
+  border-radius: 3px;
+}
+.layout-spacing-picture[data-kind="margin"] { background: var(--layout-margin); border: 1px dashed var(--layout-margin-line); }
+.layout-spacing-picture[data-kind="padding"] { background: var(--layout-padding); border: 1px solid var(--layout-padding-line); }
+.layout-spacing-inner {
+  position: absolute;
+  left: 46px;
+  right: 46px;
+  top: 32px;
+  bottom: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--p-muted);
+  background: var(--p-input-bg);
+  border: 1px solid var(--p-input-border);
+  border-radius: 2px;
+}
+.layout-number.layout-spacing-side { position: absolute; width: 34px; height: 20px; padding: 0; text-align: center; font-size: 11px; }
+.layout-spacing-side[data-side="Left"] { left: 5px; top: calc(50% - 10px); }
+.layout-spacing-side[data-side="Right"] { right: 5px; top: calc(50% - 10px); }
+.layout-spacing-side[data-side="Top"] { left: calc(50% - 17px); top: 6px; }
+.layout-spacing-side[data-side="Bottom"] { left: calc(50% - 17px); bottom: 6px; }
+/* The sides that move together are outlined alike. */
+.layout-spacing-picture[data-mode="all"] .layout-spacing-side,
+.layout-spacing-picture[data-mode="pairs"] .layout-spacing-side { border-color: color-mix(in srgb, var(--p-accent) 55%, var(--p-input-border)); }
+.layout-spacing-presets { display: flex; flex-direction: column; gap: 6px; flex: 1 1 110px; min-width: 110px; }
+.layout-spacing-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.layout-spacing-values .layout-preset { padding: 0; border-radius: 3px; }
+.layout-spacing-reset {
+  height: 24px;
+  color: var(--p-accent) !important;
+  background: transparent;
+  border: 1px solid var(--p-input-border);
+  border-radius: 3px;
+}
+.layout-spacing-reset:hover { background: var(--p-hover-bg); }

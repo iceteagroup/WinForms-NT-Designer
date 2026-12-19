@@ -2,14 +2,43 @@
 // Licensed under the MIT license.
 
 // The drop-downs of Anchor, Dock and the ContentAlignment properties (TextAlign, ImageAlign...) when their editor is
-// winforms-nt's own (the server marks them, PropertyItem.webEditor "anchor", "dock", "alignment"): drawn by the page in
+// winforms-nt's own (the server marks them, PropertyItem.webEditor "anchor", "dock", "alignment"), and of the Padding
+// properties (Margin, Padding...: "padding", which have no editor of their own): drawn by the page in
 // the grid's theme, with labels, presets and bigger targets, in place of the classic pictures the server would draw.
 // A pick is the property's text ("Bottom, Right", "Fill", "MiddleCenter"), one property/set and one undo step. Anchor
 // stays open as sides are turned on and off; Dock and an alignment close on a pick, as the classic editors do.
 
-import { ANCHOR_SIDES, anchorPicture, anchorSides, anchorText, dockPicture, type AnchorSide } from "./layout";
+import { ANCHOR_SIDES, anchorPicture, anchorSides, anchorText, dockPicture, numberBox, numbersText, readNumbers, separatorOf, showNumber, type AnchorSide } from "./layout";
 
-export type LayoutPopupKind = "anchor" | "dock" | "alignment";
+export type LayoutPopupKind = "anchor" | "dock" | "alignment" | "padding";
+
+/** How the sides of a Padding move together: all four, left with right and top with bottom, or each alone. */
+export type SpacingMode = "all" | "pairs" | "each";
+
+/** The modes' names on the drop-down's switch. */
+export const SPACING_MODES: readonly (readonly [SpacingMode, string])[] = [
+  ["all", "All"],
+  ["pairs", "Left/right · top/bottom"],
+  ["each", "Each side"],
+];
+
+/** The values a Padding's presets set on all four sides. */
+export const SPACING_PRESETS: readonly number[] = [0, 3, 6, 8, 12, 16];
+
+/** The mode a value starts in: all sides equal, opposite sides equal, or neither. Values are Left, Top, Right, Bottom. */
+export function spacingMode(values: readonly number[] | undefined): SpacingMode {
+  if (!values) {
+    return "all";
+  }
+
+  const [left, top, right, bottom] = values;
+  return left === top && top === right && right === bottom ? "all" : left === right && top === bottom ? "pairs" : "each";
+}
+
+/** The sides after one is set to a value in a mode. Values and the result are Left, Top, Right, Bottom. */
+export function spacingWrite(values: readonly number[], mode: SpacingMode, side: number, value: number): number[] {
+  return values.map((v, i) => (mode === "all" || i === side || (mode === "pairs" && i % 2 === side % 2) ? value : v));
+}
 
 /** ContentAlignment's values, row by row. */
 export const ALIGNMENTS = ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "MiddleCenter", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"] as const;
@@ -159,11 +188,128 @@ function alignmentContent(value: string, pick: (text: string) => void): HTMLElem
   return content;
 }
 
+/** Padding's sides in its converter's order. */
+const SPACING_SIDES = ["Left", "Top", "Right", "Bottom"] as const;
+
+/**
+ * Margin, Padding and the other Padding properties: the box picture of the Layout block with a number box on each
+ * side, the switch of how the sides move together, presets for all four and Reset. Several values (a selection whose
+ * values differ): all four sides are set at once, so only All is offered and the boxes are blank.
+ */
+function paddingContent(name: string, value: string, write: (text: string) => void, reset?: () => void): HTMLElement {
+  const content = document.createElement("div");
+  content.className = "layout-popup-padding";
+  const separator = separatorOf(value);
+  const mixed = readNumbers(value, 4) === undefined;
+  let values = readNumbers(value, 4) ?? [0, 0, 0, 0];
+  let mode = spacingMode(mixed ? undefined : values);
+
+  const modes = document.createElement("div");
+  modes.className = "layout-spacing-modes";
+  modes.setAttribute("role", "radiogroup");
+  modes.setAttribute("aria-label", "Sides");
+  const modeButtons = new Map<SpacingMode, HTMLButtonElement>();
+  for (const [id, label] of SPACING_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "layout-spacing-mode";
+    b.setAttribute("role", "radio");
+    b.dataset["mode"] = id;
+    b.textContent = label;
+    if (mixed && id !== "all") {
+      b.disabled = true;
+      b.title = "The selection has different values: all sides are set at once.";
+    }
+
+    b.addEventListener("click", () => {
+      mode = id;
+      show();
+    });
+    modeButtons.set(id, b);
+    modes.append(b);
+  }
+
+  const body = document.createElement("div");
+  body.className = "layout-spacing-body";
+  const picture = document.createElement("div");
+  picture.className = "layout-spacing-picture";
+  picture.dataset["kind"] = name === "Margin" ? "margin" : "padding";
+  const inner = document.createElement("span");
+  inner.className = "layout-spacing-inner";
+  inner.textContent = name === "Margin" ? "Control" : "Content";
+  picture.append(inner);
+  const boxes = SPACING_SIDES.map((side, i) => {
+    const input = numberBox(`${name} ${side}`, `${name}.${side}`, (n) => set(spacingWrite(values, mode, i, n)));
+    input.classList.add("layout-spacing-side");
+    input.dataset["side"] = side;
+    picture.append(input);
+    return input;
+  });
+
+  const side = document.createElement("div");
+  side.className = "layout-spacing-presets";
+  const caption = document.createElement("span");
+  caption.className = "layout-note";
+  caption.textContent = "All sides";
+  const presets = document.createElement("div");
+  presets.className = "layout-spacing-values";
+  presets.setAttribute("role", "group");
+  presets.setAttribute("aria-label", "All sides");
+  const presetButtons = SPACING_PRESETS.map((n) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "layout-preset";
+    b.dataset["value"] = String(n);
+    b.textContent = String(n);
+    b.addEventListener("click", () => set([n, n, n, n]));
+    presets.append(b);
+    return b;
+  });
+  side.append(caption, presets);
+  if (reset) {
+    const r = document.createElement("button");
+    r.type = "button";
+    r.className = "layout-spacing-reset";
+    r.textContent = "Reset";
+    r.title = `Reset ${name} to its default`;
+    r.addEventListener("click", () => {
+      reset();
+      closeLayoutPopup();
+    });
+    side.append(r);
+  }
+
+  body.append(picture, side);
+  content.append(modes, body);
+
+  let blank = mixed;
+  function show(): void {
+    for (const [id, b] of modeButtons) {
+      b.setAttribute("aria-checked", String(id === mode));
+    }
+
+    picture.dataset["mode"] = mode;
+    boxes.forEach((box, i) => showNumber(box, blank ? undefined : values[i]));
+    const same = !blank && spacingMode(values) === "all";
+    presetButtons.forEach((b, i) => pressed(b, same && values[0] === SPACING_PRESETS[i]));
+  }
+
+  function set(next: number[]): void {
+    values = next;
+    blank = false;
+    show();
+    write(numbersText(values, separator));
+  }
+
+  show();
+  return content;
+}
+
 /**
  * Opens the drop-down of a layout property under its value cell (at a point of the page), showing its value. It stays
  * open while the grid redraws; Escape, a press elsewhere, the row's button again or (Dock, alignment) a pick closes it.
  */
-export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: string, at: { x: number; y: number }, minWidth: number, write: (text: string) => void): HTMLElement {
+export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: string, at: { x: number; y: number }, minWidth: number, write: (text: string) => void, reset?: () => void): HTMLElement {
   closeLayoutPopup();
   const popup = document.createElement("div");
   popup.className = "layout-popup";
@@ -183,7 +329,9 @@ export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: stri
       write(text);
     }
   };
-  popup.append(kind === "anchor" ? anchorContent(value, write) : kind === "dock" ? dockContent(value, pickAndClose) : alignmentContent(value, pickAndClose));
+  popup.append(
+    kind === "anchor" ? anchorContent(value, write) : kind === "dock" ? dockContent(value, pickAndClose) : kind === "padding" ? paddingContent(name, value, write, reset) : alignmentContent(value, pickAndClose),
+  );
   // Measured at the window's left edge first, so its width is not squeezed by the room left of the row.
   popup.style.left = "0px";
   popup.style.top = `${Math.round(at.y)}px`;
@@ -206,6 +354,18 @@ export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: stri
       close();
     }
   });
+  // Escape in a number box with nothing typed closes the drop-down too (with something typed, the box puts its value back).
+  popup.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && e.target instanceof HTMLInputElement && e.target.value === (e.target.dataset["shown"] ?? "")) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    },
+    true,
+  );
   const outside = (e: PointerEvent): void => {
     if (e.target instanceof Node && !popup.contains(e.target) && !(e.target instanceof Element && e.target.closest(`.property[data-name="${CSS.escape(name)}"] .property-editor`))) {
       close();
@@ -214,6 +374,11 @@ export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: stri
   const close = (): void => {
     document.removeEventListener("pointerdown", outside, true);
     const focused = popup.contains(document.activeElement);
+    // What was typed in a number box is written as the drop-down closes (a press elsewhere), as leaving the box does.
+    if (focused && document.activeElement instanceof HTMLInputElement) {
+      document.activeElement.dispatchEvent(new Event("change"));
+    }
+
     popup.remove();
     if (open?.close === close) {
       open = undefined;
@@ -226,6 +391,6 @@ export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: stri
   };
   document.addEventListener("pointerdown", outside, true);
   open = { name, close };
-  (popup.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? popup.querySelector<HTMLElement>("button"))?.focus();
+  (kind === "padding" ? popup.querySelector<HTMLElement>("input") : (popup.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? popup.querySelector<HTMLElement>("button")))?.focus();
   return popup;
 }

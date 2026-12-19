@@ -1279,7 +1279,9 @@ export class PropertyPanel {
   /** The button (a chevron, or "…" for a dialog) of a property with an editor (one component selected): it opens the editor below the button. */
   private appendEditorButton(cell: HTMLElement, item: PropertyItem): void {
     // Several components: the server lists an editor only where its value goes to all of them.
-    if (item.editor !== "none" && this.editors && this.components.length >= 1) {
+    // Margin, Padding and the other Padding properties have no editor of their own: the page's drop-down (layoutpopups.ts).
+    const padding = item.webEditor === "padding" && !item.isReadOnly;
+    if ((item.editor !== "none" || padding) && this.editors && this.components.length >= 1) {
       const editors = this.editors;
       const components = [...this.components];
       const component = components[0]!;
@@ -1287,9 +1289,9 @@ export class PropertyPanel {
       more.type = "button";
       more.className = "property-editor";
       // A drop-down editor (Anchor, Dock, the data source and member trees) gets a chevron, a dialog "…", as Visual Studio shows them.
-      more.innerHTML = toolIconMarkup(item.editor === "dropDown" ? "dropdown" : "ellipsis");
+      more.innerHTML = toolIconMarkup(item.editor === "dropDown" || padding ? "dropdown" : "ellipsis");
 
-      more.dataset["kind"] = item.editor;
+      more.dataset["kind"] = padding ? "dropDown" : item.editor;
       more.title = `Edit ${item.displayName}`;
       // winforms-nt's stock Font editor: the font editor the NT designers share (fontproperty.ts), a drop-down.
       const webFont = item.webEditor === "font" && !item.isMixed;
@@ -1301,7 +1303,8 @@ export class PropertyPanel {
       }
 
       // winforms-nt's own Anchor, Dock and ContentAlignment editors: the page's layout drop-downs (layoutpopups.ts).
-      const layoutKind = item.isMixed ? null : layoutPopupKind(item.webEditor);
+      // A Padding's drop-down takes several values too (it sets all four sides at once).
+      const layoutKind = item.isMixed && !padding ? null : layoutPopupKind(item.webEditor);
       if (layoutKind) {
         more.setAttribute("aria-haspopup", "dialog");
         more.dataset["webEditor"] = layoutKind;
@@ -1321,7 +1324,8 @@ export class PropertyPanel {
           }
 
           const box = cell.getBoundingClientRect();
-          openLayoutPopup(layoutKind, item.name, item.valueText, { x: Math.max(0, box.left), y: box.bottom + 1 }, box.width, (text) => this.set(item, text));
+          const reset = (): void => void this.change(item.name, () => this.client.request("property/reset", { documentId: this.documentId, componentIds: [...components], name: item.name }));
+          openLayoutPopup(layoutKind, item.name, item.isMixed ? "" : item.valueText, { x: Math.max(0, box.left), y: box.bottom + 1 }, box.width, (text) => this.set(item, text), padding ? reset : undefined);
           return;
         }
 
@@ -1358,7 +1362,7 @@ const showAllKey = "winformsNT.designer.propertyShowAll";
 
 /** The page's layout drop-down for a property the server marks (PropertyItem.webEditor), or null. */
 function layoutPopupKind(webEditor: string | undefined): LayoutPopupKind | null {
-  return webEditor === "anchor" || webEditor === "dock" || webEditor === "alignment" ? webEditor : null;
+  return webEditor === "anchor" || webEditor === "dock" || webEditor === "alignment" || webEditor === "padding" ? webEditor : null;
 }
 
 /** Where the browser remembers the width of the names column (percent). */

@@ -380,7 +380,7 @@ public sealed partial class DocumentHost
             IsMixed = mixed,
             IsFlags = isFlags,
             Children = children is { Count: > 0 } ? children : null,
-            WebEditor = editor == PropertyEditorKind.None ? null : WebEditor(context, property, (owners[0] ?? components[0]).GetType()),
+            WebEditor = editor == PropertyEditorKind.None ? PaddingEditor(property, (owners[0] ?? components[0]).GetType()) : WebEditor(context, property, (owners[0] ?? components[0]).GetType()),
         };
     }
 
@@ -406,6 +406,13 @@ public sealed partial class DocumentHost
             return null;
         }
     }
+
+    /// <summary>
+    ///  <c>padding</c> for a Padding property (Margin, Padding, ImagePadding...) that can be set and has no editor of
+    ///  its own (winforms-nt has none for Padding): the page's drop-down of its four sides. Null otherwise.
+    /// </summary>
+    internal static string? PaddingEditor(PropertyDescriptor property, Type componentType)
+        => property.PropertyType == typeof(System.Windows.Forms.Padding) && !property.IsReadOnly && EditorType(property, componentType) is null ? "padding" : null;
 
     /// <summary>winforms-nt's stock editor of a value type that the page draws itself, and the page's name for it.</summary>
     private static (Type Editor, string Web)? StockEditor(Type type)

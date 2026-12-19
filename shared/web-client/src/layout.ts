@@ -106,7 +106,7 @@ export interface LayoutBlockHost {
 }
 
 /** A number box: Enter or leaving it writes it, Up and Down step it (Shift: by ten), Escape puts back the value. */
-function numberBox(label: string, part: string, commit: (value: number) => void): HTMLInputElement {
+export function numberBox(label: string, part: string, commit: (value: number) => void): HTMLInputElement {
   const input = document.createElement("input");
   input.type = "text";
   input.inputMode = "numeric";
@@ -153,7 +153,7 @@ function numberBox(label: string, part: string, commit: (value: number) => void)
 }
 
 /** Shows a value in a number box unless something not yet written is being typed in it. */
-function showNumber(input: HTMLInputElement, value: number | undefined): void {
+export function showNumber(input: HTMLInputElement, value: number | undefined): void {
   const text = value === undefined ? "" : String(value);
   // A box with the focus but still showing the last value (one tabbed into) shows the new one too.
   const typing = document.activeElement === input && input.value !== (input.dataset["shown"] ?? "");

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { anchorHint, anchorSides, anchorText, numbersText, readNumbers, separatorOf } from "../src/layout";
-import { ALIGNMENTS, ANCHOR_PRESETS } from "../src/layoutpopups";
+import { ALIGNMENTS, ANCHOR_PRESETS, spacingMode, spacingWrite } from "../src/layoutpopups";
 
 describe("the Layout block's values", () => {
   it("reads and writes Location, Size and Padding as their converters do", () => {
@@ -39,5 +39,16 @@ describe("the Layout block's values", () => {
   it("offers ContentAlignment's nine values", () => {
     expect(ALIGNMENTS).toHaveLength(9);
     expect(new Set(ALIGNMENTS).size).toBe(9);
+  });
+
+  it("moves a Padding's sides together as its mode says", () => {
+    expect(spacingMode([3, 3, 3, 3])).toBe("all");
+    expect(spacingMode([12, 6, 12, 6])).toBe("pairs");
+    expect(spacingMode([1, 2, 3, 4])).toBe("each");
+    expect(spacingMode(undefined)).toBe("all");
+    expect(spacingWrite([3, 3, 3, 3], "all", 1, 8)).toEqual([8, 8, 8, 8]);
+    expect(spacingWrite([12, 6, 12, 6], "pairs", 0, 10)).toEqual([10, 6, 10, 6]);
+    expect(spacingWrite([12, 6, 12, 6], "pairs", 3, 2)).toEqual([12, 2, 12, 2]);
+    expect(spacingWrite([1, 2, 3, 4], "each", 2, 9)).toEqual([1, 2, 9, 4]);
   });
 });
