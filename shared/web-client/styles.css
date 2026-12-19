@@ -2024,6 +2024,11 @@ body[data-view] #outline {
   position: absolute;
   z-index: 5;
   min-width: 180px;
+  /* Two columns: the items' names, and their fields lined up after the longest name. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 6px;
+  align-items: center;
   padding: 8px 10px;
   background: var(--bar);
   color: var(--text);
@@ -2087,10 +2092,36 @@ body[data-view] #outline {
   text-decoration: underline;
 }
 
-#smart-tag label {
+/* Every item takes both columns but a property's, whose name and field are the columns' cells. */
+#smart-tag > * {
+  grid-column: 1 / -1;
+}
+
+#smart-tag > .smart-property,
+#smart-tag > .smart-property > label:not(.smart-check) {
+  display: contents;
+}
+
+#smart-tag .smart-check,
+#smart-tag .smart-value {
   display: flex;
   gap: 6px;
   align-items: center;
+}
+
+#smart-tag .smart-check {
+  grid-column: 1 / -1;
+}
+
+#smart-tag .smart-name {
+  white-space: nowrap;
+}
+
+/* The fields fill their column, so their right edges line up too ("…" after them). */
+#smart-tag .smart-value > select,
+#smart-tag .smart-value > input {
+  flex: 1;
+  min-width: 0;
 }
 
 #smart-tag .smart-error {

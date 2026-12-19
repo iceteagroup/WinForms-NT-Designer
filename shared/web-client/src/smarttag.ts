@@ -170,15 +170,22 @@ export class SmartTagPanel {
       }
       case "property": {
         const property = item.property!;
+        // The name in the panel's first column and the field (with its "…") in the second, so the fields line up as in
+        // Visual Studio's panel; a check box keeps its name beside it, across both columns.
         const label = document.createElement("label");
-        label.textContent = item.displayName;
+        const name = document.createElement("span");
+        name.className = "smart-name";
+        name.textContent = item.displayName;
+        const field = document.createElement("span");
+        field.className = "smart-value";
         if (typeof property.value === "boolean") {
+          label.className = "smart-check";
           const box = document.createElement("input");
           box.type = "checkbox";
           box.checked = property.value;
           box.disabled = property.isReadOnly;
           box.addEventListener("change", () => invoke(box.checked));
-          label.prepend(box);
+          label.append(box, name);
         } else if (property.standardValues) {
           const select = document.createElement("select");
           select.disabled = property.isReadOnly;
@@ -187,7 +194,7 @@ export class SmartTagPanel {
           }
 
           select.addEventListener("change", () => invoke(select.value));
-          label.append(select);
+          field.append(select);
         } else {
           const input = document.createElement("input");
           input.value = property.valueText;
@@ -199,7 +206,11 @@ export class SmartTagPanel {
 
             e.stopPropagation();
           });
-          label.append(input);
+          field.append(input);
+        }
+
+        if (!label.className) {
+          label.append(name, field);
         }
 
         // A vendor's editor for the property (a streamed surface in a popup, property/openEditor). A read-only item keeps
@@ -217,7 +228,7 @@ export class SmartTagPanel {
             const button = more.getBoundingClientRect();
             this.run(editors.open(componentId, property.name, { x: button.left, y: button.bottom + 2 }, property.editor));
           });
-          label.append(more);
+          (label.className ? label : field).append(more);
         }
 
         row.append(label);
