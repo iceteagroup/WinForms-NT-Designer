@@ -28,6 +28,18 @@ public sealed class TrayTests : FormServerTests
         }
     }
 
+    /// <summary>An extender property has one row: not also the one the type descriptor adds for the providers in the container.</summary>
+    [Fact]
+    public async Task AnExtenderProperty_IsListedOnce()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("TimerForm");
+        await using (client)
+        {
+            JsonElement list = await CallAsync(client, "property/list", new { documentId, componentIds = new[] { "startButton" } });
+            Assert.Single(list.GetProperty("properties").EnumerateArray(), p => p.GetProperty("displayName").GetString() == "ToolTip on toolTip1");
+        }
+    }
+
     /// <summary>Setting a tooltip writes SetToolTip after the control's properties; changing and clearing edit and remove it (golden file).</summary>
     [Fact]
     public async Task SettingAnExtenderProperty_WritesTheProvidersCall()

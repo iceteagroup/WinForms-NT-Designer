@@ -96,6 +96,13 @@ public sealed partial class DocumentHost
         bool rootSelected = components.Any(c => c == design.Root);
         foreach (PropertyDescriptor property in first)
         {
+            // The type descriptor's own rows for the extender providers in the container: the designer lists those
+            // itself, after these ("ToolTip on toolTip1").
+            if (property.Attributes[typeof(ExtenderProvidedPropertyAttribute)] is ExtenderProvidedPropertyAttribute { Provider: not null })
+            {
+                continue;
+            }
+
             if (property.Name == NameProperty)
             {
                 continue;
