@@ -2,7 +2,7 @@
 // with plain controls. Every change is one property/set or property/reset, a transaction on the server; the panel
 // re-reads the list after the selection or the source changes. No designer code runs here.
 
-import { t } from "./i18n";
+import { t, valueLabel } from "./i18n";
 import { enhanceSelect } from "./selectpopup";
 import { isLanguageRow, languageName } from "./language";
 import { toolIconMarkup } from "./icons";
@@ -1008,7 +1008,7 @@ export class PropertyPanel {
     if (item.isReadOnly) {
       // A collection the property cannot replace (Items) still has its editor, which changes it in place.
       const text = document.createElement("span");
-      text.textContent = item.valueText;
+      text.textContent = valueLabel(item.valueText);
       cell.append(text);
       cell.classList.add("read-only");
       this.appendEditorButton(cell, item);

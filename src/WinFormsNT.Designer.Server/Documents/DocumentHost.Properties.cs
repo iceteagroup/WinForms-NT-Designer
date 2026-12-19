@@ -203,6 +203,28 @@ public sealed partial class DocumentHost
 
     private static PropertyDescriptorCollection Browsable(object component) => TypeDescriptor.GetProperties(component, [BrowsableAttribute.Yes]);
 
+    /// <summary>
+    ///  A collection's text in the grid: its number of items ("(3 Items)", "(1 Item)", "(0 Items)") where its converter
+    ///  says only "(Collection)", so a collection with items does not look empty. The client translates it.
+    /// </summary>
+    internal static string? CollectionText(TypeConverter converter, object? value, string? text)
+    {
+        if (value is not ICollection collection || converter is not CollectionConverter && text != "(Collection)")
+        {
+            return text;
+        }
+
+        try
+        {
+            int count = collection.Count;
+            return count == 1 ? "(1 Item)" : string.Create(CultureInfo.InvariantCulture, $"({count} Items)");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return text;
+        }
+    }
+
     /// <summary>One property of the components (one descriptor each), named <paramref name="path"/>; null when it cannot be read.</summary>
     private static PropertyItem? Item(LoadedDesign design, IComponent[] components, PropertyDescriptor[] descriptors, string path, object?[]? owners = null)
     {
@@ -215,7 +237,8 @@ public sealed partial class DocumentHost
             try
             {
                 values[i] = descriptors[i].GetValue(owners[i]);
-                texts[i] = descriptors[i].Converter.ConvertToString(Context(design, components[i], descriptors[i]), CultureInfo.InvariantCulture, values[i]);
+                texts[i] = CollectionText(descriptors[i].Converter, values[i],
+                    descriptors[i].Converter.ConvertToString(Context(design, components[i], descriptors[i]), CultureInfo.InvariantCulture, values[i]));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {

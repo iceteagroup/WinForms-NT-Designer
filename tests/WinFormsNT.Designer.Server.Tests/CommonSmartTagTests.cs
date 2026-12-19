@@ -47,11 +47,11 @@ public sealed class CommonSmartTagTests : FormServerTests
                 Assert.Equal(list == "fruitList", (await CallAsync(client, "property/list", new { documentId, componentIds = new[] { list } })).GetProperty("properties").EnumerateArray()
                     .Any(p => p.GetProperty("name").GetString() == "DisplayMember"));
 
-                // Edit Items stands for the Items property: the grid's text ("(Collection)", not a type name) and its
+                // Edit Items stands for the Items property: the grid's text (its number of items, not a type name) and its
                 // editor, of the same kind.
                 JsonElement edit = Property(items, "Edit Items");
                 Assert.True(edit.GetProperty("isReadOnly").GetBoolean());
-                Assert.Equal("(Collection)", edit.GetProperty("valueText").GetString());
+                Assert.Matches(@"^\((\d+ Items|1 Item)\)$", edit.GetProperty("valueText").GetString());
                 Assert.Equal(grid.GetProperty("valueText").GetString(), edit.GetProperty("valueText").GetString());
                 Assert.NotEqual("none", edit.GetProperty("editor").GetString());
                 Assert.Equal(grid.GetProperty("editor").GetString(), edit.GetProperty("editor").GetString());
@@ -220,7 +220,7 @@ public sealed class CommonSmartTagTests : FormServerTests
             Assert.NotEqual("none", Property(items, "Edit Items").GetProperty("editor").GetString());
             Assert.NotEqual("none", Property(items, "Edit Columns").GetProperty("editor").GetString());
             Assert.Equal("modal", Property(items, "Edit Groups").GetProperty("editor").GetString());
-            Assert.Equal("(Collection)", Property(items, "Edit Groups").GetProperty("valueText").GetString());
+            Assert.Matches(@"^\((\d+ Items|1 Item)\)$", Property(items, "Edit Groups").GetProperty("valueText").GetString());
             string view = Property(items, "View").GetProperty("valueText").GetString() == "Tile" ? "List" : "Tile";
             await InvokeAndUndoAsync(client, documentId, "fileList", Id(items, "View"), view, $"this.fileList.View = System.Windows.Forms.View.{view};");
         }

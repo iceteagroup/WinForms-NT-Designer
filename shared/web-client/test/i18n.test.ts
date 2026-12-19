@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { languageOf, setLanguage, t, keyLabel } from "../src/i18n";
+import { languageOf, setLanguage, t, keyLabel, valueLabel } from "../src/i18n";
 
 describe("i18n", () => {
   afterEach(() => setLanguage("en"));
@@ -18,6 +18,17 @@ describe("i18n", () => {
     expect(t("Select '{0}'", "panel1")).toBe("Seleziona 'panel1'");
     setLanguage("de");
     expect(t("Properties")).toBe("Eigenschaften");
+  });
+
+  it("translates a collection's number of items, and leaves other values", () => {
+    expect(valueLabel("(3 Items)")).toBe("(3 Items)");
+    setLanguage("it");
+    expect(valueLabel("(0 Items)")).toBe("(0 elementi)");
+    expect(valueLabel("(1 Item)")).toBe("(1 elemento)");
+    setLanguage("de");
+    expect(valueLabel("(12 Items)")).toBe("(12 Elemente)");
+    expect(valueLabel("(Collection)")).toBe("(Collection)");
+    expect(valueLabel("Items")).toBe("Items");
   });
 
   it("keeps a text it has no translation for", () => {

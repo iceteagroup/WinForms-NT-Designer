@@ -130,13 +130,14 @@ public sealed partial class DocumentHost
 
             PropertyEditorKind editor = componentProperty is null ? PropertyEditorKind.None : EditorKind(design, list.Component, componentProperty);
             // An item typed object stands for that property (Items, Columns, Nodes): shown as the grid shows it
-            // ("(Collection)"), not as the value's type name.
+            // ("(3 Items)"), not as the value's type name.
             string? text = null;
             if (componentProperty is not null && info.PropertyType == typeof(object))
             {
                 try
                 {
-                    text = componentProperty.Converter.ConvertToString(Context(design, list.Component, componentProperty), CultureInfo.InvariantCulture, value);
+                    text = CollectionText(componentProperty.Converter, value,
+                        componentProperty.Converter.ConvertToString(Context(design, list.Component, componentProperty), CultureInfo.InvariantCulture, value));
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {

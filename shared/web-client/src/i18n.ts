@@ -295,6 +295,9 @@ const table: Record<string, readonly [string, string, string, string]> = {
   "Warnings and messages ({0})": ["Avvisi e messaggi ({0})", "Advertencias y mensajes ({0})", "Avertissements et messages ({0})", "Warnungen und Meldungen ({0})"],
   "Copy details": ["Copia dettagli", "Copiar detalles", "Copier les détails", "Details kopieren"],
   "Copied": ["Copiato", "Copiado", "Copié", "Kopiert"],
+  // A collection's value in the property grid and the smart tag: its number of items.
+  "(1 Item)": ["(1 elemento)", "(1 elemento)", "(1 élément)", "(1 Element)"],
+  "({0} Items)": ["({0} elementi)", "({0} elementos)", "({0} éléments)", "({0} Elemente)"],
 };
 
 const languages: readonly Language[] = ["en", "it", "es", "fr", "de"];
@@ -334,6 +337,12 @@ export function t(text: string, ...args: readonly string[]): string {
   const row = table[text];
   const translated = language === "en" || !row ? text : row[languages.indexOf(language) - 1]!;
   return keyLabel(args.reduce((s, arg, i) => s.replaceAll(`{${i}}`, arg), translated));
+}
+
+/** A property's value as the grid shows it: a collection's number of items ("(3 Items)", from the server) translated. */
+export function valueLabel(text: string): string {
+  const count = /^\((\d+) Items\)$/.exec(text);
+  return count ? t("({0} Items)", count[1]!) : text === "(1 Item)" ? t(text) : text;
 }
 
 /** The translation of a whole text when there is one (attributes and texts of the page); else the text itself. */

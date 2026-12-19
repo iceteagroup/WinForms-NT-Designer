@@ -5,7 +5,7 @@ import type { ActionItem } from "../../protocol-ts/src/protocol.generated";
 import type { RpcClient } from "./rpc";
 import type { Box } from "./glyphs";
 import type { EditorPopup } from "./propertyeditor";
-import { t } from "./i18n";
+import { t, valueLabel } from "./i18n";
 
 export class SmartTagPanel {
   private component: string | null = null;
@@ -197,7 +197,8 @@ export class SmartTagPanel {
           field.append(select);
         } else {
           const input = document.createElement("input");
-          input.value = property.valueText;
+          // A read-only value (a collection's "(3 Items)") is shown translated; an editable one as it is written.
+          input.value = property.isReadOnly ? valueLabel(property.valueText) : property.valueText;
           input.readOnly = property.isReadOnly;
           input.addEventListener("keydown", (e) => {
             if (e.key === "Enter") {

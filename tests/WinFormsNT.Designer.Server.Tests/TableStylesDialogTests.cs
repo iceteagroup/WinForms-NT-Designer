@@ -182,8 +182,10 @@ public sealed class TableStylesDialogTests : FormServerTests
             foreach ((string name, string display) in ((string, string)[])[("ColumnStyles", "Columns"), ("RowStyles", "Rows")])
             {
                 JsonElement row = properties.Single(p => p.GetProperty("name").GetString() == name);
-                Assert.Equal((display, "Layout", "(Collection)", "modal", true),
-                    (row.GetProperty("displayName").GetString(), row.GetProperty("category").GetString(), row.GetProperty("valueText").GetString(), row.GetProperty("editor").GetString(), row.GetProperty("isReadOnly").GetBoolean()));
+                Assert.Equal((display, "Layout", "modal", true),
+                    (row.GetProperty("displayName").GetString(), row.GetProperty("category").GetString(), row.GetProperty("editor").GetString(), row.GetProperty("isReadOnly").GetBoolean()));
+                // The grid shows the number of styles, not "(Collection)".
+                Assert.Matches(@"^\((\d+ Items|1 Item)\)$", row.GetProperty("valueText").GetString());
             }
 
             JsonElement[] items = [.. (await CallAsync(client, "action/list", new { documentId, componentId = Table })).GetProperty("items").EnumerateArray()];
