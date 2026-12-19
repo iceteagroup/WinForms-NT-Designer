@@ -81,7 +81,8 @@ namespace WinFormsNT.Designer.VisualStudio
 
             if (_view == null)
             {
-                _view = WebViews.Create(OnMessage, Caption);
+                // The outline's arrows and Delete are its tree's, not Visual Studio's commands.
+                _view = WebViews.Create(OnMessage, Caption, treeKeys: Kind == "outline");
                 ((Grid)Content).Children.Add(_view);
             }
 

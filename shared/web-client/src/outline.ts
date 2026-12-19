@@ -218,9 +218,10 @@ export class OutlinePanel {
     this.tree = document.createElement("div");
     this.tree.className = "outline-tree";
     this.tree.setAttribute("role", "tree");
-    // The tree is one stop of the Tab key, and the keyboard moves through its rows (treeKey). A press of the pointer
-    // does not leave the focus in it: a click on a node selects the component, and the keys after it are the
-    // design's, as they are after a click on the form (Delete, the arrows, typing a text).
+    // The tree is one stop of the Tab key, and the keyboard moves through its rows (treeKey), selecting the row it
+    // moves to, as Visual Studio's Document Outline does; Delete deletes the selection. A click on a node selects the
+    // component and leaves the focus in the tree, so the keys after it are the tree's (in a tool window there is no
+    // design to take them, and on the page the arrows would move the control instead of the selection).
     this.tree.tabIndex = 0;
     // (For the length of a press the tree is not focusable: the browser gives the focus at the press, and taking it
     // back afterwards would end a drag of the row that begins with the same press.)
@@ -258,6 +259,14 @@ export class OutlinePanel {
         return;
       }
 
+      // Delete: the selection, as the designer's Delete (the root stays; refused in a read-only document).
+      if (e.key === "Delete" && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        void this.client.request("command/invoke", { documentId: this.documentId, commandId: "edit.delete" }).catch(ignoreReadOnly);
+        return;
+      }
+
       const known = ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "].includes(e.key);
       if (!known) {
         return;
@@ -272,8 +281,11 @@ export class OutlinePanel {
       }
 
       if ("active" in action) {
+        // The row moved to is the selection (and where a Shift+click selects from).
         this.active = action.active;
+        this.anchor = action.active;
         this.markActive();
+        void this.client.request("selection/set", { documentId: this.documentId, componentIds: [action.active] });
       } else if ("toggle" in action) {
         if (this.collapsed.has(action.toggle)) {
           this.collapsed.delete(action.toggle);
@@ -482,6 +494,8 @@ export class OutlinePanel {
       }
 
       void this.client.request("selection/set", { documentId: this.documentId, componentIds: ids.length > 0 ? ids : [this.root!.id] });
+      // The keys after the click are the tree's: Up and Down move the selection, Delete deletes it.
+      this.tree.focus({ preventScroll: true });
     });
 
     // The context menu of the component, as on the surface: a row outside the selection is selected first.

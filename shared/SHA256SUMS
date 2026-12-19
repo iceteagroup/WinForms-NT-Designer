@@ -131,7 +131,7 @@ c660e8ab6d79a601ab04f279bd724c4d107fb62f8b3b4cc76fb5735c23678e14  ./web-client/s
 b486428ada5cc4778ee7738f821f00c3fd77b4d88d7a353536245f852e7b0f7d  ./web-client/src/language.ts
 68c83444ac7da35a259d67be48d956795d6881ea6634c3b7941d8bdddc9ef960  ./web-client/src/main.ts
 5d932c62aa4af3f77af451c7e40762987a785a8aeb498e7c4c0e97778975d25b  ./web-client/src/notices.ts
-e3ee9678a0e74992f33ab179d305efaa24291ac9bac82d5361d81b4797af8f2c  ./web-client/src/outline.ts
+b9950f1ae3bf198dabbc619b2159ee580092f7ad3685859a4ab75e01736f303b  ./web-client/src/outline.ts
 2b86e3298ae1a6492a3a5a7e74366a44035ee011809acaf2854be6939061c874  ./web-client/src/outlineread.ts
 754cd62aa516b4a36a41dd807fe8027f38872a35e1027fa915f72fb7bd4a8e21  ./web-client/src/page.ts
 878714c1e4865ec27dec9212f0c81b155d713f17a320286a4ec8bdda82cd0523  ./web-client/src/popups.ts
@@ -144,7 +144,7 @@ b2c49f9f957b0c592ec115fb25b7719c2983a4fef6743e94001217e319a3e3a0  ./web-client/s
 c634d6ab28b01d8378de27f131c856336158d25495d4617df52c56407caf2793  ./web-client/src/screenpoint.ts
 e27a05b036c8f56caf035057df0e586206e9cd6f6674e97aee67875ce8b605e2  ./web-client/src/selectpopup.ts
 6cd37c95fdc55efe07101430d8b00969f0d813add6527f4c7414dac9039bb3a3  ./web-client/src/session.ts
-32186742710ee193b6809573de76ebfccdd38c2de15e7e228200ed40cc32bd31  ./web-client/src/smarttag.ts
+6a63df4dd30d3aa6c624b231bb32d23d4a0d2e13c004afef04c1251fe8d0a757  ./web-client/src/smarttag.ts
 86338e7fd1e199a9d307183c6f4e0b14e13c9eef85bdd614ec2c19d250e840ff  ./web-client/src/snap.ts
 01b2f84382e7321d88628518d2a2c8ccc265e102f855601a88a022e299348096  ./web-client/src/splitters.ts
 16a1f4f225e08c92cbe8c597b28e8c7e2c09014c0c4520ea0a8c9f4077da2a26  ./web-client/src/surface.ts
@@ -155,7 +155,7 @@ be17f011ba0228d0ab4c1c886aa6f008d25c2b4681b1302a0269e97287facb65  ./web-client/s
 ff2f586ac251ea528b0ff38ce265db85e4185deea5c70ee42175647c18bd43bd  ./web-client/src/tray.ts
 8b105bdbda0c13bc81f04aaee0b7153888e36225e3edec6752a0781322892ebe  ./web-client/src/visibility.ts
 d3d8c5a296c4600dc28a7efd3d92afc82c16717b06bddcef553e92982196b7b1  ./web-client/src/zoom.ts
-319ccd7ded87d7467e9d4188edd536fe9aecc0ad2dc2595cd0322c6a1b75ab8b  ./web-client/styles.css
+f23a942e186ff42efc61f0b037c21fb0a9dec5de01f63729aa89e106977bf855  ./web-client/styles.css
 43dc87380fa60410a6e0f6c2b390584dac6baa7e104aff958639705f475dc70d  ./web-client/test/adorners.test.ts
 36fd32fcdde51ef86038bfaf04f6392704ae24308723a944858237e10e7115fe  ./web-client/test/buildprogress.test.ts
 69d2d42677a44858e5c431c627fe47ae4e23e8e81ae3f2462cb08982fd052b8f  ./web-client/test/chrome.test.ts

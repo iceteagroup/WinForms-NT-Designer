@@ -62,7 +62,8 @@ namespace WinFormsNT.Designer.VisualStudio
             _url = url;
             if (_view == null)
             {
-                _view = WebViews.Create(OnMessage, "Document Outline");
+                // The arrows and Delete are the outline tree's, not Visual Studio's commands.
+                _view = WebViews.Create(OnMessage, "Document Outline", treeKeys: true);
                 _root.Children.Add(_view);
             }
 

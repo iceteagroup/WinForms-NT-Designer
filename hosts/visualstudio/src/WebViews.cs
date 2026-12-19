@@ -104,10 +104,10 @@ namespace WinFormsNT.Designer.VisualStudio
             }).FileAndForget("WinFormsNT.Designer/WebView");
         }
 
-        public static WebView2 Create(Action<string> onMessage, string name = "Designer")
+        public static WebView2 Create(Action<string> onMessage, string name = "Designer", bool treeKeys = false)
         {
             // Its window in its parent's DPI awareness, clipping the windows above it.
-            WebView2 view = new HostedWebView2();
+            WebView2 view = new HostedWebView2 { TreeKeys = treeKeys };
             view.WebMessageReceived += (_, e) => onMessage(e.WebMessageAsJson);
             // The theme's background until the page draws (not WebView2's white, nor black).
             System.Drawing.Color background = VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowBackgroundColorKey);

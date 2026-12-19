@@ -38,8 +38,27 @@ namespace WinFormsNT.Designer.VisualStudio
             }
         }
 
-        private static bool PageKey(KeyEventArgs e)
-            => e.Key is Key.Home or Key.End or Key.PageUp or Key.PageDown && (Keyboard.Modifiers & ModifierKeys.Alt) == 0;
+        /// <summary>
+        ///  Whether the arrows and Delete stay the page's too: the outline's (its tree moves the selection with the arrows
+        ///  and deletes it with Delete). Visual Studio ran them as its commands instead, which the outline's window does
+        ///  not take (the Document Outline window passed them to the designer, whose arrows move the control).
+        /// </summary>
+        public bool TreeKeys { get; set; }
+
+        private bool PageKey(KeyEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0)
+            {
+                return false;
+            }
+
+            if (e.Key is Key.Home or Key.End or Key.PageUp or Key.PageDown)
+            {
+                return true;
+            }
+
+            return TreeKeys && (Keyboard.Modifiers & ModifierKeys.Control) == 0 && e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.Delete;
+        }
 
         protected override HandleRef BuildWindowCore(HandleRef hwndParent)
         {
