@@ -96,8 +96,9 @@ public sealed class DesignAssemblyAnalyzer : DiagnosticAnalyzer
 
     /// <summary>
     ///  The public key token of the stock System.Windows.Forms and System.Windows.Forms.Design. winforms-nt's assemblies
-    ///  have the same names, and since winforms-nt 1.0.0-preview.8 the same key: they are version 1.0.0.0, the stock
-    ///  ones 4.0 and later.
+    ///  have the same names, and since winforms-nt 1.0.0-preview.8 the same key. Up to 1.0.0-preview.17 they are version
+    ///  1.0.0.0, the stock ones 4.0 and later; later ones carry upstream's version (12.0.0.0) and are told by their
+    ///  content (<see cref="IsWinFormsNT"/>).
     /// </summary>
     private static readonly ImmutableArray<byte> s_stockToken = [0xb7, 0x7a, 0x5c, 0x56, 0x19, 0x34, 0xe0, 0x89];
 
@@ -183,7 +184,7 @@ public sealed class DesignAssemblyAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(NoLevel, Location.None, level.Trim()));
         }
 
-        string[] stock = [.. compilation.ReferencedAssemblyNames.Where(IsStockDesktop).Select(i => i.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase)];
+        string[] stock = [.. compilation.SourceModule.ReferencedAssemblySymbols.Where(IsStockDesktop).Select(a => a.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase)];
         if (stock.Length > 0)
         {
             context.ReportDiagnostic(Diagnostic.Create(StockAssembly, Location.None, string.Join(", ", stock)));
@@ -205,9 +206,31 @@ public sealed class DesignAssemblyAnalyzer : DiagnosticAnalyzer
         => s_stockAssemblies.Contains(identity.Name)
             || identity.Name.StartsWith("Microsoft.DotNet.DesignTools.", StringComparison.OrdinalIgnoreCase)
             || identity.Name.StartsWith("UIAutomation", StringComparison.OrdinalIgnoreCase)
-            // winforms-nt's assemblies have the same names and key; the stock ones are version 4.0 and later.
+            // winforms-nt's assemblies have the same names and key; the stock ones are version 4.0 and later (and so is
+            // winforms-nt since it carries upstream's version: IsWinFormsNT tells them apart by their content).
             || ((string.Equals(identity.Name, "System.Windows.Forms", StringComparison.OrdinalIgnoreCase) || string.Equals(identity.Name, "System.Windows.Forms.Design", StringComparison.OrdinalIgnoreCase))
                 && identity.PublicKeyToken.SequenceEqual(s_stockToken) && identity.Version.Major >= 4);
+
+    /// <summary>A referenced assembly: its identity says it is a stock one (<see cref="IsStockDesktop(AssemblyIdentity)"/>) and it is not winforms-nt's.</summary>
+    internal static bool IsStockDesktop(IAssemblySymbol assembly)
+        => IsStockDesktop(assembly.Identity) && !IsWinFormsNT(assembly);
+
+    /// <summary>
+    ///  winforms-nt's System.Windows.Forms, which has the stock name, key and (since it carries upstream's assembly
+    ///  version) version: it has the platform interface, Microsoft's has none (WPF NT tells it the same way). winforms-nt's
+    ///  System.Windows.Forms.Design is the one built on it.
+    /// </summary>
+    internal static bool IsWinFormsNT(IAssemblySymbol assembly)
+    {
+        if (string.Equals(assembly.Name, "System.Windows.Forms", StringComparison.OrdinalIgnoreCase))
+        {
+            return assembly.GetTypeByMetadataName("System.Windows.Forms.Platform.IPlatform") is not null;
+        }
+
+        return string.Equals(assembly.Name, "System.Windows.Forms.Design", StringComparison.OrdinalIgnoreCase)
+            && assembly.Modules.SelectMany(m => m.ReferencedAssemblySymbols)
+                .Any(r => string.Equals(r.Name, "System.Windows.Forms", StringComparison.OrdinalIgnoreCase) && IsWinFormsNT(r));
+    }
 
     /// <summary>The platform's and the designer's own assemblies name no vendor's design assembly: they are not walked.</summary>
     private static bool MayNameThisAssembly(IAssemblySymbol assembly)

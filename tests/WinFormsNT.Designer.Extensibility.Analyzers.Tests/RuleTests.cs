@@ -2,6 +2,7 @@
 
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using WinFormsNT.Design.Analyzers;
 
 namespace WinFormsNT.Designer.Extensibility.Analyzers.Tests;
@@ -76,13 +77,14 @@ public sealed class RuleTests
     [Fact]
     public void WFDA001_SystemWindowsForms_IsStockWhenSigned()
     {
-        // winforms-nt's assembly has the stock name and key (unsigned before 1.0.0-preview.8) and version 1.0.0.0; the
-        // stock one is 4.0 and later.
+        // winforms-nt's assembly has the stock name and key (unsigned before 1.0.0-preview.8), and version 1.0.0.0 up to
+        // 1.0.0-preview.17; the stock one is 4.0 and later. Later winforms-nt carries upstream's version (12.0.0.0): see
+        // WFDA001_WinFormsNT_IsToldByItsContent.
         ImmutableArray<byte> token = [0xb7, 0x7a, 0x5c, 0x56, 0x19, 0x34, 0xe0, 0x89];
         Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms", new Version(10, 0, 0, 0), publicKeyOrToken: token)));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms", new Version(1, 0, 0, 0))));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("System.Windows.Forms", new Version(1, 0, 0, 0), publicKeyOrToken: token)));
-        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(AssemblyIdentity.FromAssemblyDefinition(typeof(System.Windows.Forms.Control).Assembly)));
+        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(Symbol(MetadataReference.CreateFromFile(typeof(System.Windows.Forms.Control).Assembly.Location))));
         Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("Microsoft.DotNet.DesignTools.Client")));
         // winforms-nt's design assembly has the stock name and no key; the stock one is signed.
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("system.windows.forms.design")));
@@ -103,6 +105,46 @@ public sealed class RuleTests
         // .NET's own assemblies of a desktop name.
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("WindowsBase")));
         Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(new AssemblyIdentity("Microsoft.VisualBasic")));
+    }
+
+    [Fact]
+    public void WFDA001_WinFormsNT_IsToldByItsContent()
+    {
+        // winforms-nt with upstream's assembly version has the stock name, key and version: its platform interface tells
+        // it apart, and its System.Windows.Forms.Design is the one built on it.
+        MetadataReference ntForms = StockNamed("System.Windows.Forms", "namespace System.Windows.Forms { public class Control { } } namespace System.Windows.Forms.Platform { public interface IPlatform { } }");
+        MetadataReference stockForms = StockNamed("System.Windows.Forms", "namespace System.Windows.Forms { public class Control { } }");
+        MetadataReference ntDesign = StockNamed("System.Windows.Forms.Design", "namespace System.Windows.Forms.Design { public class ControlDesigner : System.Windows.Forms.Control { } }", ntForms);
+        MetadataReference stockDesign = StockNamed("System.Windows.Forms.Design", "namespace System.Windows.Forms.Design { public class ControlDesigner : System.Windows.Forms.Control { } }", stockForms);
+
+        Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(Symbol(ntForms).Identity));
+        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(Symbol(ntForms)));
+        Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(Symbol(stockForms)));
+        Assert.False(DesignAssemblyAnalyzer.IsStockDesktop(Symbol(ntForms, ntDesign)));
+        Assert.True(DesignAssemblyAnalyzer.IsStockDesktop(Symbol(stockForms, stockDesign)));
+    }
+
+    /// <summary>An assembly with a stock name, Microsoft's key (b77a5c561934e089, the ECMA key) and version 12.0.0.0.</summary>
+    private static MetadataReference StockNamed(string name, string source, params MetadataReference[] references)
+    {
+        byte[] ecmaKey = [0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0];
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            name,
+            [CSharpSyntaxTree.ParseText("[assembly: System.Reflection.AssemblyVersion(\"12.0.0.0\")]\n" + source)],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), .. references],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).WithCryptoPublicKey([.. ecmaKey]).WithPublicSign(true));
+        using MemoryStream image = new();
+        Microsoft.CodeAnalysis.Emit.EmitResult result = compilation.Emit(image);
+        Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+        return MetadataReference.CreateFromImage(image.ToArray());
+    }
+
+    /// <summary>The symbol of the last reference, in a compilation that has all of them.</summary>
+    private static IAssemblySymbol Symbol(params MetadataReference[] references)
+    {
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "Probe", references: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), .. references]);
+        return (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(references[^1])!;
     }
 
     // WFDA002
