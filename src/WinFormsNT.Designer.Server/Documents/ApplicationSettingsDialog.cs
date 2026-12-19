@@ -41,6 +41,12 @@ internal sealed class ApplicationSettingsDialog : Form
     private readonly List<NewSetting> _created = [];
     private readonly Dictionary<string, ComboBox> _choices = new(StringComparer.Ordinal);
 
+    /// <summary>The list that is open (a combo box tells its selection before it hides its list).</summary>
+    private ComboBox? _dropped;
+
+    /// <summary>(New...) was chosen from the open list of this combo box: its dialog is shown once the list has closed.</summary>
+    private ComboBox? _newOnClose;
+
     public SettingsBindings? Result { get; private set; }
 
     public ApplicationSettingsDialog(string componentName, IReadOnlyList<SettingsBindingRow> rows, IReadOnlyList<(string Name, Type Type)> settings)
@@ -68,6 +74,8 @@ internal sealed class ApplicationSettingsDialog : Form
             choice.SelectedItem = row.Bound ?? DocumentHost.NoSetting;
             choice.Tag = choice.SelectedItem;
             choice.SelectedIndexChanged += (_, _) => Chosen(choice, row);
+            choice.DropDown += (_, _) => _dropped = choice;
+            choice.DropDownClosed += (_, _) => ListClosed(choice, row);
             _choices[row.Property] = choice;
             list.Controls.Add(name);
             list.Controls.Add(choice);
@@ -101,6 +109,37 @@ internal sealed class ApplicationSettingsDialog : Form
         if (!Equals(choice.SelectedItem, New))
         {
             choice.Tag = choice.SelectedItem;
+            return;
+        }
+
+        // Chosen from the open list: the dialog is shown once the list has closed. Shown from here, it went under the
+        // list, which stayed open and took its clicks.
+        if (_dropped == choice)
+        {
+            _newOnClose = choice;
+            return;
+        }
+
+        CreateSetting(choice, row);
+    }
+
+    /// <summary>A list closed: the dialog of the (New...) chosen in it, now that nothing is over it.</summary>
+    private void ListClosed(ComboBox choice, SettingsBindingRow row)
+    {
+        _dropped = null;
+        if (_newOnClose == choice)
+        {
+            _newOnClose = null;
+            // Here, not posted: the designer streams a dialog shown while the press that shows it is given.
+            CreateSetting(choice, row);
+        }
+    }
+
+    /// <summary>The New Application Setting dialog of (New...); the setting it makes is offered to the properties of its type.</summary>
+    private void CreateSetting(ComboBox choice, SettingsBindingRow row)
+    {
+        if (IsDisposed || !Equals(choice.SelectedItem, New))
+        {
             return;
         }
 
