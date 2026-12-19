@@ -47,6 +47,7 @@ class DesignerSettings : PersistentStateComponent<DesignerSettings.State> {
         var logFile: String = "",
         var gridSize: Int = Options.DEFAULT_GRID_SIZE,
         var snapToGrid: Boolean = false,
+        var modernCode: Boolean = true,
     )
 
     private var state = State()
@@ -79,7 +80,7 @@ class DesignerSettings : PersistentStateComponent<DesignerSettings.State> {
     companion object {
         fun instance(): DesignerSettings = ApplicationManager.getApplication().getService(DesignerSettings::class.java)
 
-        fun designerOptions(state: State): DesignerOptions = Options.designerOptions(state.gridSize, state.snapToGrid)
+        fun designerOptions(state: State): DesignerOptions = Options.designerOptions(state.gridSize, state.snapToGrid, state.modernCode)
     }
 }
 
@@ -92,6 +93,7 @@ class DesignerSettingsConfigurable : Configurable {
     internal val logFile = JBTextField()
     internal val gridSize = JBIntSpinner(Options.DEFAULT_GRID_SIZE, Options.LEAST_GRID_SIZE, Options.MOST_GRID_SIZE)
     internal val snapToGrid = JBCheckBox("Snap to grid (off: snap lines guide a drag)")
+    internal val modernCode = JBCheckBox("Write modern C# (new(), method group event handlers, collection expressions)")
     internal val toolWindows = JBCheckBox("Show the toolbox, properties and outline as tool windows")
     internal val mcp = JBCheckBox("Serve the MCP tools for Copilot (Tools > WinForms NT Designer > Copy MCP Configuration)")
     internal val replace = JBCheckBox("Use this designer instead of Rider's own WinForms designer (its Designer tab and Open Designer; after a restart)")
@@ -112,6 +114,8 @@ class DesignerSettingsConfigurable : Configurable {
         .addTooltip("How long a designer server may take to start listening (it builds the project afterwards); a server that does not answer in time is stopped and the designer offers to restart it.")
         .addLabeledComponent("Grid size (pixels):", gridSize)
         .addComponent(snapToGrid)
+        .addComponent(modernCode)
+        .addTooltip("The code the designer adds or rewrites in a .Designer.cs file, where the project's LangVersion has it; off: Visual Studio's classic style. Either style is read, and lines the designer does not touch stay as written.")
         .addComponent(toolWindows)
         .addComponent(replace)
         .panel
@@ -129,6 +133,7 @@ class DesignerSettingsConfigurable : Configurable {
         logFile = logFile.text.trim(),
         gridSize = gridSize.number,
         snapToGrid = snapToGrid.isSelected,
+        modernCode = modernCode.isSelected,
     )
 
     /** The settings as the page shows them (a settings file may hold values out of their bounds). */
@@ -168,5 +173,6 @@ class DesignerSettingsConfigurable : Configurable {
         logFile.text = state.logFile
         gridSize.number = state.gridSize
         snapToGrid.isSelected = state.snapToGrid
+        modernCode.isSelected = state.modernCode
     }
 }

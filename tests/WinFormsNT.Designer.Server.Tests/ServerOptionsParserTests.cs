@@ -172,6 +172,8 @@ public class ServerOptionsParserTests
     public void SamplesAndFrameCompression_AreParsed()
     {
         ServerOptions options = ServerOptionsParser.Parse(["--samples", "--frame-compression", "lz4"]).Options!;
+        Assert.False(options.ClassicCode);
+        Assert.True(ServerOptionsParser.Parse(["--classic-code"]).Options!.ClassicCode);
 
         Assert.True(options.Samples);
         Assert.Equal(Streaming.FrameCompressionMode.Lz4, options.FrameCompression);

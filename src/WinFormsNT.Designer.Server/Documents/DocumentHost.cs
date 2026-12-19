@@ -151,6 +151,9 @@ public sealed partial class DocumentHost : IDisposable
     ///  <paramref name="cancellationToken"/> (request/cancel) ends the wait for the project's build only: the
     ///  build goes on, and a load that began on the designer's UI thread runs to its end.
     /// </summary>
+    /// <summary>The style the designer writes code in: the "Write modern C#" option, for the project's LangVersion.</summary>
+    private DesignerCodeStyle CodeStyle() => DesignerCodeStyle.For(_registry.Preferences.ModernCode, _project?.Current?.Outputs.LangVersion);
+
     private async Task<DocumentOpenResult> OpenFileAsync(string path, CancellationToken cancellationToken)
     {
         if (_project is null)
@@ -163,6 +166,7 @@ public sealed partial class DocumentHost : IDisposable
         try
         {
             file = DesignerFile.Open(path, Path.GetDirectoryName(_project.ProjectPath)!, _project.Current?.Outputs.RootNamespace);
+            file.CodeStyle = CodeStyle();
             if (_options.Host != HostKind.Standalone)
             {
                 // The IDE has the files' text.

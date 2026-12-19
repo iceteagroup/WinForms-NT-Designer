@@ -8,7 +8,7 @@ import type { DesignerSettings } from "./options";
 
 /** VS Code's state as the designers need it, read when a page is ready. */
 export interface HostState {
-  /** The designer options (the settings gridSize and snapToGrid). */
+  /** The designer options (the settings gridSize, snapToGrid and modernCode). */
   readonly settings: DesignerSettings;
   /** A debug session runs. */
   readonly debugging: boolean;

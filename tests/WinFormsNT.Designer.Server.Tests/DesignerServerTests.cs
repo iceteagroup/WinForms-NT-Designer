@@ -24,7 +24,7 @@ public sealed class DesignerServerTests : IAsyncLifetime
     {
         File.WriteAllText(Path.Combine(_clientRoot, "index.html"), "<!doctype html><title>test client</title>");
         SessionToken token = SessionToken.Resolve(HostKind.VSCode, Token, out _)!;
-        _server = DesignerServer.Create(new ServerOptions { ClientRoot = _clientRoot, LogPath = _logPath, LogLevel = ServerLogLevel.Trace }, token);
+        _server = DesignerServer.Create(new ServerOptions { ClassicCode = true, ClientRoot = _clientRoot, LogPath = _logPath, LogLevel = ServerLogLevel.Trace }, token);
         await _server.StartAsync();
     }
 
@@ -181,7 +181,7 @@ public sealed class DesignerServerTests : IAsyncLifetime
     public async Task Dispose_ClosesTheLogFile()
     {
         string path = Path.Combine(Path.GetTempPath(), $"designer-{Guid.NewGuid():N}.log");
-        DesignerServer server = DesignerServer.Create(new ServerOptions { LogPath = path, ClientRoot = _clientRoot }, SessionToken.Generate());
+        DesignerServer server = DesignerServer.Create(new ServerOptions { ClassicCode = true, LogPath = path, ClientRoot = _clientRoot }, SessionToken.Generate());
         await server.StartAsync();
 
         await server.DisposeAsync();
@@ -200,7 +200,7 @@ public sealed class DesignerServerTests : IAsyncLifetime
         string empty = Directory.CreateTempSubdirectory("designer-empty-").FullName;
         try
         {
-            await using DesignerServer server = DesignerServer.Create(new ServerOptions { ClientRoot = empty, LogLevel = ServerLogLevel.None }, SessionToken.Generate());
+            await using DesignerServer server = DesignerServer.Create(new ServerOptions { ClassicCode = true, ClientRoot = empty, LogLevel = ServerLogLevel.None }, SessionToken.Generate());
             await server.StartAsync();
             using HttpClient http = new() { BaseAddress = new Uri($"http://127.0.0.1:{server.Port}/") };
 

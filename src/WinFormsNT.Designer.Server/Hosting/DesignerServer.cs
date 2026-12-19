@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using System.Drawing;
 using WinFormsNT.Designer.Core.Platform;
 using WinFormsNT.Designer.Protocol;
+using WinFormsNT.Designer.Protocol.Messages;
 using WinFormsNT.Designer.Server.Documents;
 using WinFormsNT.Designer.Server.Logging;
 using WinFormsNT.Designer.Server.Mcp;
@@ -40,6 +41,10 @@ public sealed class DesignerServer : IAsyncDisposable
         _token = token;
         _fileLogger = fileLogger;
         _options = options;
+        if (options.ClassicCode)
+        {
+            Documents.Preferences.Set(new SettingsChangedParams(ModernCode: false));
+        }
     }
 
     /// <summary>The project given with <c>--project</c>, or null.</summary>

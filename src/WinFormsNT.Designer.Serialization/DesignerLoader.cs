@@ -92,6 +92,9 @@ public sealed class LoadedDesign
 
     public DesignerCode Code { get; }
 
+    /// <summary>The types the design was loaded with (the file's usings and the project's assemblies): what resolves the names its code writes.</summary>
+    public TypeResolver? Types { get; internal init; }
+
     /// <summary>An instance of the designed class's base type (the designed class's constructor never runs).</summary>
     public IComponent Root { get; }
 
@@ -458,7 +461,7 @@ public static class DesignerLoader
 
         // Their names make a statement on one of them that component's, also outside a section headed by its name.
         code = code.WithInheritedNames(inherited.Select(i => i.Name).ToHashSet(StringComparer.Ordinal));
-        LoadedDesign design = new(code, root, rootType, container);
+        LoadedDesign design = new(code, root, rootType, container) { Types = types };
         design.Diagnostics.AddRange(diagnostics);
         Scope scope = new(types, root, container) { ProjectResources = source.ProjectResources, ClassResources = source.ClassResources, BareMembersOfRoot = true };
         foreach ((string name, IComponent component, InheritanceLevel level) in inherited)
@@ -904,7 +907,10 @@ public static class DesignerLoader
         switch (statement.Kind)
         {
             case StatementKind.Create:
-                Type created = evaluator.ResolveType(((ObjectCreationExpressionSyntax)statement.Value!).Type);
+                // new T(...), or the target-typed new(...) of a field whose type its declaration writes.
+                ObjectCreationExpressionSyntax creationOfField = design.Code.ExplicitCreation(statement)
+                    ?? throw new EvaluationException($"The type {statement.Component} is created as is not written.");
+                Type created = evaluator.ResolveType(creationOfField.Type);
                 if (statement.Component == "components" && typeof(IContainer).IsAssignableFrom(created))
                 {
                     scope.Variables["components"] = design.Container;
@@ -914,7 +920,7 @@ public static class DesignerLoader
                 object? instance;
                 try
                 {
-                    instance = evaluator.Evaluate(statement.Value!);
+                    instance = evaluator.Evaluate(creationOfField);
                 }
                 catch (EvaluationException ex) when (ex.InnerException is not null && typeof(System.Windows.Forms.Control).IsAssignableFrom(created))
                 {
@@ -963,7 +969,7 @@ public static class DesignerLoader
 
             case StatementKind.Local:
                 VariableDeclaratorSyntax variable = ((LocalDeclarationStatementSyntax)statement.Node).Declaration.Variables[0];
-                if (statement.Value is ObjectCreationExpressionSyntax creation && evaluator.ResolveType(creation.Type) is var localType
+                if (design.Code.ExplicitCreation(statement) is { } creation && evaluator.ResolveType(creation.Type) is var localType
                     && typeof(System.ComponentModel.ComponentResourceManager).IsAssignableFrom(localType))
                 {
                     scope.Variables[variable.Identifier.Text] = new DesignResources(source.ResxPath, scope.Types, source.ResxText, source.Cultures);
@@ -1002,19 +1008,24 @@ public static class DesignerLoader
             case StatementKind.Assign:
                 AssignmentExpressionSyntax assignment = (AssignmentExpressionSyntax)((ExpressionStatementSyntax)statement.Node).Expression;
                 string property = statement.Member!.Split('.')[^1];
-                object? value = evaluator.Evaluate(assignment.Right);
-                design.AssignedValues[statement.Index] = value;
                 bool isRoot = statement.Component == "this";
+
+                // A constructor's bare member (Text = "...") is the root's.
+                object? OwnerOfProperty() => (assignment.Left is MemberAccessExpressionSyntax target ? evaluator.Evaluate(target.Expression) : design.Root)
+                    ?? throw new EvaluationException($"The owner of {property} is null.");
+
+                // new(...) or [...]: a value of the property's type.
+                object? value = ExpressionEvaluator.IsTargetTyped(assignment.Right)
+                    ? evaluator.Evaluate(assignment.Right, PropertyType(OwnerOfProperty(), property, scope.Types) ?? throw new EvaluationException($"The type of {property} is not known."))
+                    : evaluator.Evaluate(assignment.Right);
+                design.AssignedValues[statement.Index] = value;
                 if (!statement.Member.Contains('.', StringComparison.Ordinal) && IsShadowed(isRoot, property))
                 {
                     design.Shadowed[(isRoot ? design.Code.ClassName : statement.Component!, property)] = value;
                     break;
                 }
 
-                // A constructor's bare member (Text = "...") is the root's.
-                object owner = (assignment.Left is MemberAccessExpressionSyntax target ? evaluator.Evaluate(target.Expression) : design.Root)
-                    ?? throw new EvaluationException($"The owner of {property} is null.");
-                SetProperty(owner, property, value, scope.Types);
+                SetProperty(OwnerOfProperty()!, property, value, scope.Types);
                 break;
 
             case StatementKind.AttachEvent:
@@ -1033,6 +1044,13 @@ public static class DesignerLoader
                 break;
         }
     }
+
+    /// <summary>The type of the property <see cref="SetProperty"/> sets (a C# 14 extension property's too), or null.</summary>
+    internal static Type? PropertyType(object? owner, string name, TypeResolver? types = null)
+        => owner is null ? null
+            : TypeDescriptor.GetProperties(owner)[name]?.PropertyType
+                ?? ExpressionEvaluator.FindProperty(owner.GetType(), name, BindingFlags.Public | BindingFlags.Instance)?.PropertyType
+                ?? types?.ExtensionAccessor("set_" + name, owner.GetType())?.GetParameters()[1].ParameterType;
 
     internal static void SetProperty(object owner, string name, object? value, TypeResolver? types = null)
     {

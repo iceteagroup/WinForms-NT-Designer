@@ -172,10 +172,11 @@ export const fromHost = {
   buildState: (building: boolean) => ({ type: "buildState" as const, building }),
   /** The document is read-only for VS Code, with the reason the page shows, or editable again. */
   readOnly: (readOnly: boolean, reason?: string) => ({ type: "readOnly" as const, readOnly, ...(reason !== undefined ? { reason } : {}) }),
-  /** The designer options (the settings gridSize and snapToGrid): the ones given, at least one. */
-  settings: (settings: { gridSize?: number; snapToGrid?: boolean }) => ({
+  /** The designer options (the settings gridSize, snapToGrid and modernCode): the ones given, at least one. */
+  settings: (settings: { gridSize?: number; snapToGrid?: boolean; modernCode?: boolean }) => ({
     type: "settings" as const,
     ...(settings.gridSize !== undefined ? { gridSize: settings.gridSize } : {}),
     ...(settings.snapToGrid !== undefined ? { snapToGrid: settings.snapToGrid } : {}),
+    ...(settings.modernCode !== undefined ? { modernCode: settings.modernCode } : {}),
   }),
 };

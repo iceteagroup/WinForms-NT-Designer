@@ -71,8 +71,104 @@ public sealed class ExpressionEvaluator(IEvaluationScope scope)
         ImplicitArrayCreationExpressionSyntax implicitArray => CreateImplicitArray(implicitArray.Initializer),
         InvocationExpressionSyntax invocation => Invoke(invocation),
         DefaultExpressionSyntax d => ResolveType(d.Type) is { IsValueType: true } t ? Activator.CreateInstance(t) : null,
+        ImplicitObjectCreationExpressionSyntax or CollectionExpressionSyntax => throw new EvaluationException($"{expression} takes its type from where it is written: it has none here."),
         _ => throw new EvaluationException($"Unsupported expression: {expression.Kind()}."),
     };
+
+    /// <summary>
+    ///  Evaluates <paramref name="expression"/> as a value of <paramref name="target"/>: a target-typed
+    ///  <c>new(...)</c> creates that type, a collection expression (<c>[a, b]</c>) makes an array of it (or fills a
+    ///  collection with a parameterless constructor and an <c>Add</c>); any other expression is evaluated as it is.
+    /// </summary>
+    public object? Evaluate(ExpressionSyntax expression, Type target) => expression switch
+    {
+        ParenthesizedExpressionSyntax p => Evaluate(p.Expression, target),
+        ImplicitObjectCreationExpressionSyntax creation => Create(Nullable.GetUnderlyingType(target) ?? target, creation.ArgumentList, creation.Initializer),
+        CollectionExpressionSyntax collection => CreateCollection(collection, target),
+        _ => Evaluate(expression),
+    };
+
+    /// <summary>Whether an expression takes its type from where it is written (<c>new(...)</c>, <c>[a, b]</c>).</summary>
+    public static bool IsTargetTyped(ExpressionSyntax expression)
+        => expression is ImplicitObjectCreationExpressionSyntax or CollectionExpressionSyntax
+            || expression is ParenthesizedExpressionSyntax p && IsTargetTyped(p.Expression);
+
+    /// <summary>
+    ///  An argument or an initializer's value: a target-typed one is evaluated once its parameter's or member's type is
+    ///  known (<see cref="TryConvert"/>, which <see cref="InvokeBest"/> and <see cref="SetMember"/> call).
+    /// </summary>
+    private object? EvaluateArgument(ExpressionSyntax expression) => IsTargetTyped(expression) ? new TargetTyped(this, expression) : Evaluate(expression);
+
+    /// <summary>A target-typed argument, evaluated for the parameter an overload gives it.</summary>
+    private sealed class TargetTyped(ExpressionEvaluator evaluator, ExpressionSyntax expression)
+    {
+        public bool TryEvaluate(Type target, out object? value)
+        {
+            value = null;
+            if (target == typeof(object) || target.IsAbstract && !target.IsArray || target.IsInterface && !IsCollectionInterface(target)
+                || expression is ImplicitObjectCreationExpressionSyntax && (target.IsArray || target.IsInterface))
+            {
+                // new() of object, of an abstract class or an interface does not compile; [...] needs a collection type.
+                return false;
+            }
+
+            try
+            {
+                value = evaluator.Evaluate(expression, target);
+                return true;
+            }
+            catch (EvaluationException)
+            {
+                return false;
+            }
+        }
+    }
+
+    private static bool IsCollectionInterface(Type type)
+        => type.IsGenericType && type.GetGenericTypeDefinition() is var definition
+            && (definition == typeof(IEnumerable<>) || definition == typeof(IReadOnlyCollection<>) || definition == typeof(IReadOnlyList<>)
+                || definition == typeof(ICollection<>) || definition == typeof(IList<>));
+
+    /// <summary>
+    ///  A collection expression as <paramref name="target"/>: an array of its element type (also for the generic
+    ///  collection interfaces), or a new collection filled by its <c>Add</c>. Spreads (<c>..x</c>) are not designer code.
+    /// </summary>
+    private object CreateCollection(CollectionExpressionSyntax collection, Type target)
+    {
+        List<ExpressionSyntax> elements = [];
+        foreach (CollectionElementSyntax element in collection.Elements)
+        {
+            elements.Add(element is ExpressionElementSyntax { Expression: var e } ? e : throw new EvaluationException($"Unsupported collection element: {element}."));
+        }
+
+        Type? elementType = target.IsArray ? target.GetElementType()
+            : target.IsInterface && IsCollectionInterface(target) ? target.GetGenericArguments()[0]
+            : null;
+        if (elementType is not null)
+        {
+            Array array = Array.CreateInstance(elementType, elements.Count);
+            for (int i = 0; i < elements.Count; i++)
+            {
+                array.SetValue(Convert(Evaluate(elements[i], elementType), elementType), i);
+            }
+
+            return array;
+        }
+
+        if (target.GetConstructor(Type.EmptyTypes) is null || !typeof(System.Collections.IEnumerable).IsAssignableFrom(target))
+        {
+            throw new EvaluationException($"A collection expression cannot make a {target.Name}.");
+        }
+
+        object instance = Activator.CreateInstance(target)!;
+        MethodInfo[] adds = [.. target.GetMethods(BindingFlags.Public | BindingFlags.Instance).Where(m => m.Name == "Add" && m.GetParameters().Length == 1)];
+        foreach (ExpressionSyntax element in elements)
+        {
+            InvokeBest(adds, [EvaluateArgument(element)], $"{target.Name}.Add", (m, a) => ((MethodInfo)m).Invoke(instance, a));
+        }
+
+        return instance;
+    }
 
     /// <summary>Resolves a type syntax (predefined, dotted, nested, array).</summary>
     public Type ResolveType(TypeSyntax type) => type switch
@@ -326,7 +422,7 @@ public sealed class ExpressionEvaluator(IEvaluationScope scope)
 
     private object Create(Type type, ArgumentListSyntax? arguments, InitializerExpressionSyntax? initializer)
     {
-        object?[] args = arguments?.Arguments.Select(a => Evaluate(a.Expression)).ToArray() ?? [];
+        object?[] args = arguments?.Arguments.Select(a => EvaluateArgument(a.Expression)).ToArray() ?? [];
         object instance = args.Length == 0 && type.IsValueType
             ? Activator.CreateInstance(type)!
             : InvokeBest(type.GetConstructors(), args, $"constructor of {type.Name}", (m, a) => ((ConstructorInfo)m).Invoke(a))!;
@@ -336,7 +432,7 @@ public sealed class ExpressionEvaluator(IEvaluationScope scope)
             {
                 if (e is AssignmentExpressionSyntax { Left: IdentifierNameSyntax member } assignment)
                 {
-                    SetMember(instance, member.Identifier.Text, Evaluate(assignment.Right));
+                    SetMember(instance, member.Identifier.Text, EvaluateArgument(assignment.Right));
                 }
                 else
                 {
@@ -355,7 +451,7 @@ public sealed class ExpressionEvaluator(IEvaluationScope scope)
             Array array = Array.CreateInstance(elementType, initializer.Expressions.Count);
             for (int i = 0; i < initializer.Expressions.Count; i++)
             {
-                array.SetValue(Convert(Evaluate(initializer.Expressions[i]), elementType), i);
+                array.SetValue(Convert(Evaluate(initializer.Expressions[i], elementType), elementType), i);
             }
 
             return array;
@@ -410,7 +506,7 @@ public sealed class ExpressionEvaluator(IEvaluationScope scope)
 
     private object? Invoke(InvocationExpressionSyntax invocation)
     {
-        object?[] args = invocation.ArgumentList.Arguments.Select(a => Evaluate(a.Expression)).ToArray();
+        object?[] args = invocation.ArgumentList.Arguments.Select(a => EvaluateArgument(a.Expression)).ToArray();
         object? target;
         string name;
         if (invocation.Expression is MemberAccessExpressionSyntax access)
@@ -537,6 +633,17 @@ public sealed class ExpressionEvaluator(IEvaluationScope scope)
     {
         exact = false;
         converted = value;
+        if (value is TargetTyped targetTyped)
+        {
+            // new(...) or [...]: made for this parameter, which then takes it as it is.
+            if (!targetTyped.TryEvaluate(target, out converted))
+            {
+                return false;
+            }
+
+            value = converted;
+        }
+
         if (value is null)
         {
             return !target.IsValueType || Nullable.GetUnderlyingType(target) is not null;

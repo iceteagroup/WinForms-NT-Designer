@@ -513,7 +513,7 @@ namespace WinFormsNT.Designer.VisualStudio
         ///  The designer options: sent on every <c>ready</c> and when one changes; a member
         ///  that is null is left out (unchanged). The grid size is in design units, above zero.
         /// </summary>
-        public static string Settings(int? gridSize, bool? snapToGrid)
+        public static string Settings(int? gridSize, bool? snapToGrid, bool? modernCode = null)
         {
             JObject message = new JObject { ["type"] = "settings" };
             if (gridSize is int size)
@@ -524,6 +524,11 @@ namespace WinFormsNT.Designer.VisualStudio
             if (snapToGrid is bool snap)
             {
                 message["snapToGrid"] = snap;
+            }
+
+            if (modernCode is bool modern)
+            {
+                message["modernCode"] = modern;
             }
 
             return message.ToString(Newtonsoft.Json.Formatting.None);
@@ -549,9 +554,9 @@ namespace WinFormsNT.Designer.VisualStudio
         ///  nothing of the host's state. The designer options always; <c>readOnly</c> when the document is read-only for
         ///  the host (a debug session runs); <c>buildState</c> when Visual Studio's build runs.
         /// </summary>
-        public static IReadOnlyList<string> HostState(int gridSize, bool snapToGrid, bool debugging, bool building)
+        public static IReadOnlyList<string> HostState(int gridSize, bool snapToGrid, bool debugging, bool building, bool modernCode = true)
         {
-            List<string> messages = new List<string> { Settings(gridSize, snapToGrid) };
+            List<string> messages = new List<string> { Settings(gridSize, snapToGrid, modernCode) };
             if (debugging)
             {
                 messages.Add(ReadOnly(true, EditGate.DebuggingReason));
@@ -570,9 +575,13 @@ namespace WinFormsNT.Designer.VisualStudio
         ///  two <c>ready</c> a host sends changes); null when none did.
         /// </summary>
         public static string? SettingsChange(int gridSize, bool snapToGrid, int newGridSize, bool newSnapToGrid)
-            => gridSize == newGridSize && snapToGrid == newSnapToGrid
+            => SettingsChange(gridSize, snapToGrid, true, newGridSize, newSnapToGrid, true);
+
+        /// <summary>The <c>settings</c> message for a change of the designer options, "Write modern C#" among them; null when none changed.</summary>
+        public static string? SettingsChange(int gridSize, bool snapToGrid, bool modernCode, int newGridSize, bool newSnapToGrid, bool newModernCode)
+            => gridSize == newGridSize && snapToGrid == newSnapToGrid && modernCode == newModernCode
                 ? null
-                : Settings(gridSize == newGridSize ? (int?)null : newGridSize, snapToGrid == newSnapToGrid ? (bool?)null : newSnapToGrid);
+                : Settings(gridSize == newGridSize ? (int?)null : newGridSize, snapToGrid == newSnapToGrid ? (bool?)null : newSnapToGrid, modernCode == newModernCode ? (bool?)null : newModernCode);
 
         private static readonly string[] s_logLevels ={ "trace", "debug", "information", "warning", "error", "none" };
 

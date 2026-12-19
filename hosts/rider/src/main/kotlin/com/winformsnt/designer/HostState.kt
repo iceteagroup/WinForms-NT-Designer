@@ -40,7 +40,7 @@ object HostState {
      * document is read-only for the IDE (a debug session runs), and buildState when a build runs.
      */
     fun readyMessages(options: DesignerOptions, debugging: Boolean, building: Boolean): List<String> = listOfNotNull(
-        Messages.settings(options.gridSize, options.snapToGrid),
+        Messages.settings(options.gridSize, options.snapToGrid, options.modernCode),
         readOnlyMessage(true).takeIf { debugging },
         Messages.buildState(true).takeIf { building },
     )

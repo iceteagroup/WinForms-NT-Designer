@@ -177,8 +177,8 @@ describe("the options", () => {
   });
 
   it("the designer options: a whole grid size from 2 to 200, the server's defaults otherwise", () => {
-    assert.deepStrictEqual(defaultDesignerSettings, { gridSize: 8, snapToGrid: false });
-    assert.deepStrictEqual(designerSettings(16, true), { gridSize: 16, snapToGrid: true });
+    assert.deepStrictEqual(defaultDesignerSettings, { gridSize: 8, snapToGrid: false, modernCode: true });
+    assert.deepStrictEqual(designerSettings(16, true), { gridSize: 16, snapToGrid: true, modernCode: true });
     assert.deepStrictEqual(designerSettings(undefined, undefined), defaultDesignerSettings);
     assert.deepStrictEqual(designerSettings("16", "true"), defaultDesignerSettings);
     assert.deepStrictEqual(designerSettings(Number.NaN, 1), defaultDesignerSettings);
@@ -186,10 +186,12 @@ describe("the options", () => {
     assert.strictEqual(designerSettings(-4, false).gridSize, 2);
     assert.strictEqual(designerSettings(1000, false).gridSize, 200);
     assert.strictEqual(designerSettings(7.6, false).gridSize, 8);
+    assert.strictEqual(designerSettings(8, false, false).modernCode, false);
+    assert.strictEqual(designerSettings(8, false, "no").modernCode, true);
   });
 
   it("a ready page is sent the designer options", () => {
-    assert.deepStrictEqual(readyMessages({ settings: { gridSize: 16, snapToGrid: true }, debugging: false, building: false }), [{ type: "settings", gridSize: 16, snapToGrid: true }]);
+    assert.deepStrictEqual(readyMessages({ settings: { gridSize: 16, snapToGrid: true, modernCode: true }, debugging: false, building: false }), [{ type: "settings", gridSize: 16, snapToGrid: true, modernCode: true }]);
   });
 
   it("the timing lines of the log", () => {

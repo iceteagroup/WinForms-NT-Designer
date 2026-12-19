@@ -41,7 +41,8 @@ export async function startServer(args: string[] = [], dll?: string, host: "stan
     env["WINFORMS_NT_DESIGNER_TOKEN"] = hostToken;
   }
 
-  const child: ChildProcess = spawn("dotnet", [serverDll(dll), "--host", host, "--port", "0", "--no-browser", ...args], {
+  // The specs read the code the designer writes in Visual Studio's classic style.
+  const child: ChildProcess = spawn("dotnet", [serverDll(dll), "--host", host, "--port", "0", "--no-browser", "--classic-code", ...args], {
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });

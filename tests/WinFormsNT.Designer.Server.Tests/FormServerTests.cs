@@ -41,7 +41,7 @@ public abstract class FormServerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _sample = CreateSample();
-        _server = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None, Host = Host, Mcp = Mcp, McpDiscoveryRoot = McpDiscoveryRoot, Kestrel = Kestrel }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
+        _server = DesignerServer.Create(new ServerOptions { ClassicCode = true, ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None, Host = Host, Mcp = Mcp, McpDiscoveryRoot = McpDiscoveryRoot, Kestrel = Kestrel }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
         await _server.StartAsync();
         await _server.Project!.Initialized;
         Assert.Equal(ExpectsBuild, _server.Project.Current is not null);

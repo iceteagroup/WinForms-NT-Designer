@@ -141,7 +141,7 @@ export type FromHost =
   /** The IDE makes this document read-only (a debug session, a file it may not edit) or editable again (document/setReadOnly). */
   | { type: "readOnly"; readOnly: boolean; reason?: string }
   /** The IDE's designer options, the ones that changed (settings/changed); at least one. */
-  | { type: "settings"; gridSize?: number; snapToGrid?: boolean }
+  | { type: "settings"; gridSize?: number; snapToGrid?: boolean; modernCode?: boolean }
   /** The user cancelled, in the IDE, the build the page said can be cancelled (<c>buildProgress</c>). */
   | { type: "cancelBuild" };
 
@@ -166,9 +166,10 @@ export function isFromHost(data: unknown): data is FromHost {
     || (m["type"] === "buildState" && typeof m["building"] === "boolean")
     || (m["type"] === "readOnly" && typeof m["readOnly"] === "boolean" && (m["reason"] === undefined || typeof m["reason"] === "string"))
     || (m["type"] === "settings"
-      && (m["gridSize"] !== undefined || m["snapToGrid"] !== undefined)
+      && (m["gridSize"] !== undefined || m["snapToGrid"] !== undefined || m["modernCode"] !== undefined)
       && (m["gridSize"] === undefined || (typeof m["gridSize"] === "number" && Number.isFinite(m["gridSize"]) && m["gridSize"] > 0))
-      && (m["snapToGrid"] === undefined || typeof m["snapToGrid"] === "boolean"));
+      && (m["snapToGrid"] === undefined || typeof m["snapToGrid"] === "boolean")
+      && (m["modernCode"] === undefined || typeof m["modernCode"] === "boolean"));
 }
 
 /** How the client and its host exchange messages. */
@@ -511,6 +512,7 @@ export function connectHost(
         client.notify("settings/changed", {
           ...(message.gridSize === undefined ? {} : { gridSize: message.gridSize }),
           ...(message.snapToGrid === undefined ? {} : { snapToGrid: message.snapToGrid }),
+          ...(message.modernCode === undefined ? {} : { modernCode: message.modernCode }),
         });
         break;
     }

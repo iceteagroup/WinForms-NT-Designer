@@ -157,7 +157,7 @@ class BridgeFixturesTest {
                 "tool" -> Messages.tool(m.get("itemId").takeUnless { it.isJsonNull }?.asString)
                 "addTool" -> Messages.addTool(m.get("itemId").asString)
                 "toolDrag" -> Messages.toolDrag(m.get("itemId").asString, m.get("phase").asString, m.get("x")?.asInt, m.get("y")?.asInt)
-                "settings" -> Messages.settings(m.get("gridSize")?.asInt, m.get("snapToGrid")?.asBoolean)!!
+                "settings" -> Messages.settings(m.get("gridSize")?.asInt, m.get("snapToGrid")?.asBoolean, m.get("modernCode")?.asBoolean)!!
                 "readOnly" -> Messages.readOnly(m.get("readOnly").asBoolean, m.get("reason")?.asString)
                 "buildState" -> Messages.buildState(m.get("building").asBoolean)
                 "theme" -> Messages.theme(

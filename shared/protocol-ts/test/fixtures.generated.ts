@@ -1101,7 +1101,8 @@ export const messageFixtures = [
     file: "messages/settings-changed.params.json",
     value: {
       "gridSize": 7.5,
-      "snapToGrid": false
+      "snapToGrid": false,
+      "modernCode": true
     } satisfies P.SettingsChangedParams,
   },
   {

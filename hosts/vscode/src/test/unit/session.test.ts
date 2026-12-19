@@ -23,7 +23,7 @@ class Host implements SessionHost<Server> {
   readonly others: ToHostMessage[] = [];
   readonly logged: string[] = [];
   documents: OpenDocument[] = [];
-  hostState: HostState = { settings: { gridSize: 8, snapToGrid: false }, debugging: false, building: false };
+  hostState: HostState = { settings: { gridSize: 8, snapToGrid: false, modernCode: true }, debugging: false, building: false };
   /** What VS Code makes of the next changes. */
   result: ApplyResult = { applied: true };
   next: Server | Error | Promise<Server> = { name: "one" };
@@ -134,7 +134,7 @@ class Host implements SessionHost<Server> {
 
 describe("DesignerSession", () => {
   const starting = "status: Starting the designer for App.csproj...";
-  const settings = { type: "settings", gridSize: 8, snapToGrid: false };
+  const settings = { type: "settings", gridSize: 8, snapToGrid: false, modernCode: true };
 
   it("starts: the status, the server, the page; ready gives the document", async () => {
     const host = new Host();
@@ -181,7 +181,7 @@ describe("DesignerSession", () => {
     // Restart: a new server and page; the unsaved documents of the form go to it when it is ready.
     const two = { name: "two" };
     host.next = two;
-    host.hostState = { settings: { gridSize: 16, snapToGrid: true }, debugging: false, building: false };
+    host.hostState = { settings: { gridSize: 16, snapToGrid: true, modernCode: true }, debugging: false, building: false };
     host.documents = [
       { path: join("p", "F.Designer.cs"), text: "unsaved", dirty: true },
       { path: join("p", "G.cs"), text: "another form", dirty: true },
@@ -194,7 +194,7 @@ describe("DesignerSession", () => {
     await session.message({ type: "ready", documentId: 1 });
     assert.deepStrictEqual(host.take(), ["document 1"]);
     // The unsaved text first, then VS Code's state: again on every ready, here with the options as they are now.
-    assert.deepStrictEqual(host.posted, [{ type: "reload", path: join("p", "F.Designer.cs"), text: "unsaved" }, { type: "settings", gridSize: 16, snapToGrid: true }]);
+    assert.deepStrictEqual(host.posted, [{ type: "reload", path: join("p", "F.Designer.cs"), text: "unsaved" }, { type: "settings", gridSize: 16, snapToGrid: true, modernCode: true }]);
 
     // The second server stops too: the same again, with no exit code.
     session.serverExited(one, 7);
@@ -364,7 +364,7 @@ describe("DesignerSession", () => {
 
   it("a ready page is told VS Code's state: read-only while debugging, a build that runs", async () => {
     const host = new Host();
-    host.hostState = { settings: { gridSize: 8, snapToGrid: false }, debugging: true, building: true };
+    host.hostState = { settings: { gridSize: 8, snapToGrid: false, modernCode: true }, debugging: true, building: true };
     const session = new DesignerSession(host);
     await session.start();
     // Before the page is shown and ready nothing is posted: ready sends it all.

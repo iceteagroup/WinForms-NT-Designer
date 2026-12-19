@@ -125,7 +125,7 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
                         (m["colors"] as JObject)?.Properties().ToDictionary(p => p.Name, p => (string)p.Value!),
                         (string?)m["font"]?["family"],
                         (int?)m["font"]?["size"]),
-                    "settings" => Messages.Settings((int?)m["gridSize"], (bool?)m["snapToGrid"]),
+                    "settings" => Messages.Settings((int?)m["gridSize"], (bool?)m["snapToGrid"], (bool?)m["modernCode"]),
                     "buildState" => Messages.BuildState((bool)m["building"]!),
                     "readOnly" => Messages.ReadOnly((bool)m["readOnly"]!, (string?)m["reason"]),
                     _ => throw new Xunit.Sdk.XunitException($"This host has no writer for \"{fixture.Type}\" (\"{fixture.Name}\")."),

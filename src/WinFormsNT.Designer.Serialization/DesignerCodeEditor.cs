@@ -263,6 +263,78 @@ public sealed class DesignerCodeEditor
 
     public DesignerCode Code { get; private set; }
 
+    /// <summary>How the code this editor adds or rewrites is written (<see cref="DesignerCodeStyle.Classic"/> by default).</summary>
+    public DesignerCodeStyle Style { get; set; } = DesignerCodeStyle.Classic;
+
+    /// <summary>
+    ///  Resolves a type name as the file writes it (<c>System.Windows.Forms.Button</c>), null giving the type of the
+    ///  designed class's root (its base class): what tells <see cref="DesignerCodeStyle.TargetTypedNew"/> whether a
+    ///  property's value can be <c>new(...)</c>, and <see cref="DesignerCodeStyle.CollectionExpressions"/> whether an
+    ///  <c>AddRange</c> can take <c>[...]</c>. Without it, values and lists keep their types written.
+    /// </summary>
+    public Func<string?, Type?>? Types { get; set; }
+
+    /// <summary>The type of a member path of a component (<c>this</c>, a field, a local), or null when it is not known.</summary>
+    private Type? MemberTypeOf(string target, string member)
+    {
+        if (Types is null)
+        {
+            return null;
+        }
+
+        string? typeName = target == "this" ? null
+            : Code.Fields.FirstOrDefault(f => f.Name == target)?.TypeName ?? Code.Locals.FirstOrDefault(l => l.Name == target)?.TypeName;
+        if (target != "this" && typeName is null or "var")
+        {
+            return null;
+        }
+
+        return Types(typeName) is { } owner ? DesignerCodeStyle.MemberType(owner, member) : null;
+    }
+
+    /// <summary>
+    ///  A value as the style writes it for a member of type <paramref name="memberType"/>: <c>new T(...)</c> of exactly
+    ///  that type becomes <c>new(...)</c> (with its initializer, if any); any other value stays as it is.
+    /// </summary>
+    private string TargetTyped(Type? memberType, string valueCode)
+    {
+        if (!Style.TargetTypedNew || memberType is null || Types is null
+            || SyntaxFactory.ParseExpression(valueCode) is not ObjectCreationExpressionSyntax creation || creation.ContainsDiagnostics
+            || Types(creation.Type.ToString()) != memberType)
+        {
+            return valueCode;
+        }
+
+        return ImplicitNew(creation);
+    }
+
+    /// <summary>A creation of the type <paramref name="typeName"/> as written (<c>new T(...)</c>) as the style writes it for a declaration of that type.</summary>
+    private string TargetTyped(string typeName, string creationCode)
+    {
+        if (!Style.TargetTypedNew || SyntaxFactory.ParseExpression(creationCode) is not ObjectCreationExpressionSyntax creation || creation.ContainsDiagnostics
+            || !SyntaxFactory.AreEquivalent(creation.Type, SyntaxFactory.ParseTypeName(typeName)))
+        {
+            return creationCode;
+        }
+
+        return ImplicitNew(creation);
+    }
+
+    /// <summary>The type of a member of a value of the type <paramref name="typeName"/> (a cell style's <c>BackColor</c>), or null.</summary>
+    private Type? LocalMemberType(string typeName, string member)
+        => Types?.Invoke(typeName) is { } type ? DesignerCodeStyle.MemberType(type, member) : null;
+
+    /// <summary><c>new T(a, b) { ... }</c> as <c>new(a, b) { ... }</c>.</summary>
+    private static string ImplicitNew(ObjectCreationExpressionSyntax creation)
+        => $"new({creation.ArgumentList?.Arguments.ToFullString()}){(creation.Initializer is { } initializer ? " " + initializer.ToFullString().Trim() : "")}";
+
+    /// <summary>
+    ///  Whether a new <c>AddRange</c> of a collection takes its items as <c>[ ... ]</c> (<see cref="DesignerCodeStyle.CollectionExpressions"/>):
+    ///  when the collection's type is known and no other overload could take it; else <c>new T[] { ... }</c>.
+    /// </summary>
+    private bool TakesCollectionExpression(string target, string member)
+        => Style.CollectionExpressions && MemberTypeOf(target, member) is { } collection && DesignerCodeStyle.AddRangeTakesCollectionExpression(collection);
+
     /// <summary>
     ///  The names of the components the designed class inherits, given by whoever loaded the design: a base
     ///  class's field has no declaration in this file, so a local of that name does not stand for the component
@@ -302,11 +374,14 @@ public sealed class DesignerCodeEditor
     {
         (component, property) = OfPart(component, property);
         string target = Normalize(component);
-        valueCode = Localize(valueCode);
+        string classic = Localize(valueCode);
+        valueCode = TargetTyped(MemberTypeOf(target, property), classic);
         if (Find(StatementKind.Assign, target, property) is { } existing)
         {
-            // Same tokens (whitespace and line breaks aside, e.g. Visual Studio's multi-line decimal arrays): nothing to do.
-            if (SyntaxFactory.ParseExpression(valueCode).IsEquivalentTo(existing.Value!, topLevel: false))
+            // Same tokens (whitespace and line breaks aside, e.g. Visual Studio's multi-line decimal arrays), in either
+            // style (new Point(1, 2) or new(1, 2)): nothing to do.
+            if (SyntaxFactory.ParseExpression(valueCode).IsEquivalentTo(existing.Value!, topLevel: false)
+                || SyntaxFactory.ParseExpression(classic).IsEquivalentTo(existing.Value!, topLevel: false))
             {
                 return [];
             }
@@ -327,7 +402,7 @@ public sealed class DesignerCodeEditor
     /// <summary>The object initializer of a component's creation (<c>new Button { ... }</c>), or null.</summary>
     private InitializerExpressionSyntax? InitializerOf(string component)
         => Code.Statements.FirstOrDefault(s => s.Element is null && s.Kind is StatementKind.Create or StatementKind.Local && s.Component == component)?.Value
-            is ObjectCreationExpressionSyntax { Initializer: { } initializer } && initializer.IsKind(SyntaxKind.ObjectInitializerExpression) ? initializer : null;
+            is BaseObjectCreationExpressionSyntax { Initializer: { } initializer } && initializer.IsKind(SyntaxKind.ObjectInitializerExpression) ? initializer : null;
 
     /// <summary>
     ///  An element added at the end of an object initializer, written as its others are: on a line of its own when the
@@ -393,14 +468,14 @@ public sealed class DesignerCodeEditor
             int position = Code.Locals.Where(l => l.TypeName == value.TypeName && l.Statement.LineSpan.Start <= first + 1
                     || l.TypeName == value.TypeName && !Code.Statements.Any(c => c.Kind == StatementKind.Create && c.LineSpan.Start < l.Statement.LineSpan.Start))
                 .Select(l => (int?)l.Statement.LineSpan.End).Max() ?? first;
-            Apply(new TextEdit(position, position, $"{StatementIndent()}{value.TypeName} {name} = {Localize(value.CreationCode)};{NewLine}"));
+            Apply(new TextEdit(position, position, $"{StatementIndent()}{value.TypeName} {name} = {TargetTyped(value.TypeName, Localize(value.CreationCode))};{NewLine}"));
         }
 
         SetProperty(component, property, name);
         System.Text.StringBuilder properties = new();
         foreach ((string set, string code) in value.Properties.OrderBy(p => p.Property, StringComparer.OrdinalIgnoreCase))
         {
-            properties.Append(StatementIndent()).Append(name).Append('.').Append(set).Append(" = ").Append(Localize(code)).Append(';').Append(NewLine);
+            properties.Append(StatementIndent()).Append(name).Append('.').Append(set).Append(" = ").Append(TargetTyped(LocalMemberType(value.TypeName, set), Localize(code))).Append(';').Append(NewLine);
         }
 
         if (properties.Length > 0 && Find(StatementKind.Assign, target, member) is { } assignment)
@@ -488,7 +563,15 @@ public sealed class DesignerCodeEditor
 
         string items = string.Join("," + NewLine, itemCodes.Select(code => itemIndent + code));
 
-        string line = $"{Access(target, member + ".AddRange")}(new {elementType}[] {{{NewLine}{items}}});";
+        // A list the file writes with [...] keeps it; one it writes as an array keeps that (a minimal diff); a new one is
+        // the style's.
+        bool collectionExpression = existing.FirstOrDefault(s => s.Member == member + ".AddRange")?.Node is ExpressionStatementSyntax
+        {
+            Expression: InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: var argument }] }
+        } ? argument is CollectionExpressionSyntax && Style.CollectionExpressions : TakesCollectionExpression(target, member);
+        string line = collectionExpression
+            ? $"{Access(target, member + ".AddRange")}([{NewLine}{items}]);"
+            : $"{Access(target, member + ".AddRange")}(new {elementType}[] {{{NewLine}{items}}});";
 
         // The later statements go; the first is replaced where it is (a minimal diff), or the new one is inserted in order.
         List<TextEdit> edits = [];
@@ -623,9 +706,9 @@ public sealed class DesignerCodeEditor
                 // The creation is replaced only when it says something else: the same call written another way
                 // (short type names under the file's usings) stays as it is.
                 DesignerLocal local = Code.Locals.First(l => l.Name == existing);
-                if (!item.KeepCreation && local.Statement.Value is { } value && CanonicalItem(creation) != CanonicalItem(value.ToString()))
+                if (!item.KeepCreation && local.Statement.Value is { } value && CanonicalItem(creation) != CanonicalItem(Code.ExplicitCreation(local.Statement)?.ToString() ?? value.ToString()))
                 {
-                    Apply(new TextEdit(value.SpanStart, value.Span.End, creation));
+                    Apply(new TextEdit(value.SpanStart, value.Span.End, TargetTyped(item.TypeName, creation)));
                 }
 
                 continue;
@@ -635,7 +718,7 @@ public sealed class DesignerCodeEditor
             names.Add(name);
             added.Add(name);
             int position = LocalPosition();
-            Apply(new TextEdit(position, position, $"{StatementIndent()}{item.TypeName} {name} = {creation};{NewLine}"));
+            Apply(new TextEdit(position, position, $"{StatementIndent()}{item.TypeName} {name} = {TargetTyped(item.TypeName, creation)};{NewLine}"));
         }
 
         // The collection's statement names the locals (bare: they are locals), then the properties go before it.
@@ -730,7 +813,7 @@ public sealed class DesignerCodeEditor
             string array = $"new {elementType}[] {{{NewLine}{StatementIndent()}            {string.Join($",{NewLine}{StatementIndent()}            ", children)}}}";
             string creation = Localize(item.CreationCode.Replace(TreeLocal.ChildrenToken, array, StringComparison.Ordinal));
             int position = LocalPosition();
-            Apply(new TextEdit(position, position, $"{StatementIndent()}{item.TypeName} {name} = {creation};{NewLine}"));
+            Apply(new TextEdit(position, position, $"{StatementIndent()}{item.TypeName} {name} = {TargetTyped(item.TypeName, creation)};{NewLine}"));
             added.Add(name);
             written.Add((name, item));
             return name;
@@ -879,7 +962,7 @@ public sealed class DesignerCodeEditor
             && !Code.Statements.Any(s => s.Kind == StatementKind.Create && s.Component == "components"))
         {
             int first = FirstStatementPosition();
-            edits.Add(Apply(new TextEdit(first, first, $"{statementIndent}this.components = new System.ComponentModel.Container();{NewLine}")));
+            edits.Add(Apply(new TextEdit(first, first, $"{statementIndent}this.components = {(Code.Fields.FirstOrDefault(f => f.Name == "components") is { } container ? TargetTyped(container.TypeName, "new System.ComponentModel.Container()") : "new System.ComponentModel.Container()")};{NewLine}")));
         }
 
         // Creation: after the last creation, else before everything else (before the first section's header too: the
@@ -887,7 +970,8 @@ public sealed class DesignerCodeEditor
         DesignerStatement? lastCreate = Code.Statements.LastOrDefault(s => s.Kind == StatementKind.Create);
         int createPosition = lastCreate?.LineSpan.End ?? FirstStatementPosition();
         string arguments = component.ConstructorArguments is null ? "" : Localize(component.ConstructorArguments);
-        string creation = $"{statementIndent}this.{component.Name} = new {component.TypeName}({arguments});{NewLine}";
+        string created = Style.TargetTypedNew ? $"new({arguments})" : $"new {component.TypeName}({arguments})";
+        string creation = $"{statementIndent}this.{component.Name} = {created};{NewLine}";
         if (component.IsLocal)
         {
             // A local's declaration: after the creations and the locals declared before the sections.
@@ -896,20 +980,20 @@ public sealed class DesignerCodeEditor
                 createPosition = lastLocal.LineSpan.End;
             }
 
-            creation = $"{statementIndent}{component.TypeName} {component.Name} = new {component.TypeName}({arguments});{NewLine}";
+            creation = $"{statementIndent}{component.TypeName} {component.Name} = {created};{NewLine}";
         }
 
         // The written text, not the one asked for: Apply shortens the names (new DataRepeater() in a file with the using),
         // and a position past the creation counted with the long name would land inside the next statement.
-        TextEdit created = Apply(new TextEdit(createPosition, createPosition, creation));
-        edits.Add(created);
-        int afterCreation = createPosition + created.NewText.Length;
+        TextEdit written = Apply(new TextEdit(createPosition, createPosition, creation));
+        edits.Add(written);
+        int afterCreation = createPosition + written.NewText.Length;
 
         // The values its statements name: declared among the method's locals, after the creation.
         foreach (NewLocal local in component.Locals)
         {
             int at = Math.Max(LocalPosition(), afterCreation);
-            edits.Add(Apply(new TextEdit(at, at, $"{statementIndent}{local.TypeName} {local.Name} = {Localize(local.CreationCode)};{NewLine}")));
+            edits.Add(Apply(new TextEdit(at, at, $"{statementIndent}{local.TypeName} {local.Name} = {TargetTyped(local.TypeName, Localize(local.CreationCode))};{NewLine}")));
         }
 
         // ISupportInitialize (a DataGridView, a BindingSource, a PictureBox...): BeginInit after the other BeginInit calls
@@ -944,7 +1028,8 @@ public sealed class DesignerCodeEditor
             yield return line;
         }
 
-        List<(string Key, string Line)> lines = [.. component.Properties.Select(p => (p.Property, $"{Access(component.Name, p.Property)} = {Localize(p.Code)};"))
+        Type? componentType = Types?.Invoke(component.TypeName);
+        List<(string Key, string Line)> lines = [.. component.Properties.Select(p => (p.Property, $"{Access(component.Name, p.Property)} = {TargetTyped(componentType is null ? null : DesignerCodeStyle.MemberType(componentType, p.Property), Localize(p.Code))};"))
             .Concat(component.Statements.Select(statement => (statement.StartsWith("resources.ApplyResources(", StringComparison.Ordinal) ? component.ApplyResourcesAt ?? "" : MemberOf(statement), Localize(statement.ReplaceLineEndings(NewLine)))))
             .OrderBy(l => l.Item1, StringComparer.OrdinalIgnoreCase)
             .SelectMany(WithLocals)];
@@ -1475,7 +1560,7 @@ public sealed class DesignerCodeEditor
         }
 
         int first = Code.Statements.FirstOrDefault()?.LineSpan.Start ?? BodyInsertPosition();
-        return [Apply(new TextEdit(first, first, $"{StatementIndent()}System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof({Code.ClassName}));{NewLine}"))];
+        return [Apply(new TextEdit(first, first, $"{StatementIndent()}System.ComponentModel.ComponentResourceManager resources = {(Style.TargetTypedNew ? "new" : "new System.ComponentModel.ComponentResourceManager")}(typeof({Code.ClassName}));{NewLine}"))];
     }
 
     /// <summary>The <c>resources.ApplyResources</c> call of a new component, named as a field (the writer names a local without <c>this.</c>).</summary>
@@ -1810,7 +1895,10 @@ public sealed class DesignerCodeEditor
         return edits;
     }
 
-    /// <summary>Adds <c>this.component.Event += new DelegateType(this.handler);</c> after the component's other statements.</summary>
+    /// <summary>
+    ///  Adds <c>this.component.Event += new DelegateType(this.handler);</c> (<c>+= this.handler;</c> with
+    ///  <see cref="DesignerCodeStyle.MethodGroupEvents"/>) after the component's other statements.
+    /// </summary>
     public IReadOnlyList<TextEdit> AddEventHandler(string component, string eventName, string delegateTypeName, string handler)
     {
         string target = Normalize(component);
@@ -1819,7 +1907,9 @@ public sealed class DesignerCodeEditor
             return [];
         }
 
-        string line = $"{Access(target, eventName)} += new {delegateTypeName}(this.{handler});";
+        string line = Style.MethodGroupEvents
+            ? $"{Access(target, eventName)} += this.{handler};"
+            : $"{Access(target, eventName)} += new {delegateTypeName}(this.{handler});";
         string section = target == "this" ? Code.ClassName : target;
         DesignerStatement? last = Code.Statements.LastOrDefault(s => s.Block == section && s.Component == target && !s.IsLayoutCall);
         if (last is null && _inheritedNames.Contains(target))

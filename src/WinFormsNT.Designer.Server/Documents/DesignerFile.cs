@@ -56,6 +56,44 @@ public sealed class DesignerFile
         {
             Editor = new DesignerCodeEditor(text);
         }
+
+        Editor.Types = ResolveType;
+    }
+
+    /// <summary>
+    ///  How the code the designer writes is written: the "Write modern C#" option (<see cref="DesignerCodeStyle.Modern"/>
+    ///  for the project's LangVersion) or <see cref="DesignerCodeStyle.Classic"/>. A VB form's projection is always
+    ///  classic: what the designer writes there becomes VB.
+    /// </summary>
+    public DesignerCodeStyle CodeStyle
+    {
+        get => _codeStyle;
+        set
+        {
+            _codeStyle = value;
+            Editor.Style = EditorStyle;
+        }
+    }
+
+    private DesignerCodeStyle _codeStyle = DesignerCodeStyle.Classic;
+
+    private DesignerCodeStyle EditorStyle => _vb is null ? _codeStyle : DesignerCodeStyle.Classic;
+
+    /// <summary>
+    ///  A type name the designer file writes, as the last load resolves it (null: the designed class's root type): what
+    ///  tells the editor the type of a property it writes a value of.
+    /// </summary>
+    private Type? ResolveType(string? typeName)
+    {
+        try
+        {
+            return Design is not { } design ? null : typeName is null ? design.RootType : design.Types?.Resolve(typeName);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A type that cannot be loaded: its value keeps its type written.
+            return null;
+        }
     }
 
     /// <summary>A VB form's projection, null for a C# form: <see cref="Editor"/> edits its <see cref="VisualBasicDesign.Shadow"/>.</summary>
@@ -737,7 +775,7 @@ public sealed class DesignerFile
     public IReadOnlyList<string> ProjectImports { get; private set; } = [];
 
     /// <summary>An editor of <paramref name="text"/> that knows what the last load found (the base class's components).</summary>
-    private DesignerCodeEditor NewEditor(string text) => new(text) { InheritedNames = _inheritedNames };
+    private DesignerCodeEditor NewEditor(string text) => new(text) { InheritedNames = _inheritedNames, Style = EditorStyle, Types = ResolveType };
 
     /// <summary>
     ///  Runs one designer transaction: <paramref name="change"/> edits the text through <see cref="Editor"/>, and the

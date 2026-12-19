@@ -10,7 +10,7 @@ namespace WinFormsNT.Designer.Serialization;
 /// <summary>What a statement of InitializeComponent does, as far as the designer is concerned.</summary>
 public enum StatementKind
 {
-    /// <summary><c>this.x = new T(...);</c> (a field of the designed class).</summary>
+    /// <summary><c>this.x = new T(...);</c> or <c>this.x = new(...);</c> (a field of the designed class).</summary>
     Create,
 
     /// <summary><c>this.x.P = value;</c> or <c>this.P = value;</c> (root).</summary>
@@ -189,6 +189,33 @@ public sealed class DesignerCode
     ///  user: the designer's statements keep naming the field, <c>this.name</c>).
     /// </summary>
     public bool IsLocal(string name) => _localNames.Contains(name) && !_fieldNames.Contains(name);
+
+    /// <summary>
+    ///  The type a creation statement makes, as written: <c>T</c> of <c>new T(...)</c>, or for a target-typed
+    ///  <c>new(...)</c> the type of the field (<c>this.x = new();</c>) or of the local (<c>Label x = new();</c>) it is
+    ///  assigned to. Null when it is not written in this file (a base class's field) or the local is <c>var</c>.
+    /// </summary>
+    public string? CreatedTypeName(DesignerStatement statement) => statement.Value switch
+    {
+        ObjectCreationExpressionSyntax creation => creation.Type.ToString(),
+        ImplicitObjectCreationExpressionSyntax when statement.Kind == StatementKind.Create
+            => Fields.FirstOrDefault(f => f.Name == statement.Component)?.TypeName,
+        ImplicitObjectCreationExpressionSyntax when statement.Kind == StatementKind.Local
+            => Locals.FirstOrDefault(l => ReferenceEquals(l.Statement.Node, statement.Node))?.TypeName is { } declared && declared != "var" ? declared : null,
+        _ => null,
+    };
+
+    /// <summary>
+    ///  A creation statement's value as <c>new T(...)</c>: a target-typed <c>new(...)</c> with the type
+    ///  <see cref="CreatedTypeName"/> gives it (a node of no tree, for evaluation), or null.
+    /// </summary>
+    public ObjectCreationExpressionSyntax? ExplicitCreation(DesignerStatement statement) => statement.Value switch
+    {
+        ObjectCreationExpressionSyntax creation => creation,
+        ImplicitObjectCreationExpressionSyntax targetTyped when CreatedTypeName(statement) is { } type
+            => SyntaxFactory.ObjectCreationExpression(SyntaxFactory.Token(SyntaxKind.NewKeyword).WithTrailingTrivia(SyntaxFactory.Space), SyntaxFactory.ParseTypeName(type), targetTyped.ArgumentList, targetTyped.Initializer),
+        _ => null,
+    };
 
     /// <summary>
     ///  Whether a new field or local cannot take <paramref name="name"/>: a field of the class has it, or InitializeComponent
@@ -384,7 +411,7 @@ public sealed class DesignerCode
 
             // The values an object initializer of a constructor sets (new Button { Text = "Save" }): statements of the component
             // too, each its element.
-            if (InConstructor && classified is { Kind: StatementKind.Local or StatementKind.Create, Component: { } created, Value: ObjectCreationExpressionSyntax { Initializer: { } initializer } }
+            if (InConstructor && classified is { Kind: StatementKind.Local or StatementKind.Create, Component: { } created, Value: BaseObjectCreationExpressionSyntax { Initializer: { } initializer } }
                 && initializer.IsKind(SyntaxKind.ObjectInitializerExpression))
             {
                 foreach (AssignmentExpressionSyntax element in initializer.Expressions.OfType<AssignmentExpressionSyntax>())
@@ -488,7 +515,7 @@ public sealed class DesignerCode
             case AssignmentExpressionSyntax assignment when Of(assignment.Left) is { } target:
                 return assignment.Kind() switch
                 {
-                    SyntaxKind.SimpleAssignmentExpression when target.Member is null && assignment.Right is ObjectCreationExpressionSyntax
+                    SyntaxKind.SimpleAssignmentExpression when target.Member is null && assignment.Right is BaseObjectCreationExpressionSyntax
                         => Make(StatementKind.Create, target.Component, null, assignment.Right),
                     SyntaxKind.SimpleAssignmentExpression when target.Member is not null => Make(StatementKind.Assign, target.Component, target.Member, assignment.Right),
                     // A lambda handler (a constructor's) is code, kept as written and never run here.

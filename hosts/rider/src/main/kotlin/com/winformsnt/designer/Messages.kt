@@ -248,12 +248,13 @@ object Messages {
      * The designer options: the members given only; null when there is none (the bridge refuses a settings
      * message without a member).
      */
-    fun settings(gridSize: Int?, snapToGrid: Boolean?): String? {
-        if (gridSize == null && snapToGrid == null) return null
+    fun settings(gridSize: Int?, snapToGrid: Boolean?, modernCode: Boolean? = null): String? {
+        if (gridSize == null && snapToGrid == null && modernCode == null) return null
         return JsonObject().apply {
             addProperty("type", "settings")
             gridSize?.let { addProperty("gridSize", it) }
             snapToGrid?.let { addProperty("snapToGrid", it) }
+            modernCode?.let { addProperty("modernCode", it) }
         }.toString()
     }
 

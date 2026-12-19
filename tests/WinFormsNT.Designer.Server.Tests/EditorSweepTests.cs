@@ -119,7 +119,7 @@ public sealed class EditorSweepTests
         {
             // The server's log, for a failure's stack: in the file EDITOR_SWEEP_LOG names.
             string? log = Environment.GetEnvironmentVariable("EDITOR_SWEEP_LOG") is { Length: > 0 } named ? named : null;
-            DesignerServer server = DesignerServer.Create(new ServerOptions { ProjectPath = projectPath, LogLevel = log is null ? ServerLogLevel.None : ServerLogLevel.Debug, LogPath = log, Host = HostKind.Standalone }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
+            DesignerServer server = DesignerServer.Create(new ServerOptions { ClassicCode = true, ProjectPath = projectPath, LogLevel = log is null ? ServerLogLevel.None : ServerLogLevel.Debug, LogPath = log, Host = HostKind.Standalone }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
             await server.StartAsync();
             try
             {

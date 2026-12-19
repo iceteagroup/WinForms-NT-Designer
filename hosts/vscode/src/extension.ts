@@ -64,7 +64,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   // The designer options every page is sent when it is ready and when they change.
   const settings = () => {
     const values = vscode.workspace.getConfiguration("winformsNT.designer");
-    return designerSettings(values.get<unknown>("gridSize"), values.get<unknown>("snapToGrid"));
+    return designerSettings(values.get<unknown>("gridSize"), values.get<unknown>("snapToGrid"), values.get<unknown>("modernCode"));
   };
   // The .NET debug sessions and the build tasks that run: the designers are read-only while one debugs, and
   // the servers hold their reload while one builds. Both are VS Code's, not a project's: every designer is told. A
@@ -147,7 +147,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
         return;
       }
 
-      if (e.affectsConfiguration("winformsNT.designer.gridSize") || e.affectsConfiguration("winformsNT.designer.snapToGrid")) {
+      if (e.affectsConfiguration("winformsNT.designer.gridSize") || e.affectsConfiguration("winformsNT.designer.snapToGrid") || e.affectsConfiguration("winformsNT.designer.modernCode")) {
         postToDesigners(fromHost.settings(settings()));
       }
 

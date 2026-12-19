@@ -25,6 +25,8 @@ data class DesignerOptions(
     /** The grid's cell, in pixels: the step of a snapped move, resize and nudge. */
     val gridSize: Int = Options.DEFAULT_GRID_SIZE,
     val snapToGrid: Boolean = false,
+    /** Write modern C#: target-typed new(), method group event handlers and collection expressions in .Designer.cs files. */
+    val modernCode: Boolean = true,
 )
 
 /** A setting as it is used, and what is wrong with the value it was given (null: nothing). */
@@ -148,15 +150,15 @@ object Options {
         "the server's file changed".takeIf { started.dll != wanted.dll },
     ).joinToString(", ").ifEmpty { "its settings changed" }
 
-    /** The grid size and snap to grid as the pages get them: a whole number from 2 to 200. */
-    fun designerOptions(gridSize: Int, snapToGrid: Boolean): DesignerOptions =
-        DesignerOptions(gridSize.coerceIn(LEAST_GRID_SIZE, MOST_GRID_SIZE), snapToGrid)
+    /** The grid size, snap to grid and modern C# as the pages get them: a grid size is a whole number from 2 to 200. */
+    fun designerOptions(gridSize: Int, snapToGrid: Boolean, modernCode: Boolean = true): DesignerOptions =
+        DesignerOptions(gridSize.coerceIn(LEAST_GRID_SIZE, MOST_GRID_SIZE), snapToGrid, modernCode)
 
     /**
      * The settings message of a change of the designer options: the members that changed only; null when none did.
      */
     fun settingsChange(before: DesignerOptions, after: DesignerOptions): String? =
-        Messages.settings(after.gridSize.takeIf { it != before.gridSize }, after.snapToGrid.takeIf { it != before.snapToGrid })
+        Messages.settings(after.gridSize.takeIf { it != before.gridSize }, after.snapToGrid.takeIf { it != before.snapToGrid }, after.modernCode.takeIf { it != before.modernCode })
 
     /** A server's start, for the log: from the process's start to its port line. */
     fun startedText(projectName: String, milliseconds: Long, port: Int, options: StartOptions): String =

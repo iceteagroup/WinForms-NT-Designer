@@ -155,6 +155,7 @@ class OptionsTest {
         assertEquals("""{"type":"settings","gridSize":16}""", Options.settingsChange(before, before.copy(gridSize = 16)))
         assertEquals("""{"type":"settings","snapToGrid":true}""", Options.settingsChange(before, before.copy(snapToGrid = true)))
         assertEquals("""{"type":"settings","gridSize":4,"snapToGrid":true}""", Options.settingsChange(before, DesignerOptions(4, true)))
+        assertEquals("""{"type":"settings","modernCode":false}""", Options.settingsChange(before, before.copy(modernCode = false)))
     }
 
     @Test

@@ -10,7 +10,7 @@ class HostStateTest {
     @Test
     fun aReadyPageGetsTheSettings_ReadOnlyWhileDebugging_AndTheBuildThatRuns() {
         val options = DesignerOptions(16, true)
-        val settings = """{"type":"settings","gridSize":16,"snapToGrid":true}"""
+        val settings = """{"type":"settings","gridSize":16,"snapToGrid":true,"modernCode":true}"""
         val readOnly = """{"type":"readOnly","readOnly":true,"reason":"Read-only while debugging."}"""
         val building = """{"type":"buildState","building":true}"""
 

@@ -143,7 +143,7 @@ public sealed partial class DocumentHost
             _logger.LogWarning("settings/changed: a grid size outside {Minimum} to {Maximum} was ignored.", DesignerPreferences.MinGridSize, DesignerPreferences.MaxGridSize);
         }
 
-        if (valid.GridSize is null && valid.SnapToGrid is null)
+        if (valid.GridSize is null && valid.SnapToGrid is null && valid.ModernCode is null)
         {
             return;
         }
@@ -190,6 +190,11 @@ public sealed partial class DocumentHost
 
                 foreach (DesignDocument document in documents)
                 {
+                    if (settings.ModernCode is not null)
+                    {
+                        document.File!.CodeStyle = CodeStyle();
+                    }
+
                     GridSettings grid = new(settings.GridSize ?? document.Grid.Size, settings.SnapToGrid ?? document.Grid.SnapToGrid);
                     if (grid == document.Grid)
                     {

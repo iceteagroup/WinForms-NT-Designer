@@ -30,6 +30,9 @@ public sealed record ProjectOutputs(string ProjectPath, string AssemblyName, str
     /// </summary>
     public string? RootNamespace { get; init; }
 
+    /// <summary>The project's <c>LangVersion</c> (null or empty: the SDK's default), which decides the C# the designer may write.</summary>
+    public string? LangVersion { get; init; }
+
     /// <summary>Whether the project is a VB one (<c>.vbproj</c>).</summary>
     public bool IsVisualBasic => ProjectPath.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase);
 }
@@ -190,7 +193,7 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
         List<string> arguments = ["msbuild", ProjectPath, "-nologo", $"-p:Configuration={Configuration}",
             "-getProperty:AssemblyName", "-getProperty:TargetPath", "-getProperty:TargetDir",
             "-getProperty:ProjectDepsFilePath", "-getProperty:NuGetPackageRoot", "-getItem:Using", "-getItem:Compile",
-            "-getProperty:RootNamespace", "-getItem:Import"];
+            "-getProperty:RootNamespace", "-getProperty:LangVersion", "-getItem:Import"];
         if (target is not null)
         {
             arguments.Add($"-p:TargetFramework={target}");
@@ -213,6 +216,7 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
             CompileItems = CompileItems(document),
             // Explicitly empty is no namespace; the SDK gives the project's name otherwise (review of PR 61).
             RootNamespace = properties.TryGetProperty("RootNamespace", out JsonElement rootNamespace) ? rootNamespace.GetString() ?? "" : null,
+            LangVersion = Optional("LangVersion"),
         };
     }
 

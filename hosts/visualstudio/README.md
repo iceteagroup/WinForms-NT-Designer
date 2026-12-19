@@ -41,8 +41,8 @@ designer). Tools > Options > WinForms NT Designer turns this off.
 Options (Tools > Options > WinForms NT Designer): every option applies when the page is applied. A change of
 Serve the MCP tools, Log level or Log file restarts the running designer servers (unsaved changes stay in the editors);
 the log file is a full path in a folder that exists, written once per project (`designer.log` gives
-`designer.<Project>-<hash>.log`). Grid size and
-Snap to grid go to the open designers at once.
+`designer.<Project>-<hash>.log`). Grid size,
+Snap to grid and Write modern C# go to the open designers at once.
 
 While a debug session runs the designers are read-only, and a build of Visual Studio reloads them once, at its end. A
 designer change to a file Visual Studio does not let be edited (read-only, a check-out refused) is taken back, with an

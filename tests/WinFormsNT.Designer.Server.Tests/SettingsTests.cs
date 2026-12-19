@@ -69,6 +69,24 @@ public sealed class SettingsTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  "Write modern C#" (on unless the IDE turns it off; these tests' server starts with it off, --classic-code): a
+    ///  document opened after it changed writes target-typed new().
+    /// </summary>
+    [Fact]
+    public async Task ModernCode_IsTheStyleOfTheCodeWritten()
+    {
+        (TestClient client, _, _) = await OpenAsync("ColorsForm");
+        await using (client)
+        {
+            await SettingsAsync(client, new { modernCode = true });
+            int documentId = (await CallAsync(client, "document/open", new { path = "LoginForm.cs" })).GetProperty("documentId").GetInt32();
+            await SelectAsync(client, documentId, "okButton");
+            await CallAsync(client, "command/invoke", new { documentId, commandId = "edit.moveRight" });
+            Assert.Contains("this.okButton.Location = new(", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task AMemberLeftOut_IsUnchanged_AndAGridSizeOutOfRange_IsIgnored()
     {

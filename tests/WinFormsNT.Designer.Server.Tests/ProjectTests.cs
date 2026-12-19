@@ -25,7 +25,7 @@ public sealed class ProjectTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _server = DesignerServer.Create(new ServerOptions { Samples = true, ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
+        _server = DesignerServer.Create(new ServerOptions { ClassicCode = true, Samples = true, ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
         await _server.StartAsync();
         await _server.Project!.Initialized;
     }
@@ -175,7 +175,7 @@ public sealed class ProjectTests : IAsyncLifetime
     public async Task ASecondServer_LoadsTheExistingBuild_WithoutBuilding()
     {
         Assert.False(_server.Project!.StartedFromExistingBuild);
-        await using DesignerServer second = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, "second-token-0123456789", out _)!);
+        await using DesignerServer second = DesignerServer.Create(new ServerOptions { ClassicCode = true, ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, "second-token-0123456789", out _)!);
         await second.StartAsync();
         await second.Project!.Initialized;
         Assert.True(second.Project.StartedFromExistingBuild);
@@ -184,7 +184,7 @@ public sealed class ProjectTests : IAsyncLifetime
         // A source changed after the build: the next server builds.
         string source = Directory.EnumerateFiles(_sample.Directory, "*.cs", SearchOption.AllDirectories).First(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
         File.SetLastWriteTimeUtc(source, DateTime.UtcNow.AddMinutes(1));
-        await using DesignerServer third = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, "third-token-0123456789ab", out _)!);
+        await using DesignerServer third = DesignerServer.Create(new ServerOptions { ClassicCode = true, ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, "third-token-0123456789ab", out _)!);
         await third.StartAsync();
         await third.Project!.Initialized;
         Assert.False(third.Project.StartedFromExistingBuild);
@@ -194,7 +194,7 @@ public sealed class ProjectTests : IAsyncLifetime
     [Fact]
     public async Task AServerGivenAConfiguration_LoadsThatBuild()
     {
-        await using DesignerServer release = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, Configuration = "Release", LogLevel = ServerLogLevel.None },
+        await using DesignerServer release = DesignerServer.Create(new ServerOptions { ClassicCode = true, ProjectPath = _sample.ProjectPath, Configuration = "Release", LogLevel = ServerLogLevel.None },
             SessionToken.Resolve(HostKind.VSCode, "release-token-0123456789ab", out _)!);
         await release.StartAsync();
         await release.Project!.Initialized;

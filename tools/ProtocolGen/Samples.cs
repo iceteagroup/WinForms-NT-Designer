@@ -162,7 +162,7 @@ internal static class Samples
         [typeof(CommandsChangedParams)] = new CommandsChangedParams(3, [new CommandState("edit.redo", false)]),
         [typeof(RequestCancelParams)] = new RequestCancelParams(41),
         [typeof(ProjectBuildStateParams)] = new ProjectBuildStateParams(Building: true),
-        [typeof(SettingsChangedParams)] = new SettingsChangedParams(GridSize: 7.5, SnapToGrid: false),
+        [typeof(SettingsChangedParams)] = new SettingsChangedParams(GridSize: 7.5, SnapToGrid: false, ModernCode: true),
         [typeof(DocumentReadOnlyParams)] = new DocumentReadOnlyParams(3, ReadOnly: true, "Read-only while debugging."),
         [typeof(DocumentLanguageChangedParams)] = new DocumentLanguageChangedParams(3, ["it", "pt-BR"]) { Language = "it" },
         [typeof(ProjectBuildProgressParams)] = new ProjectBuildProgressParams(BuildPhase.Done, 12480.5, "CustomControls", Succeeded: true),

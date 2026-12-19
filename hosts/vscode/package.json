@@ -404,6 +404,11 @@
           "default": false,
           "description": "Snap to Grid: moves and resizes follow the grid. Applies to the open designers at once; the designer's own Snap to Grid toggle changes it for the running designers only."
         },
+        "winformsNT.designer.modernCode": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Write modern C#: the code the designer adds or rewrites in a `.Designer.cs` file uses target-typed `new()` (`button1 = new();`), method group event handlers (`button1.Click += button1_Click;`) and collection expressions, where the project's `LangVersion` has them. Off: Visual Studio's classic style (`new System.EventHandler(...)`). Either style is read, and lines the designer does not touch stay as written. Applies to the open designers at once."
+        },
         "winformsNT.designer.startTimeout": {
           "type": "number",
           "default": 60,

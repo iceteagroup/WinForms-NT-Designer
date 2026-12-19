@@ -16,7 +16,7 @@ a JCEF browser on the project's designer server. The IDE keeps the text: each de
 - Settings > Tools > WinForms NT Designer apply at once. The server dll, the build configuration, MCP, the
   log level and the log file (an absolute path in a folder that exists) are what a server is started with: a change
   restarts the servers it concerns, each with the build it runs, and their designers come back with their unsaved
-  changes. The grid size and Snap to grid go to the open designers without a restart.
+  changes. The grid size, Snap to grid and Write modern C# go to the open designers without a restart.
 - The build configuration is empty by default: the designer follows Rider's active solution configuration and its
   servers start again when it changes (read from Rider's model by name, without Rider's SDK; where it cannot be read,
   the IDE's log says so and the designer builds Debug). A name in the setting builds that configuration.

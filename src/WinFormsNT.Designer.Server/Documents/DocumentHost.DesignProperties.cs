@@ -211,7 +211,7 @@ public sealed partial class DocumentHost
             Microsoft.CodeAnalysis.CSharp.Syntax.ParenthesizedExpressionSyntax p => Written(p.Expression, top),
             Microsoft.CodeAnalysis.CSharp.Syntax.CastExpressionSyntax c => Written(c.Expression, top),
             Microsoft.CodeAnalysis.CSharp.Syntax.BinaryExpressionSyntax { OperatorToken.Text: "|" } b => Written(b.Left, top) && Written(b.Right, top),
-            Microsoft.CodeAnalysis.CSharp.Syntax.ObjectCreationExpressionSyntax { Initializer: null } o => o.ArgumentList is null || o.ArgumentList.Arguments.All(a => Written(a.Expression, top: false)),
+            Microsoft.CodeAnalysis.CSharp.Syntax.BaseObjectCreationExpressionSyntax { Initializer: null } o => o.ArgumentList is null || o.ArgumentList.Arguments.All(a => Written(a.Expression, top: false)),
             // An enum's member (the value is an enum), or a member of the framework's own types inside a creation
             // (FontStyle.Bold, GraphicsUnit.Point).
             Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax m => top ? value is Enum : m.ToString().StartsWith("System.", StringComparison.Ordinal),

@@ -41,6 +41,7 @@ class MessagesTest {
         assertEquals("""{"type":"settings","gridSize":8,"snapToGrid":false}""", Messages.settings(8, false))
         assertEquals("""{"type":"settings","gridSize":16}""", Messages.settings(16, null))
         assertEquals("""{"type":"settings","snapToGrid":true}""", Messages.settings(null, true))
+        assertEquals("""{"type":"settings","modernCode":false}""", Messages.settings(null, null, false))
         // The bridge refuses a settings message without a member: none is written.
         assertNull(Messages.settings(null, null))
         assertEquals("""{"type":"readOnly","readOnly":true,"reason":"Read-only while debugging."}""", Messages.readOnly(true, "Read-only while debugging."))

@@ -393,6 +393,8 @@ describe("the host's build state, read-only state and settings", () => {
     receive({ type: "readOnly", readOnly: false });
     receive({ type: "settings", gridSize: 8, snapToGrid: true });
     receive({ type: "settings", snapToGrid: false });
+    receive({ type: "settings", modernCode: false });
+    receive({ type: "settings", modernCode: "no" });
     receive({ type: "settings" });
     receive({ type: "settings", gridSize: -1 });
     receive({ type: "buildState" });
@@ -403,6 +405,7 @@ describe("the host's build state, read-only state and settings", () => {
       { jsonrpc: "2.0", id: 2, method: "document/setReadOnly", params: { documentId: 4, readOnly: false } },
       { jsonrpc: "2.0", method: "settings/changed", params: { gridSize: 8, snapToGrid: true } },
       { jsonrpc: "2.0", method: "settings/changed", params: { snapToGrid: false } },
+      { jsonrpc: "2.0", method: "settings/changed", params: { modernCode: false } },
     ]);
   });
 

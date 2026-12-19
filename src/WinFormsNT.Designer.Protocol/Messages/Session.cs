@@ -27,6 +27,8 @@ public sealed record RequestCancelParams(long Id);
 /// <summary>
 ///  <c>settings/changed</c> (client notification, protocol version 19): designer options kept by the IDE, applied to
 ///  every open document and to new ones. A null member is unchanged. <see cref="GridSize"/> is in design units, as
-///  <see cref="GridSettings.Size"/>.
+///  <see cref="GridSettings.Size"/>. <see cref="ModernCode"/> is the "Write modern C#" option: the code the designer
+///  writes in a .Designer.cs file uses target-typed <c>new()</c>, method group event handlers and collection expressions
+///  (on unless an IDE turns it off); off, it is Visual Studio's classic style.
 /// </summary>
-public sealed record SettingsChangedParams(double? GridSize = null, bool? SnapToGrid = null);
+public sealed record SettingsChangedParams(double? GridSize = null, bool? SnapToGrid = null, bool? ModernCode = null);

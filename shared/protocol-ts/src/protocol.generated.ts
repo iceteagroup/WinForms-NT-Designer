@@ -624,6 +624,7 @@ export interface ProjectBuildStateParams {
 export interface SettingsChangedParams {
   gridSize?: number;
   snapToGrid?: boolean;
+  modernCode?: boolean;
 }
 
 export interface GlyphsUpdateParams {

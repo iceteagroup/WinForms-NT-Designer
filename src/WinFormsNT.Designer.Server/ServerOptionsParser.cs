@@ -27,6 +27,9 @@ public static class ServerOptionsParser
           --no-browser                          Standalone: do not open a browser.
           --client-root <dir>                   Serve the web client from this folder (development).
           --samples                             Allow sample:<name> documents, /debug/pixels and /debug/editorParts (tests).
+          --classic-code                        Start with "Write modern C#" off: the code the designer writes is
+                                                Visual Studio's classic style (an IDE's settings/changed may
+                                                turn it on again).
           --mcp                                 Serve the MCP endpoint at /mcp (Copilot; bearer token), with a
                                                 discovery file in ~/.nt-designer/winforms for the launcher
                                                 (winforms-nt-designer-mcp). Under an IDE host it also adds the
@@ -63,7 +66,7 @@ public static class ServerOptionsParser
                 return Fail($"Unexpected argument '{arg}'.");
             }
 
-            if (arg is "--no-browser" or "--samples" or "--mcp" or "--no-mcp-register" or "--no-mcp-headless")
+            if (arg is "--no-browser" or "--samples" or "--classic-code" or "--mcp" or "--no-mcp-register" or "--no-mcp-headless")
             {
                 if (!seen.Add(arg[2..]))
                 {
@@ -73,6 +76,7 @@ public static class ServerOptionsParser
                 options = arg switch
                 {
                     "--samples" => options with { Samples = true },
+                    "--classic-code" => options with { ClassicCode = true },
                     "--mcp" => options with { Mcp = true },
                     "--no-mcp-register" => options with { McpRegister = false },
                     "--no-mcp-headless" => options with { McpHeadless = false },

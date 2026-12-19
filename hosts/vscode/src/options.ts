@@ -192,19 +192,22 @@ export interface DesignerSettings {
   /** The grid's cell, in pixels: the step of a snapped move, resize and nudge. */
   readonly gridSize: number;
   readonly snapToGrid: boolean;
+  /** Write modern C#: target-typed new(), method group event handlers and collection expressions in .Designer.cs files. */
+  readonly modernCode: boolean;
 }
 
 /** The server's own defaults. */
-export const defaultDesignerSettings: DesignerSettings = { gridSize: 8, snapToGrid: false };
+export const defaultDesignerSettings: DesignerSettings = { gridSize: 8, snapToGrid: false, modernCode: true };
 
 /**
- * The settings winformsNT.designer.gridSize and snapToGrid as the pages get them: a grid size that is no number is
- * the default, and it is a whole number from 2 to 200 (the bridge refuses one that is not above zero).
+ * The settings winformsNT.designer.gridSize, snapToGrid and modernCode as the pages get them: a grid size that is no
+ * number is the default, and it is a whole number from 2 to 200 (the bridge refuses one that is not above zero).
  */
-export function designerSettings(gridSize: unknown, snapToGrid: unknown): DesignerSettings {
+export function designerSettings(gridSize: unknown, snapToGrid: unknown, modernCode: unknown = undefined): DesignerSettings {
   return {
     gridSize: typeof gridSize === "number" && Number.isFinite(gridSize) ? Math.min(200, Math.max(2, Math.round(gridSize))) : defaultDesignerSettings.gridSize,
     snapToGrid: typeof snapToGrid === "boolean" ? snapToGrid : defaultDesignerSettings.snapToGrid,
+    modernCode: typeof modernCode === "boolean" ? modernCode : defaultDesignerSettings.modernCode,
   };
 }
 

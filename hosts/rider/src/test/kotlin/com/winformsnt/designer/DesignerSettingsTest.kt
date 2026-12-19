@@ -26,6 +26,7 @@ class DesignerSettingsTest : BasePlatformTestCase() {
             assertEquals("information", page.logLevel.selectedItem)
             assertEquals(8, page.gridSize.number)
             assertFalse(page.snapToGrid.isSelected)
+            assertTrue(page.modernCode.isSelected)
 
             page.configuration.text = " Release "
             page.logLevel.selectedItem = "debug"

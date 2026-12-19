@@ -48,6 +48,7 @@ namespace WinFormsNT.Designer.VisualStudio
         /// <summary>The designer options the open designers have (step 13): a change of them is sent, nothing else.</summary>
         private int _gridSize = 8;
         private bool _snapToGrid;
+        private bool _modernCode = true;
         /// <summary>The log file refusal last written to the output pane (once per value, not once per start).</summary>
         private string? _refusedLogFile;
         private bool _toolWindowsShown;
@@ -123,6 +124,7 @@ namespace WinFormsNT.Designer.VisualStudio
                 _options = (DesignerOptions)GetDialogPage(typeof(DesignerOptions));
                 _gridSize = _options.GridSize;
                 _snapToGrid = _options.SnapToGrid;
+                _modernCode = _options.ModernCode;
                 // Every option applies at once (step 13).
                 _options.Applied += (_, _) => OnOptionsApplied();
             });
@@ -253,11 +255,12 @@ namespace WinFormsNT.Designer.VisualStudio
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             RequestConfigurationCheck();
-            if (Messages.SettingsChange(_gridSize, _snapToGrid, _options.GridSize, _options.SnapToGrid) is string settings)
+            if (Messages.SettingsChange(_gridSize, _snapToGrid, _modernCode, _options.GridSize, _options.SnapToGrid, _options.ModernCode) is string settings)
             {
                 _gridSize = _options.GridSize;
                 _snapToGrid = _options.SnapToGrid;
-                Log($"The designer options changed (grid size {_gridSize}, snap to grid {(_snapToGrid ? "on" : "off")}): the open designers follow.");
+                _modernCode = _options.ModernCode;
+                Log($"The designer options changed (grid size {_gridSize}, snap to grid {(_snapToGrid ? "on" : "off")}, modern C# {(_modernCode ? "on" : "off")}): the open designers follow.");
                 foreach (DesignerPane pane in _panes)
                 {
                     pane.Post(settings);
@@ -279,7 +282,7 @@ namespace WinFormsNT.Designer.VisualStudio
         internal void PostHostState(DesignerPane pane)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            foreach (string message in Messages.HostState(_gridSize, _snapToGrid, Debugging, _building))
+            foreach (string message in Messages.HostState(_gridSize, _snapToGrid, Debugging, _building, _modernCode))
             {
                 pane.Post(message);
             }

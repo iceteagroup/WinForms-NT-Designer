@@ -11,7 +11,7 @@ VS Code keeps the text, so its undo, dirty state, save and git see every designe
   **Restart the designer**: a new server and page, and the form's unsaved changes go to it.
 - Settings (`winformsNT.designer.*`): `configuration`, `mcp`, `serverPath`, `logLevel` and `logFile` are what a
   server is started with; a change of one restarts the servers at once (the forms' unsaved changes are kept and go to
-  the new server). `gridSize` and `snapToGrid` are sent to the open designers at once. The output channel
+  the new server). `gridSize`, `snapToGrid` and `modernCode` are sent to the open designers at once. The output channel
   **WinForms NT Designer** has each server's start time, each form's open and first frame, and each exit's code
 .
 - While a .NET debug session runs every designer is read-only ("Read-only while debugging."). While a build task

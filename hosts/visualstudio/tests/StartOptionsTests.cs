@@ -283,8 +283,10 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
             Assert.Equal("{\"type\":\"settings\",\"gridSize\":16}", Messages.SettingsChange(8, false, 16, false));
             Assert.Equal("{\"type\":\"settings\",\"snapToGrid\":true}", Messages.SettingsChange(8, false, 8, true));
             Assert.Equal("{\"type\":\"settings\",\"gridSize\":4,\"snapToGrid\":false}", Messages.SettingsChange(8, true, 4, false));
+            Assert.Equal("{\"type\":\"settings\",\"modernCode\":false}", Messages.SettingsChange(8, false, true, 8, false, false));
             // On ready: all of them.
             Assert.Equal("{\"type\":\"settings\",\"gridSize\":8,\"snapToGrid\":false}", Messages.Settings(8, false));
+            Assert.Equal("{\"type\":\"settings\",\"gridSize\":8,\"snapToGrid\":false,\"modernCode\":true}", Messages.Settings(8, false, true));
         }
     }
 }

@@ -330,11 +330,11 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
         {
             // the settings always; read-only and the build only when they hold (a new page is editable and
             // knows of no build).
-            Assert.Equal(new[] { Messages.Settings(8, false) }, Messages.HostState(8, false, debugging: false, building: false));
+            Assert.Equal(new[] { Messages.Settings(8, false, true) }, Messages.HostState(8, false, debugging: false, building: false));
             Assert.Equal(
-                new[] { Messages.Settings(16, true), Messages.ReadOnly(true, "Read-only while debugging."), Messages.BuildState(true) },
-                Messages.HostState(16, true, debugging: true, building: true));
-            Assert.Equal(new[] { Messages.Settings(8, false), Messages.BuildState(true) }, Messages.HostState(8, false, debugging: false, building: true));
+                new[] { Messages.Settings(16, true, false), Messages.ReadOnly(true, "Read-only while debugging."), Messages.BuildState(true) },
+                Messages.HostState(16, true, debugging: true, building: true, modernCode: false));
+            Assert.Equal(new[] { Messages.Settings(8, false, true), Messages.BuildState(true) }, Messages.HostState(8, false, debugging: false, building: true));
         }
     }
 }

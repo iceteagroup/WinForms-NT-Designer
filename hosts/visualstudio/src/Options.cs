@@ -75,6 +75,12 @@ namespace WinFormsNT.Designer.VisualStudio
         [DefaultValue(false)]
         public bool SnapToGrid { get; set; }
 
+        [Category("Designer")]
+        [DisplayName("Write modern C#")]
+        [Description("The code the designer adds or rewrites in a .Designer.cs file uses target-typed new() (button1 = new();), method group event handlers (button1.Click += button1_Click;) and collection expressions, where the project's LangVersion has them. False: Visual Studio's classic style (new System.EventHandler(...)). Either style is read, and lines the designer does not touch stay as written. Applies to the open designers at once.")]
+        [DefaultValue(true)]
+        public bool ModernCode { get; set; } = true;
+
         /// <summary>The user applied the page (OK in Tools > Options): on the UI thread.</summary>
         internal event EventHandler? Applied;
 

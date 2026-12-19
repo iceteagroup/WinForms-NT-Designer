@@ -20,8 +20,8 @@ public sealed class DocumentTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         SessionToken token = SessionToken.Resolve(HostKind.VSCode, Token, out _)!;
-        _server = DesignerServer.Create(new ServerOptions { Samples = true, LogLevel = ServerLogLevel.None }, token);
-        _noSamples = DesignerServer.Create(new ServerOptions { LogLevel = ServerLogLevel.None }, token);
+        _server = DesignerServer.Create(new ServerOptions { ClassicCode = true, Samples = true, LogLevel = ServerLogLevel.None }, token);
+        _noSamples = DesignerServer.Create(new ServerOptions { ClassicCode = true, LogLevel = ServerLogLevel.None }, token);
         await _server.StartAsync();
         await _noSamples.StartAsync();
     }

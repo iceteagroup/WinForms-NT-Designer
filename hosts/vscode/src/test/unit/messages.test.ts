@@ -60,7 +60,7 @@ describe("the bridge's fixtures", () => {
     const valid = fixtures.fromHost.filter((f) => f.valid);
     assert.ok(valid.length > 0);
     for (const fixture of valid) {
-      const m = fixture.message as { type: string; path: string; text: string; commandId: string; itemId: string | null; screenX: number; screenY: number; gridSize?: number; snapToGrid?: boolean; building: boolean; readOnly: boolean; reason?: string };
+      const m = fixture.message as { type: string; path: string; text: string; commandId: string; itemId: string | null; screenX: number; screenY: number; gridSize?: number; snapToGrid?: boolean; modernCode?: boolean; building: boolean; readOnly: boolean; reason?: string };
       if (notSent.includes(m.type)) {
         continue;
       }
@@ -77,7 +77,7 @@ describe("the bridge's fixtures", () => {
         : m.type === "toolDrop" ? fromHost.toolDrop(m.itemId!, m.screenX, m.screenY)
         : m.type === "buildState" ? fromHost.buildState(m.building)
         : m.type === "readOnly" ? fromHost.readOnly(m.readOnly, m.reason)
-        : m.type === "settings" ? fromHost.settings({ gridSize: m.gridSize, snapToGrid: m.snapToGrid })
+        : m.type === "settings" ? fromHost.settings({ gridSize: m.gridSize, snapToGrid: m.snapToGrid, modernCode: m.modernCode })
         : assert.fail(`This host has no writer for "${m.type}" (${fixture.name}).`);
       assert.deepStrictEqual(written, fixture.message, fixture.name);
     }

@@ -59,6 +59,13 @@ public sealed record ServerOptions
     /// <summary>For the tests: changes the web server's limits after the designer's own were set (a stricter minimum response rate).</summary>
     internal Action<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions>? Kestrel { get; init; }
 
+    /// <summary>
+    ///  <c>--classic-code</c>: the server starts with "Write modern C#" off (Visual Studio's classic style), as a
+    ///  host's <c>settings/changed</c> would turn it off. An IDE says the option itself; the tests' golden files are
+    ///  in the classic style.
+    /// </summary>
+    public bool ClassicCode { get; init; }
+
     /// <summary>Serve the MCP endpoint at <c>/mcp</c>: off unless the host turns it on.</summary>
     public bool Mcp { get; init; }
 

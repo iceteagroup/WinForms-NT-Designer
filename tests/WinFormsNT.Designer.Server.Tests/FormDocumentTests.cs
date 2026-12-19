@@ -28,7 +28,7 @@ public sealed class FormDocumentTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _server = DesignerServer.Create(new ServerOptions { ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
+        _server = DesignerServer.Create(new ServerOptions { ClassicCode = true, ProjectPath = _sample.ProjectPath, LogLevel = ServerLogLevel.None }, SessionToken.Resolve(HostKind.VSCode, Token, out _)!);
         await _server.StartAsync();
         await _server.Project!.Initialized;
         Assert.True(_server.Project.Current is not null, "The corpus did not build: " + string.Join("; ", _server.Project.Diagnostics.Select(d => d.Message)));

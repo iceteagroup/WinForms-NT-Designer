@@ -797,13 +797,8 @@ public sealed partial class DocumentHost
             List<Microsoft.CodeAnalysis.SyntaxNode> copiedCode = [];
             // The components it holds in a collection (a list view's columns, a strip's items): copied with it.
             List<IComponent> owned = [];
-            // new T(...), or a local's target-typed new(...), whose type is the declaration's.
-            string? createdType = create?.Value switch
-            {
-                ObjectCreationExpressionSyntax explicitNew => explicitNew.Type.ToString(),
-                ImplicitObjectCreationExpressionSyntax when isLocal && code.Locals.First(l => l.Name == name).TypeName is not "var" and var declared => declared,
-                _ => null,
-            };
+            // new T(...), or a target-typed new(...), whose type is the field's or the local's declaration's.
+            string? createdType = create is null ? null : code.CreatedTypeName(create);
             if (createdType is not null && create!.Value is BaseObjectCreationExpressionSyntax creation)
             {
                 typeName = createdType;

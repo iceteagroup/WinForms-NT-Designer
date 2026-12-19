@@ -17,8 +17,8 @@ import {
   type TaskShape,
 } from "../../hoststate";
 
-const state: HostState = { settings: { gridSize: 8, snapToGrid: false }, debugging: false, building: false };
-const settings = { type: "settings", gridSize: 8, snapToGrid: false };
+const state: HostState = { settings: { gridSize: 8, snapToGrid: false, modernCode: true }, debugging: false, building: false };
+const settings = { type: "settings", gridSize: 8, snapToGrid: false, modernCode: true };
 
 describe("VS Code's state for the designers", () => {
   it("a ready page gets the settings, readOnly when it is, buildState when a build runs", () => {
