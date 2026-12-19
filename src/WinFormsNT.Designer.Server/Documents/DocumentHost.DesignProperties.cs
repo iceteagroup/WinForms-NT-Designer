@@ -83,8 +83,7 @@ public sealed partial class DocumentHost
     ///  The Localizable switch, one transaction. True moves the localizable
     ///  values that have a statement, of the root and of each own component, to the neutral .resx and writes their
     ///  <c>resources.ApplyResources</c> calls; False writes the neutral values back as statements and removes the
-    ///  calls. False is refused while a culture's file holds values, naming the files: those values would be lost to
-    ///  the form.
+    ///  calls. As in Visual Studio, the culture files are not touched: they stay on disk, unused by the form.
     /// </summary>
     private TextEdit? LocalizableChange(DesignerFile file, JsonElement? value)
     {
@@ -235,15 +234,8 @@ public sealed partial class DocumentHost
 
     private TextEdit? MakeNotLocalizable(DesignerFile file)
     {
-        // The other languages' values would be left without a form to apply them.
-        // The names as an XML reader gives them: an element the designer does not edit (a CDATA section) counts too.
-        string[] holding = [.. file.Languages.Where(c => ResxData.AllNames(file.CultureText(c)).Any(n => !n.StartsWith(">>", StringComparison.Ordinal))).Select(c => Path.GetFileName(file.CulturePath(c)))];
-        if (holding.Length > 0)
-        {
-            throw new RpcException(RpcErrorCodes.InvalidParams,
-                $"Localizable cannot be set to False while {string.Join(", ", holding)} {(holding.Length == 1 ? "holds" : "hold")} values of {(holding.Length == 1 ? "another language" : "other languages")}: remove {(holding.Length == 1 ? "that file" : "those files")}, or {(holding.Length == 1 ? "its" : "their")} values, first.");
-        }
-
+        // As Visual Studio does, the culture files (MainForm.it.resx) are left as they are, on disk and unused: the
+        // form's code no longer applies resources, and the files are the user's to keep or delete.
         string? resx = file.ResxText;
         (List<string> localized, List<(string Component, string Property, string Code)> statements, List<string> removed) = _ui.InvokeAsync(() =>
         {

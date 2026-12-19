@@ -627,44 +627,30 @@ public sealed class LocalizedTests : FormServerTests
     }
 
     /// <summary>
-    ///  Localizable False is refused while a culture's file holds values, naming the files, and in a language; without
-    ///  such values a form in the shape Visual Studio writes goes back to statements.
+    ///  Localizable False, as in Visual Studio, also while culture files hold values: the statements come back and the
+    ///  calls go, and the culture files are left as they are, unused (none is deleted or emptied). It is refused in a
+    ///  language other than (Default).
     /// </summary>
     [Fact]
-    public async Task Localizable_Off_IsRefusedWhileCultureFilesHoldValues()
+    public async Task Localizable_Off_LeavesCultureFilesAsTheyAre()
     {
+        string italianOnDisk = File.ReadAllText(SamplePath("LocalizedForm.it.resx"));
         (TestClient client, int documentId, string root) = await OpenAsync("LocalizedForm");
         await using (client)
         {
             DesignerFile file = FileOf(documentId);
-            string designer = Text(documentId), neutral = file.ResxText!;
+            string designer = Text(documentId), neutral = file.ResxText!, italian = file.CultureText("it")!;
             Assert.Equal("True", (await RowAsync(client, documentId, root, "Localizable"))!.Value.GetProperty("valueText").GetString());
 
-            (int code, string message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
-            Assert.Equal(RpcErrorCodes.InvalidParams, code);
-            Assert.Equal("Localizable cannot be set to False while LocalizedForm.it.resx holds values of another language: remove that file, or its values, first.", message);
-            Assert.Equal(designer, Text(documentId));
-            Assert.Equal(neutral, file.ResxText);
-            Assert.False(file.CanUndo);
-
-            // A second culture, created by an edit and not saved yet, is named too.
+            // A second culture, created by an edit and not saved yet.
             await SetLanguageAsync(client, documentId, "fr");
             await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "helloButton" }, name = "Text", value = "Bonjour" });
-            (_, message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
+            string french = file.CultureText("fr")!;
+            (int code, string message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
+            Assert.Equal(RpcErrorCodes.InvalidParams, code);
             Assert.Equal("Switch Language to (Default) to change Localizable.", message);
             await SetLanguageAsync(client, documentId, null);
-            (_, message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
-            Assert.Equal("Localizable cannot be set to False while LocalizedForm.fr.resx, LocalizedForm.it.resx hold values of other languages: remove those files, or their values, first.", message);
-            Assert.Equal(designer, Text(documentId));
-        }
 
-        // Without the Italian file's values: the statements come back and the calls go, with the resource manager.
-        File.Delete(SamplePath("LocalizedForm.it.resx"));
-        (client, documentId, root) = await OpenAsync("LocalizedForm");
-        await using (client)
-        {
-            DesignerFile file = FileOf(documentId);
-            string designer = Text(documentId), neutral = file.ResxText!;
             await CallAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
             string off = Text(documentId);
             Assert.DoesNotContain("resources", off, StringComparison.Ordinal);
@@ -676,9 +662,19 @@ public sealed class LocalizedTests : FormServerTests
             Assert.Equal("Hello", await ValueAsync(client, documentId, "helloButton", "Text"));
             Assert.Equal("Localized", await ValueAsync(client, documentId, root, "Text"));
 
+            // The culture files, as they were.
+            Assert.Equal(italian, file.CultureText("it"));
+            Assert.Equal(french, file.CultureText("fr"));
+            Assert.Equal(italianOnDisk, File.ReadAllText(SamplePath("LocalizedForm.it.resx")));
+
+            // The form has one language now: no Language row, as in Visual Studio.
+            (_, message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Language", value = "it" });
+            Assert.Equal("LocalizedForm has no property Language.", message);
+
             await CallAsync(client, "undo", new { documentId });
             Assert.Equal(designer, Text(documentId));
             Assert.Equal(neutral, file.ResxText);
+            Assert.Equal(italian, file.CultureText("it"));
         }
     }
 
@@ -758,8 +754,8 @@ public sealed class LocalizedTests : FormServerTests
 
     /// <summary>
     ///  B1: an element with a comment is edited in place (one element, the comment kept) and counts as a culture's
-    ///  value; an element the designer does not edit (CDATA) is never doubled, and stands in the way of Localizable
-    ///  False instead of being lost.
+    ///  value; an element the designer does not edit (CDATA) is never doubled, and Localizable False leaves either
+    ///  in the culture's file as it is.
     /// </summary>
     [Fact]
     public async Task ResxElementsWithCommentsOrCData_AreNeitherDoubledNorLost()
@@ -784,9 +780,10 @@ public sealed class LocalizedTests : FormServerTests
             await CallAsync(client, "undo", new { documentId });
             await SetLanguageAsync(client, documentId, null);
 
-            // The culture's commented value stands in the way of False, as any value of it.
-            (_, string message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
-            Assert.StartsWith("Localizable cannot be set to False while LocalizedForm.it.resx holds values", message, StringComparison.Ordinal);
+            // The culture's commented value does not stand in the way of False, and is left as it is.
+            string kept = file.CultureText("it")!;
+            await SetAsync(client, documentId, root, "Localizable", false);
+            Assert.Equal(kept, file.CultureText("it"));
         }
 
         // The Italian file holds its one value as CDATA: the designer does not edit that form of it.
@@ -809,8 +806,10 @@ public sealed class LocalizedTests : FormServerTests
             // The surface shows the file's value again (the refused edit had set the live button).
             Assert.Equal("Salve", await ValueAsync(client, documentId, "helloButton", "Text"));
             await SetLanguageAsync(client, documentId, null);
-            (_, message) = await RefusedAsync(client, "property/set", new { documentId, componentIds = new[] { root }, name = "Localizable", value = false });
-            Assert.StartsWith("Localizable cannot be set to False while LocalizedForm.it.resx holds values", message, StringComparison.Ordinal);
+
+            // Nor does a value the designer does not edit: the culture's file is left as it is.
+            await SetAsync(client, documentId, root, "Localizable", false);
+            Assert.Equal(italian, file.CultureText("it"));
         }
 
         // The same in the neutral file, and no culture file: False names the value it cannot read, and changes nothing.
