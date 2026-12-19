@@ -379,18 +379,22 @@ public sealed partial class DocumentHost
 
     /// <summary>
     ///  The editor the page draws in place of the type's (<see cref="PropertyItem.WebEditor"/>): <c>color</c> for a
-    ///  Color property whose editor is winforms-nt's own ColorEditor. Null for a vendor's editor, which is its own.
+    ///  Color property whose editor is winforms-nt's own ColorEditor, <c>font</c> for a Font property whose editor is
+    ///  its own FontEditor. Null for a vendor's editor, which is its own.
     /// </summary>
     internal static string? WebEditor(ITypeDescriptorContext context, PropertyDescriptor property, Type componentType)
     {
-        if (property.PropertyType != typeof(System.Drawing.Color) || EditorType(property, componentType) is not null)
+        (Type value, Type stock, string web) = property.PropertyType == typeof(System.Drawing.Font)
+            ? (typeof(System.Drawing.Font), typeof(System.Drawing.Design.FontEditor), "font")
+            : (typeof(System.Drawing.Color), typeof(System.Drawing.Design.ColorEditor), "color");
+        if (property.PropertyType != value || EditorType(property, componentType) is not null)
         {
             return null;
         }
 
         try
         {
-            return DropDownEditor(context, property)?.GetType() == typeof(System.Drawing.Design.ColorEditor) ? "color" : null;
+            return DropDownEditor(context, property)?.GetType() == stock ? web : null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

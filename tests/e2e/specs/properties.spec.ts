@@ -204,10 +204,10 @@ test("an attached grid (a tool window) opens editors; an attached toolbox lists 
   const grid = panel.locator("#properties");
   await expect(grid).toHaveAttribute("data-components", "okButton");
 
-  // Font's dialog, in the attached page: its frames come there (not to the designer's page); Escape closes it.
-  await grid.locator('.property[data-name="Font"] button.property-editor').click();
+  // Image's dialog (Select Resource), in the attached page: its frames come there (not to the designer's page); Escape closes it.
+  await grid.locator('.property[data-name="Image"] button.property-editor').click();
   const popup = panel.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-property", "Font");
+  await expect(popup).toHaveAttribute("data-property", "Image");
   await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
   await expect(popup.locator("canvas")).toBeFocused();
   await expect(page.locator("#editor-popup")).toBeHidden();
@@ -228,7 +228,7 @@ test("in an IDE's tool window, a dialog editor shows in the designer's page, cen
   await select(page, "okButton");
   const documentId = await page.locator("#frame").getAttribute("data-document-id");
   const url = new URL(server.url);
-  // A tool window in an IDE (the host is named): too narrow for Font's dialog.
+  // A tool window in an IDE (the host is named): too narrow for Image's dialog (Select Resource).
   url.search = `?view=properties&attach=${documentId}&host=vscode`;
   const panel = await context.newPage();
   await panel.setViewportSize({ width: 300, height: 600 });
@@ -236,18 +236,18 @@ test("in an IDE's tool window, a dialog editor shows in the designer's page, cen
   const grid = panel.locator("#properties");
   await expect(grid).toHaveAttribute("data-components", "okButton");
 
-  await grid.locator('.property[data-name="Font"] button.property-editor').click();
+  await grid.locator('.property[data-name="Image"] button.property-editor').click();
   const popup = page.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-property", "Font");
+  await expect(popup).toHaveAttribute("data-property", "Image");
   await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
   await expect(panel.locator("#editor-popup")).toBeHidden();
   // Nothing of the page's around the dialog: the popup is the dialog's canvas, no title bar, no close button, no border.
   await expect(popup).toHaveAttribute("data-shape", "dialog");
   // To assistive technology: a dialog named after the property, as is the canvas that has the keyboard.
   await expect(popup).toHaveAttribute("role", "dialog");
-  await expect(popup).toHaveAttribute("aria-label", "Font editor");
-  await expect(popup.locator("canvas")).toHaveAttribute("aria-label", "Font editor");
-  await expect(page.getByRole("dialog", { name: "Font editor" })).toBeVisible();
+  await expect(popup).toHaveAttribute("aria-label", "Image editor");
+  await expect(popup.locator("canvas")).toHaveAttribute("aria-label", "Image editor");
+  await expect(page.getByRole("dialog", { name: "Image editor" })).toBeVisible();
   await expect(popup.locator(".editor-title, .editor-close, button")).toHaveCount(0);
   await expect(popup.locator(":scope > *")).toHaveCount(1);
   await expect(popup).toHaveCSS("border-top-width", "0px");
@@ -303,7 +303,7 @@ test("in an IDE's tool window, a dialog editor shows in the designer's page, cen
   const before = readFileSync(join(project.directory, "LoginForm.Designer.cs"), "utf8");
   await page.mouse.click(kept.x + (caption.x + caption.width + box.width - caption.x) / 2, kept.y + caption.y + caption.height / 2);
   await expect(popup).toBeHidden();
-  await expect(grid.locator('.property[data-name="Font"]')).toBeVisible();
+  await expect(grid.locator('.property[data-name="Image"]')).toBeVisible();
   expect(readFileSync(join(project.directory, "LoginForm.Designer.cs"), "utf8")).toBe(before);
   // Nothing of the closed editor is left on the popup.
   await expect(popup).toHaveAttribute("aria-label", "Property editor");
@@ -312,8 +312,8 @@ test("in an IDE's tool window, a dialog editor shows in the designer's page, cen
   }
 
   // Escape while the dialog is being dragged closes it, and the release that follows is nobody's.
-  await grid.locator('.property[data-name="Font"] button.property-editor').click();
-  await expect(popup).toHaveAttribute("data-property", "Font");
+  await grid.locator('.property[data-name="Image"] button.property-editor').click();
+  await expect(popup).toHaveAttribute("data-property", "Image");
   await expect(popup).toHaveAttribute("data-moves", /\[\{/);
   const again = (await popup.boundingBox())!;
   await page.mouse.move(again.x + caption.x + 30, again.y + caption.y + 10);
@@ -577,8 +577,8 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
   await expectClosed(popup, editorId);
 
   // A dialog is not a drop-down: a press elsewhere, the window losing the focus and another selection leave it open.
-  await grid.locator('.property[data-name="Font"] button.property-editor').click();
-  await expect(popup).toHaveAttribute("data-property", "Font");
+  await grid.locator('.property[data-name="Lines"] button.property-editor').click();
+  await expect(popup).toHaveAttribute("data-property", "Lines");
   await expect(popup).toHaveAttribute("data-shape", "dialog");
   await expect(popup).toHaveAttribute("data-moves", /\[\{/);
   await grid.locator('.property[data-name="Text"] .property-name').click();
@@ -586,7 +586,7 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
   await outline.locator('#outline .outline-node[data-id="okButton"] .outline-name').click();
   await expect(grid).toHaveAttribute("data-components", "okButton");
   await expect(popup).toBeVisible();
-  await expect(popup).toHaveAttribute("data-property", "Font");
+  await expect(popup).toHaveAttribute("data-property", "Lines");
   await popup.locator("canvas").focus();
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();
@@ -1110,12 +1110,11 @@ test("the grid does what the usual does: Commands in the context menu, F4, a dou
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();
 
-  // A double click on Font's name opens its dialog (it has no standard values to cycle).
+  // A double click on Font's name opens its editor, the font editor (it has no standard values to cycle).
   await grid.locator('.property[data-name="Font"] .property-name .property-label').dblclick();
-  await expect(popup).toBeVisible();
-  await expect(popup).toHaveAttribute("data-shape", "dialog");
+  await expect(page.locator(".font-editor")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(popup).toBeHidden();
+  await expect(page.locator(".font-editor")).toHaveCount(0);
 
   // The split above the description: dragged up, the description is taller.
   const description = grid.locator(".properties-description");
@@ -1160,7 +1159,7 @@ test("the grid does what the usual does: Commands in the context menu, F4, a dou
   await expect(grid.locator('button[data-action="pages"]')).toBeDisabled();
 
   // The keyboard, as a property grid: Down from a value's field goes to the next row; + and - open and close an
-  // expandable row (Font); a double click on Font's value opens its dialog.
+  // expandable row (Font); a double click on Font's value opens its editor.
   await grid.locator('button[data-order="alphabetical"]').click();
   const rows = grid.locator(".property");
   const textRow = grid.locator('.property[data-name="Text"]');
@@ -1175,9 +1174,9 @@ test("the grid does what the usual does: Commands in the context menu, F4, a dou
   await page.keyboard.press("-");
   await expect(grid.locator('.property[data-name="Font.Size"]')).toHaveCount(0);
   await font.locator(".property-value").dblclick({ position: { x: 4, y: 4 } });
-  await expect(popup).toHaveAttribute("data-shape", "dialog");
+  await expect(page.locator(".font-editor")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(popup).toBeHidden();
+  await expect(page.locator(".font-editor")).toHaveCount(0);
 });
 
 test("a Color property opens the designers' color picker: web, system and custom colors written as code, Escape puts back what it had", async ({ page }) => {
@@ -1267,4 +1266,47 @@ test("a form built statement by statement in its constructor is edited in place"
   await openLogin(page, "CodeFirstForm");
   await expect(page.locator("#readonly-banner")).toBeHidden();
   await expect(page.locator("#properties")).toHaveAttribute("data-components", "CodeFirstForm");
+});
+
+test("Font opens the font editor the NT designers share; each change is written as the font's code, Escape puts back the font it opened with", async ({ page }) => {
+  await openLogin(page, "TimerForm");
+  await select(page, "countdownLabel", "TimerForm");
+  const grid = page.locator("#properties");
+  const font = grid.locator('.property[data-name="Font"]');
+  // winforms-nt's stock FontEditor is the font editor (a drop-down here), not the classic Font dialog.
+  const button = font.locator("button.property-editor");
+  await expect(button).toHaveAttribute("data-web-editor", "font");
+  await expect(button).toHaveAttribute("data-kind", "dropDown");
+  await button.click();
+  const editor = page.locator(".font-editor");
+  await expect(editor).toBeVisible();
+  await expect(page.locator("#editor-popup")).toBeHidden();
+  await expect(editor.locator(".font-summary")).toContainText("Segoe UI · 14.25 pt");
+  await expect(editor.locator(".font-unit")).toHaveText("pt");
+  // The machine's families (the Name part's list), each drawn in its own font.
+  const families = await editor.locator(".font-family").evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset["family"]!));
+  expect(families.length).toBeGreaterThan(1);
+  const family = families.find((f) => f !== "Segoe UI")!;
+  await editor.locator(".font-search").fill(family);
+  await editor.locator(".font-search").press("Enter");
+  await editor.locator(".font-size-chip", { hasText: /^12$/ }).click();
+  await editor.locator(".font-toggle-bold").click();
+  await editor.locator(".font-toggle-italic").click();
+  await expect(editor.locator(".font-summary")).toContainText(`${family} · 12 pt · Bold · Italic`);
+  // It stays open while the grid redraws; its button closes it.
+  await expect(font.locator(".property-value input").first()).toHaveValue(new RegExp(`^${family}, 12pt, style=Bold, Italic$`));
+  await font.locator("button.property-editor").click();
+  await expect(editor).toHaveCount(0);
+  let source = await save(page, "TimerForm");
+  expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point);`);
+
+  // Escape puts back the font it opened with.
+  await font.locator("button.property-editor").click();
+  await page.locator(".font-editor .font-toggle-underline").click();
+  await page.locator(".font-editor .font-size-chip", { hasText: /^24$/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".font-editor")).toHaveCount(0);
+  await expect(font.locator(".property-value input").first()).toHaveValue(new RegExp(`^${family}, 12pt, style=Bold, Italic$`));
+  source = await save(page, "TimerForm");
+  expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point);`);
 });

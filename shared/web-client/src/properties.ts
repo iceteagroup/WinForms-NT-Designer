@@ -12,6 +12,7 @@ import type { RpcClient } from "./rpc";
 import { fitPopup, type EditorPopup } from "./propertyeditor";
 import { createColorPicker, parseColor } from "./colorpicker";
 import { colorText, systemColors, webColors } from "./colors";
+import { closeFontEditor, isFontEditorOpen, openFontEditor } from "./fontproperty";
 
 export type PropertyOrder = "categorized" | "alphabetical";
 
@@ -127,6 +128,7 @@ export class PropertyPanel {
     this.locked = value;
     if (value) {
       void this.editors?.cancel();
+      closeFontEditor();
     }
 
     this.lock(this.verbs);
@@ -457,9 +459,10 @@ export class PropertyPanel {
 
   /** Shows the properties of <c>componentIds</c> (re-read from the server). */
   show(componentIds: readonly string[]): Promise<void> {
-    // Another selection closes the color picker, which edits the one it opened for.
+    // Another selection closes the color picker and the font editor, which edit the one they opened for.
     if (componentIds.join(",") !== this.components.join(",")) {
       this.closeColorPicker();
+      closeFontEditor();
     }
 
     this.components = componentIds;
@@ -1233,6 +1236,15 @@ export class PropertyPanel {
 
       more.dataset["kind"] = item.editor;
       more.title = `Edit ${item.displayName}`;
+      // winforms-nt's stock Font editor: the font editor the NT designers share (fontproperty.ts), a drop-down.
+      const webFont = item.webEditor === "font" && !item.isMixed;
+      if (webFont) {
+        more.innerHTML = toolIconMarkup("dropdown");
+        more.dataset["kind"] = "dropDown";
+        more.dataset["webEditor"] = "font";
+        more.setAttribute("aria-haspopup", "dialog");
+      }
+
       more.addEventListener("click", () => {
         // winforms-nt's own ColorEditor: the designers' shared color picker, drawn by the page.
         if (item.webEditor === "color") {
@@ -1242,6 +1254,20 @@ export class PropertyPanel {
 
         // Under the value cell, from its left edge and at least as wide, as a property grid opens a drop-down.
         const box = cell.getBoundingClientRect();
+        if (webFont) {
+          if (isFontEditorOpen(item.name)) {
+            closeFontEditor();
+            return;
+          }
+
+          const sample = this.items.find((i) => i.name === "Text")?.valueText;
+          const write = (text: string): void => this.set(item, text);
+          const reset = (): void => void this.change(item.name, () => this.client.request("property/reset", { documentId: this.documentId, componentIds: [...components], name: item.name }));
+          if (openFontEditor(item, { x: Math.max(0, box.left), y: box.bottom + 1 }, write, reset, sample)) {
+            return;
+          }
+        }
+
         void editors.open(component, item.name, { x: Math.max(0, box.left), y: box.bottom + 1 }, item.editor, item.editor === "dropDown" ? box.width : undefined, components);
       });
       cell.append(more);
