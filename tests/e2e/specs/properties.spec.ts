@@ -1365,6 +1365,14 @@ test("the Layout block edits Location, Size, AutoSize, Dock, Anchor, Margin and 
   await left.press("Enter");
   await expect(block.locator('[data-part="Margin.Bottom"]')).toHaveValue("6");
   expect(await save(page)).toContain("this.okButton.Margin = new System.Windows.Forms.Padding(6);");
+  // Tab writes it too, and every side shows it, the one tabbed into as well.
+  await block.locator('[data-part="Margin.Top"]').fill("8");
+  await block.locator('[data-part="Margin.Top"]').press("Tab");
+  for (const side of ["Left", "Top", "Right", "Bottom"]) {
+    await expect(block.locator(`[data-part="Margin.${side}"]`)).toHaveValue("8");
+  }
+
+  expect(await save(page)).toContain("this.okButton.Margin = new System.Windows.Forms.Padding(8);");
   await block.locator('input[data-name="Padding.linked"]').uncheck();
   const top = block.locator('[data-part="Padding.Top"]');
   await top.fill("4");
@@ -1426,6 +1434,12 @@ test("Anchor, Dock and TextAlign open the page's drop-downs: presets, labelled r
   await expect(popup.locator('.layout-preset[data-value="Top, Left, Right"]')).toHaveAttribute("aria-pressed", "true");
   await expect(popup.locator('button[data-side="Right"]')).toHaveAttribute("aria-pressed", "true");
   await expect(popup.locator('button[data-side="Bottom"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(grid.locator('.property[data-name="Anchor"] input').first()).toHaveValue("Top, Left, Right");
+  // None turns every side off.
+  await popup.locator('.layout-preset[data-value="None"]').click();
+  await expect(popup.locator('button[aria-pressed="true"].layout-anchor-bar')).toHaveCount(0);
+  await expect(grid.locator('.property[data-name="Anchor"] input').first()).toHaveValue("None");
+  await popup.locator('.layout-preset[data-value="Top, Left, Right"]').click();
   await expect(grid.locator('.property[data-name="Anchor"] input').first()).toHaveValue("Top, Left, Right");
   await grid.locator('.property[data-name="Tag"] .property-name').click();
   await expect(popup).toHaveCount(0);

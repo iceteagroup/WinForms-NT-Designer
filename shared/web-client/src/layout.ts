@@ -152,12 +152,19 @@ function numberBox(label: string, part: string, commit: (value: number) => void)
   return input;
 }
 
-/** Shows a value in a number box unless it is being typed in. */
+/** Shows a value in a number box unless something not yet written is being typed in it. */
 function showNumber(input: HTMLInputElement, value: number | undefined): void {
   const text = value === undefined ? "" : String(value);
+  // A box with the focus but still showing the last value (one tabbed into) shows the new one too.
+  const typing = document.activeElement === input && input.value !== (input.dataset["shown"] ?? "");
   input.dataset["shown"] = text;
-  if (document.activeElement !== input) {
+  if (!typing && input.value !== text) {
+    // Tabbing in selects the text: it stays selected with the new value.
+    const selected = document.activeElement === input && input.selectionStart === 0 && input.selectionEnd === input.value.length;
     input.value = text;
+    if (selected) {
+      input.select();
+    }
   }
 }
 

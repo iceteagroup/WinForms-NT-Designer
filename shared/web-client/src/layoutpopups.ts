@@ -23,6 +23,7 @@ export const ANCHOR_PRESETS: readonly (readonly [string, string])[] = [
   ["Stretch width", "Top, Left, Right"],
   ["Stretch height", "Top, Bottom, Left"],
   ["All edges", "Top, Bottom, Left, Right"],
+  ["None", "None"],
 ];
 
 let open: { name: string; close: () => void } | undefined;
@@ -171,6 +172,11 @@ export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: stri
   popup.setAttribute("role", "dialog");
   popup.setAttribute("aria-label", name);
   popup.style.minWidth = `${Math.round(minWidth)}px`;
+  // Anchor's presets go beside the picture when the drop-down, as wide as the cell, has the room; under it when not.
+  if (kind === "anchor") {
+    popup.style.maxWidth = `${Math.round(Math.max(minWidth, 236))}px`;
+  }
+
   const pickAndClose = (text: string) => {
     close();
     if (text !== value) {
@@ -178,14 +184,13 @@ export function openLayoutPopup(kind: LayoutPopupKind, name: string, value: stri
     }
   };
   popup.append(kind === "anchor" ? anchorContent(value, write) : kind === "dock" ? dockContent(value, pickAndClose) : alignmentContent(value, pickAndClose));
-  popup.style.left = `${Math.round(at.x)}px`;
+  // Measured at the window's left edge first, so its width is not squeezed by the room left of the row.
+  popup.style.left = "0px";
   popup.style.top = `${Math.round(at.y)}px`;
   document.body.append(popup);
   // Kept inside the window: moved left or above the row when it would end past the right or bottom edge.
   const box = popup.getBoundingClientRect();
-  if (box.right > window.innerWidth - 4) {
-    popup.style.left = `${Math.max(4, window.innerWidth - 4 - box.width)}px`;
-  }
+  popup.style.left = `${Math.round(at.x + box.width > window.innerWidth - 4 ? Math.max(4, window.innerWidth - 4 - box.width) : at.x)}px`;
 
   if (box.bottom > window.innerHeight - 4) {
     popup.style.top = `${Math.max(4, at.y - box.height - 26)}px`;
