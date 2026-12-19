@@ -24,6 +24,30 @@ public static class ProjectPackages
     public static string? ProjectPath => s_projectPath;
 
     /// <summary>
+    ///  Whether winforms-nt can be loaded: the server has it (its build folder), or the restore of the project
+    ///  <see cref="Install"/> was given has the IceTeaGroup.WinForms-NT package. A project without the package (one that
+    ///  does not use winforms-nt, or references its source with a ProjectReference) has none to give.
+    /// </summary>
+    public static bool HasWinFormsNT
+    {
+        get
+        {
+            if (File.Exists(Path.Combine(AppContext.BaseDirectory, "System.Windows.Forms.dll")))
+            {
+                return true;
+            }
+
+            if (s_projectPath is null)
+            {
+                return false;
+            }
+
+            Load();
+            return s_managed!.ContainsKey("System.Windows.Forms");
+        }
+    }
+
+    /// <summary>
     ///  Loads the assemblies the server does not have from the packages of
     ///  <paramref name="projectPath"/>, restoring it first when it was never restored. One project per process:
     ///  the first call wins.

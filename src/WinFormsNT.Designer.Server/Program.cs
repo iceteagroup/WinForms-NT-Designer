@@ -18,6 +18,9 @@ public static class Program
     /// <summary>Exit code for a host adapter that is not implemented yet.</summary>
     public const int ExitNotImplemented = 3;
 
+    /// <summary>Exit code for a server that has no winforms-nt to load: no project, or one without the package.</summary>
+    public const int ExitNoWinFormsNT = 4;
+
     public static Task<int> Main(string[] args)
     {
         // The designer ships no winforms-nt: the project's own (its restore) is loaded when the server first needs it,
@@ -25,6 +28,15 @@ public static class Program
         if (ServerOptionsParser.Parse(args).Options is { ProjectPath: { } project } parsed)
         {
             ProjectSystem.ProjectPackages.Install(project, parsed.Framework);
+        }
+
+        // Checked before anything that uses winforms-nt, which would fail with a FileNotFoundException for
+        // System.Windows.Forms. Help and a command line that cannot be used are answered without it (RunAsync).
+        if (ServerOptionsParser.Parse(args) is { Succeeded: true, HelpRequested: false } && !ProjectSystem.ProjectPackages.HasWinFormsNT)
+        {
+            Console.Error.WriteLine("error: WinForms-NT comes from the project being designed, and none was found: open a project (--project) "
+                + "that references the IceTeaGroup.WinForms-NT package (a ProjectReference to WinForms-NT's source is not supported).");
+            return Task.FromResult(ExitNoWinFormsNT);
         }
 
         // macOS: AppKit takes windows only from the process's main thread, so a server whose editor dialogs are windows of
