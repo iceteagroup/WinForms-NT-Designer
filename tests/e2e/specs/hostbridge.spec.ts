@@ -603,8 +603,9 @@ test("in the workbench, a drop-down open in the Properties tool window closes wh
 
   const popup = panel.locator("#editor-popup");
   const open = async () => {
-    await grid.locator('.property[data-name="Anchor"] button.property-editor').click();
-    await expect(popup).toHaveAttribute("data-property", "Anchor");
+    // A server-drawn drop-down (Anchor's is the page's own).
+    await grid.locator('.property[data-name="Text"] button.property-editor').click();
+    await expect(popup).toHaveAttribute("data-property", "Text");
     await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
     await expect(popup).toHaveAttribute("data-shape", "dropDown");
   };
@@ -617,7 +618,7 @@ test("in the workbench, a drop-down open in the Properties tool window closes wh
 
   // Escape with the keyboard on a row of the tool window's grid.
   await open();
-  await grid.locator('.property[data-name="Text"] input').focus();
+  await grid.locator('.property[data-name="Tag"] input').focus();
   await expect(popup).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(popup).toBeHidden();

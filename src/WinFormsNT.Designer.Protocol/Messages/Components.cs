@@ -78,7 +78,9 @@ public sealed record PropertyItem(
     /// <summary>
     ///  The editor the page draws itself in place of the type's own, set only when that is winforms-nt's stock
     ///  editor: <c>color</c> for <c>System.Drawing.Design.ColorEditor</c> (the designers' shared color picker),
-    ///  <c>font</c> for <c>System.Drawing.Design.FontEditor</c> (the designers' shared font editor). A
+    ///  <c>font</c> for <c>System.Drawing.Design.FontEditor</c> (the designers' shared font editor), <c>anchor</c>,
+    ///  <c>dock</c> and <c>alignment</c> for <c>AnchorEditor</c>, <c>DockEditor</c> and <c>ContentAlignmentEditor</c>
+    ///  (the page's layout drop-downs). A
     ///  vendor's editor is never replaced: null. The page sets the value as text with <c>property/set</c>.
     /// </summary>
     public string? WebEditor { get; init; }

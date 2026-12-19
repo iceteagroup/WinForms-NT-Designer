@@ -378,28 +378,57 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>
-    ///  The editor the page draws in place of the type's (<see cref="PropertyItem.WebEditor"/>): <c>color</c> for a
-    ///  Color property whose editor is winforms-nt's own ColorEditor, <c>font</c> for a Font property whose editor is
-    ///  its own FontEditor. Null for a vendor's editor, which is its own.
+    ///  The editor the page draws in place of the type's (<see cref="PropertyItem.WebEditor"/>), when the type's is
+    ///  winforms-nt's own: <c>color</c> for ColorEditor, <c>font</c> for FontEditor, <c>anchor</c> for AnchorEditor,
+    ///  <c>dock</c> for DockEditor and <c>alignment</c> for ContentAlignmentEditor. Null for a vendor's editor, which
+    ///  is its own.
     /// </summary>
     internal static string? WebEditor(ITypeDescriptorContext context, PropertyDescriptor property, Type componentType)
     {
-        (Type value, Type stock, string web) = property.PropertyType == typeof(System.Drawing.Font)
-            ? (typeof(System.Drawing.Font), typeof(System.Drawing.Design.FontEditor), "font")
-            : (typeof(System.Drawing.Color), typeof(System.Drawing.Design.ColorEditor), "color");
-        if (property.PropertyType != value || EditorType(property, componentType) is not null)
+        if (StockEditor(property.PropertyType) is not { } stock || EditorType(property, componentType) is not null)
         {
             return null;
         }
 
         try
         {
-            return DropDownEditor(context, property)?.GetType() == stock ? web : null;
+            return DropDownEditor(context, property)?.GetType() == stock.Editor ? stock.Web : null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             return null;
         }
+    }
+
+    /// <summary>winforms-nt's stock editor of a value type that the page draws itself, and the page's name for it.</summary>
+    private static (Type Editor, string Web)? StockEditor(Type type)
+    {
+        if (type == typeof(System.Drawing.Color))
+        {
+            return (typeof(System.Drawing.Design.ColorEditor), "color");
+        }
+
+        if (type == typeof(System.Drawing.Font))
+        {
+            return (typeof(System.Drawing.Design.FontEditor), "font");
+        }
+
+        if (type == typeof(System.Windows.Forms.AnchorStyles))
+        {
+            return (typeof(System.Windows.Forms.Design.AnchorEditor), "anchor");
+        }
+
+        if (type == typeof(System.Windows.Forms.DockStyle))
+        {
+            return (typeof(System.Windows.Forms.Design.DockEditor), "dock");
+        }
+
+        if (type == typeof(System.Drawing.ContentAlignment))
+        {
+            return (typeof(System.Drawing.Design.ContentAlignmentEditor), "alignment");
+        }
+
+        return null;
     }
 
     /// <summary>

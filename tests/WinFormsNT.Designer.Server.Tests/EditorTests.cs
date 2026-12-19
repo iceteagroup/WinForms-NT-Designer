@@ -85,7 +85,8 @@ public sealed partial class EditorTests : FormServerTests
             Assert.Equal("color", WebEditor("BackColor"));
             Assert.Null(WebEditor("Rim"));
             Assert.Null(WebEditor("Accent"));
-            Assert.Null(WebEditor("Dock"));
+            Assert.Equal("dock", WebEditor("Dock"));
+            Assert.Equal("anchor", WebEditor("Anchor"));
         }
     }
 

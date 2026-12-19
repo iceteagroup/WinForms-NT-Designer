@@ -510,4 +510,20 @@ public sealed class EditorChromeTests : FormServerTests
 
         return rgba;
     }
+
+    /// <summary>A button's TextAlign and ImageAlign (ContentAlignmentEditor) are marked for the page's alignment drop-down.</summary>
+    [Fact]
+    public async Task TheStockContentAlignmentEditor_IsMarkedForThePagesDropDown()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        {
+            JsonElement[] items = [.. (await CallAsync(client, "property/list", new { documentId, componentIds = new[] { "okButton" } })).GetProperty("properties").EnumerateArray()];
+            string? WebEditor(string name) => items.Single(p => p.GetProperty("name").GetString() == name).TryGetProperty("webEditor", out JsonElement e) ? e.GetString() : null;
+            Assert.Equal("alignment", WebEditor("TextAlign"));
+            Assert.Equal("alignment", WebEditor("ImageAlign"));
+            Assert.Equal("anchor", WebEditor("Anchor"));
+            Assert.Equal("dock", WebEditor("Dock"));
+        }
+    }
 }

@@ -23,6 +23,12 @@ test.beforeAll(async () => {
   server = await startServer(["--project", project.projectPath, "--samples"]);
 });
 
+// The rows the Layout block takes over (Location, Size, Anchor...) are listed too: Show all on, as a user who turned it
+// on has it. The block's own test turns it off.
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => localStorage.setItem("winformsNT.designer.propertyShowAll", "true"));
+});
+
 test.afterAll(async () => {
   await server?.stop();
   project?.dispose();
@@ -104,18 +110,19 @@ test("the grid shows the selection's properties; editing Text and Anchor changes
   await expect(page.locator("#overlay")).toHaveAttribute("data-dirty", "true");
   expect(await save(page)).toContain('this.okButton.Text = "Log in";');
 
-  // Anchor, as in a property grid: its value as text and the anchor editor's drop-down. Space turns on
-  // the top bar (the focus starts there), and a click elsewhere closes the drop-down keeping it.
+  // Anchor, as in a property grid: its value as text and the anchor drop-down (the page's, layoutpopups.ts). Its top
+  // bar turns Top on; a click elsewhere closes the drop-down keeping it.
   await expect(text).toHaveValue("Log in");
   const anchor = grid.locator('.property[data-name="Anchor"]');
   await expect(anchor.locator("input[data-flag]")).toHaveCount(0);
   await expect(anchor.locator("input").first()).toHaveValue("Bottom, Right");
   await anchor.locator('button.property-editor[data-kind="dropDown"]').click();
-  const popup = page.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
-  await page.keyboard.press("Space");
+  const popup = page.locator('.layout-popup[data-property="Anchor"]');
+  await expect(popup.locator('button[data-side="Bottom"]')).toHaveAttribute("aria-pressed", "true");
+  await popup.locator('button[data-side="Top"]').click();
+  await expect(popup.locator('button[data-side="Top"]')).toHaveAttribute("aria-pressed", "true");
   await grid.locator('.property[data-name="Text"] .property-name').click();
-  await expect(popup).toBeHidden();
+  await expect(popup).toHaveCount(0);
   await expect(grid.locator('.property[data-name="Anchor"] input').first()).toHaveValue("Top, Bottom, Right");
   expect(await save(page)).toContain("System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom");
 
@@ -383,11 +390,16 @@ test("a sizable dialog's own maximize button works: the dialog fills the design 
 });
 
 test("a drop-down editor has no header: the editor alone under its row, with a line around it; Escape closes it", async ({ page }) => {
+  // Tall enough for Text's editor to open under its row, not moved up to stay in the window.
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await openLogin(page);
   await select(page, "okButton");
   const grid = page.locator("#properties");
-  for (const name of ["Anchor", "Dock"]) {
+  // Server-drawn drop-downs (Anchor and Dock are the page's own, layoutpopups.ts).
+  for (const name of ["Text", "Cursor"]) {
     const row = grid.locator(`.property[data-name="${name}"]`);
+    // The row selected first: the description under the grid changes for it, and the list with it.
+    await row.locator(".property-name").click();
     await row.locator("button.property-editor").click();
     const popup = page.locator("#editor-popup");
     await expect(popup).toHaveAttribute("data-property", name);
@@ -406,11 +418,11 @@ test("a drop-down editor has no header: the editor alone under its row, with a l
     expect([canvas.x - box.x, canvas.y - box.y, box.width - canvas.width, box.height - canvas.height]).toEqual([1, 1, 2, 2]);
     // Right under its row.
     const rowBox = (await row.boundingBox())!;
-    expect(Math.abs(box.y - (rowBox.y + rowBox.height))).toBeLessThanOrEqual(4);
+    expect(Math.abs(box.y - (rowBox.y + rowBox.height)), name).toBeLessThanOrEqual(4);
     // Nothing moves a drop-down: a press and a drag in it leave it where it is.
     expect(await popup.getAttribute("data-moves")).toBeNull();
-    if (name === "Anchor") {
-      // On a corner of the Anchor editor, off its bars (a press on Dock's picture would choose and close).
+    if (name === "Text") {
+      // On a corner of the text editor (a press on Cursor's list would choose and close).
       await page.mouse.move(canvas.x + 6, canvas.y + 6);
       await page.mouse.down();
       await page.mouse.move(canvas.x + 26, canvas.y + 26, { steps: 4 });
@@ -426,11 +438,14 @@ test("a drop-down editor has no header: the editor alone under its row, with a l
   }
 });
 
-/** Opens Anchor's drop-down editor from a grid and returns its popup, painted (BackColor's is the page's own color picker). */
+/**
+ * Opens Text's drop-down editor (a server-drawn one: BackColor's, Anchor's and Dock's are the page's own) from a grid
+ * and returns its popup, painted.
+ */
 async function openDropDown(view: Page): Promise<Locator> {
-  await view.locator('#properties .property[data-name="Anchor"] button.property-editor').click();
+  await view.locator('#properties .property[data-name="Text"] button.property-editor').click();
   const popup = view.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-property", "Anchor");
+  await expect(popup).toHaveAttribute("data-property", "Text");
   await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
   await expect(popup).toHaveAttribute("data-shape", "dropDown");
   return popup;
@@ -465,7 +480,7 @@ test("a drop-down editor in an IDE's tool window closes as in the designer: Esca
   // Escape with the keyboard on a value of the grid, not on the editor: the drop-down closes.
   let popup = await openDropDown(panel);
   let editorId = await popup.getAttribute("data-document-id");
-  await grid.locator('.property[data-name="Text"] input').focus();
+  await grid.locator('.property[data-name="Tag"] input').focus();
   await expect(popup).toBeVisible();
   await panel.keyboard.press("Escape");
   await expectClosed(popup, editorId);
@@ -473,33 +488,33 @@ test("a drop-down editor in an IDE's tool window closes as in the designer: Esca
   // A press on another row of the view.
   popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
-  await grid.locator('.property[data-name="Text"] .property-name').click();
+  await grid.locator('.property[data-name="Tag"] .property-name').click();
   await expectClosed(popup, editorId);
 
   // The row's own button is a toggle: a click on it while its drop-down is open closes it, and opens no other
   // (the press closes it; the click that follows must not ask for it again).
   popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
-  const opened = editorsOf("okButton", "Anchor").all.length;
-  await grid.locator('.property[data-name="Anchor"] button.property-editor').click();
+  const opened = editorsOf("okButton", "Text").all.length;
+  await grid.locator('.property[data-name="Text"] button.property-editor').click();
   await expectClosed(popup, editorId);
   await panel.waitForTimeout(400);
   await expect(popup).toBeHidden();
-  expect(editorsOf("okButton", "Anchor").all).toHaveLength(opened);
-  expect(editorsOf("okButton", "Anchor").open).toEqual([]);
+  expect(editorsOf("okButton", "Text").all).toHaveLength(opened);
+  expect(editorsOf("okButton", "Text").open).toEqual([]);
   // The next click opens it again; so does the button's key after a press that closed it elsewhere.
   popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
-  await grid.locator('.property[data-name="Text"] .property-name').click();
+  await grid.locator('.property[data-name="Tag"] .property-name').click();
   await expectClosed(popup, editorId);
-  await grid.locator('.property[data-name="Anchor"] button.property-editor').focus();
+  await grid.locator('.property[data-name="Text"] button.property-editor').focus();
   await panel.keyboard.press("Enter");
-  await expect(popup).toHaveAttribute("data-property", "Anchor");
+  await expect(popup).toHaveAttribute("data-property", "Text");
   editorId = await popup.getAttribute("data-document-id");
   await panel.keyboard.press("Escape");
   await expectClosed(popup, editorId);
 
-  // A press in the editor is the editor's: it stays (a corner of the Anchor editor, off its bars).
+  // A press in the editor is the editor's: it stays (a corner of the text editor).
   popup = await openDropDown(panel);
   editorId = await popup.getAttribute("data-document-id");
   const canvas = (await popup.locator("canvas").boundingBox())!;
@@ -543,7 +558,7 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
 
   let popup = await openDropDown(page);
   let editorId = await popup.getAttribute("data-document-id");
-  await grid.locator('.property[data-name="Text"] input').focus();
+  await grid.locator('.property[data-name="Tag"] input').focus();
   // What the rest of the page hears of the key: nothing, neither its press nor its release.
   await page.evaluate(() => {
     const heard: string[] = [];
@@ -560,7 +575,7 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
 
   popup = await openDropDown(page);
   editorId = await popup.getAttribute("data-document-id");
-  await grid.locator('.property[data-name="Text"] .property-name').click();
+  await grid.locator('.property[data-name="Tag"] .property-name').click();
   await expectClosed(popup, editorId);
 
   // The outline as a tool window selects another component: no press in this page, and the drop-down goes.
@@ -581,7 +596,7 @@ test("a drop-down editor in the designer's page closes for Escape typed elsewher
   await expect(popup).toHaveAttribute("data-property", "Lines");
   await expect(popup).toHaveAttribute("data-shape", "dialog");
   await expect(popup).toHaveAttribute("data-moves", /\[\{/);
-  await grid.locator('.property[data-name="Text"] .property-name').click();
+  await grid.locator('.property[data-name="Tag"] .property-name').click();
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await outline.locator('#outline .outline-node[data-id="okButton"] .outline-name').click();
   await expect(grid).toHaveAttribute("data-components", "okButton");
@@ -629,7 +644,7 @@ test("an editor asked for is not shown when the selection left its component bef
   await panel.goto(url.toString());
   const grid = panel.locator("#properties");
   const popup = panel.locator("#editor-popup");
-  const button = grid.locator('.property[data-name="Anchor"] button.property-editor');
+  const button = grid.locator('.property[data-name="Text"] button.property-editor');
   const combo = page.locator("#properties select.properties-component");
   await expect(grid).toHaveAttribute("data-components", "okButton");
 
@@ -655,20 +670,20 @@ test("an editor asked for is not shown when the selection left its component bef
   await expect.poll(() => held?.editorId ?? null).not.toBeNull();
   waiting = held!;
   held = null;
-  const before = editorsOf("okButton", "Anchor").all.length;
+  const before = editorsOf("okButton", "Text").all.length;
   await button.click();
   await panel.waitForTimeout(300);
   await expect(popup).toBeHidden();
-  expect(editorsOf("okButton", "Anchor").all).toHaveLength(before);
+  expect(editorsOf("okButton", "Text").all).toHaveLength(before);
   waiting.release();
-  await expect(popup).toHaveAttribute("data-property", "Anchor");
+  await expect(popup).toHaveAttribute("data-property", "Text");
   await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
   const second = await popup.getAttribute("data-document-id");
   expect(second).not.toBe(waiting.editorId);
   const log = server.log();
   expect(log.indexOf(`Document ${waiting.editorId} closed.`)).toBeGreaterThan(-1);
   expect(log.indexOf(`Document ${waiting.editorId} closed.`)).toBeLessThan(log.indexOf(`Document ${second} opened:`));
-  expect(editorsOf("okButton", "Anchor").open).toEqual([second]);
+  expect(editorsOf("okButton", "Text").open).toEqual([second]);
   await panel.keyboard.press("Escape");
   await expectClosed(popup, second);
 
@@ -677,7 +692,7 @@ test("an editor asked for is not shown when the selection left its component bef
   await button.dblclick();
   await panel.waitForTimeout(800);
   const shown = await popup.getAttribute("data-document-id");
-  await expect.poll(() => editorsOf("okButton", "Anchor").open).toEqual(shown === null ? [] : [shown]);
+  await expect.poll(() => editorsOf("okButton", "Text").open).toEqual(shown === null ? [] : [shown]);
   expect(await popup.isVisible()).toBe(shown !== null);
 });
 
@@ -1099,16 +1114,18 @@ test("the grid does what the usual does: Commands in the context menu, F4, a dou
   const anchor = grid.locator('.property[data-name="Anchor"]');
   await anchor.locator("input").first().focus();
   await page.keyboard.press("F4");
-  const popup = page.locator("#editor-popup");
-  await expect(popup).toHaveAttribute("data-painted-seq", /\d+/);
+  const popup = page.locator('.layout-popup[data-property="Anchor"]');
+  await expect(popup).toBeVisible();
   const cell = (await anchor.locator(".property-value").boundingBox())!;
   const box = (await popup.boundingBox())!;
   // From the cell's left edge; moved left only as far as the window's edge needs (the page keeps a popup 4 px inside).
+  // It is wider than the cell: past the window's right edge, it moves left to end 4 px inside it.
   expect(box.x).toBeLessThanOrEqual(cell.x + 2);
-  expect(box.x).toBeGreaterThanOrEqual(cell.x - 12);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width - 3);
   expect(box.width).toBeGreaterThanOrEqual(cell.width - 2);
+  await expect(popup.locator('button[aria-pressed="true"]').first()).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(popup).toBeHidden();
+  await expect(popup).toHaveCount(0);
 
   // A double click on Font's name opens its editor, the font editor (it has no standard values to cycle).
   await grid.locator('.property[data-name="Font"] .property-name .property-label').dblclick();
@@ -1309,4 +1326,129 @@ test("Font opens the font editor the NT designers share; each change is written 
   await expect(font.locator(".property-value input").first()).toHaveValue(new RegExp(`^${family}, 12pt, style=Bold, Italic$`));
   source = await save(page, "TimerForm");
   expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point);`);
+});
+
+test("the Layout block edits Location, Size, AutoSize, Dock, Anchor, Margin and Padding in place; Show all lists their rows too", async ({ page }) => {
+  await openLogin(page);
+  await select(page, "okButton");
+  const grid = page.locator("#properties");
+  const showAll = grid.locator('button[data-toggle="showAll"]');
+  // Show all off (this file turns it on): the block opens the Layout category and its rows are not listed.
+  await showAll.click();
+  await expect(showAll).toHaveAttribute("aria-pressed", "false");
+  const block = grid.locator(".layout-block");
+  await expect(block).toBeVisible();
+  for (const name of ["Location", "Size", "AutoSize", "Dock", "Anchor", "Margin", "Padding"]) {
+    await expect(grid.locator(`.property[data-name="${name}"]`)).toHaveCount(0);
+  }
+
+  await expect(grid.locator('.property[data-name="MaximumSize"]')).toHaveCount(1);
+  await expect(block.locator('[data-part="Location.X"]')).toHaveValue("164");
+  await expect(block.locator('[data-part="Size.Height"]')).toHaveValue("23");
+  // Anchor as an earlier test left it: Bottom and Right on, Left off.
+  await expect(block.locator(".layout-anchor-value")).toHaveText(/Bottom, Right$/);
+  const anchored = (await block.locator(".layout-anchor-value").textContent())!;
+  await expect(block.locator('button[data-dock="None"]')).toHaveAttribute("aria-pressed", "true");
+
+  // A number: Enter writes it, Up steps it; the box keeps the focus as the grid redraws.
+  const x = block.locator('[data-part="Location.X"]');
+  await x.fill("150");
+  await x.press("Enter");
+  await expect(x).toBeFocused();
+  await x.press("ArrowUp");
+  await expect(page.locator("#overlay")).toHaveAttribute("data-dirty", "true");
+  expect(await save(page)).toContain("this.okButton.Location = new System.Drawing.Point(151, 104);");
+
+  // Margin: one side writes all four while "same on all sides" is on (all equal), one side alone when it is off.
+  const left = block.locator('[data-part="Margin.Left"]');
+  await left.fill("6");
+  await left.press("Enter");
+  await expect(block.locator('[data-part="Margin.Bottom"]')).toHaveValue("6");
+  expect(await save(page)).toContain("this.okButton.Margin = new System.Windows.Forms.Padding(6);");
+  await block.locator('input[data-name="Padding.linked"]').uncheck();
+  const top = block.locator('[data-part="Padding.Top"]');
+  await top.fill("4");
+  await top.press("Enter");
+  await expect(block.locator('[data-part="Padding.Left"]')).toHaveValue("0");
+  expect(await save(page)).toContain("this.okButton.Padding = new System.Windows.Forms.Padding(0, 4, 0, 0);");
+
+  // Anchor's bars turn its sides on and off; Dock set, Anchor does not apply and its bars are off.
+  await block.locator('.layout-anchor-bar[data-side="Left"]').click();
+  await expect(block.locator(".layout-anchor-value")).toHaveText(anchored.replace("Bottom, Right", "Bottom, Left, Right"));
+  await block.locator('button[data-dock="Fill"]').click();
+  await expect(block.locator('button[data-dock="Fill"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(block.locator('.layout-anchor-bar[data-side="Top"]')).toBeDisabled();
+  expect(await save(page)).toContain("this.okButton.Dock = System.Windows.Forms.DockStyle.Fill;");
+  // Undone, the button is back where it was (Fill had moved and sized it), with Dock None and Anchor in force.
+  await page.keyboard.press("Control+z");
+  await expect(block.locator('button[data-dock="None"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(block.locator('.layout-anchor-bar[data-side="Top"]')).toBeEnabled();
+  await expect(block.locator('[data-part="Location.X"]')).toHaveValue("151");
+  expect(await save(page)).not.toContain("DockStyle.Fill");
+
+  // Show all: the rows come back under the block, with the values the block wrote.
+  await showAll.click();
+  await expect(grid.locator('.property[data-name="Location"] input').first()).toHaveValue("151, 104");
+  await expect(block).toBeVisible();
+  // Searching lists the rows and hides the block; Alphabetical has no block.
+  await showAll.click();
+  await grid.locator("input.properties-search").fill("Margin");
+  await expect(grid.locator('.property[data-name="Margin"]')).toHaveCount(1);
+  await expect(block).toHaveCount(0);
+  await grid.locator("input.properties-search").fill("");
+  await grid.locator('button[data-order="alphabetical"]').click();
+  await expect(block).toHaveCount(0);
+  await expect(grid.locator('.property[data-name="Dock"]')).toHaveCount(1);
+  await grid.locator('button[data-order="categorized"]').click();
+  await showAll.click();
+});
+
+test("Anchor, Dock and TextAlign open the page's drop-downs: presets, labelled regions and the nine alignments", async ({ page }) => {
+  await openLogin(page);
+  const grid = page.locator("#properties");
+  await grid.locator("select.properties-component").selectOption("okButton");
+  await expect(grid).toHaveAttribute("data-components", "okButton");
+  const open = async (name: string) => {
+    const button = grid.locator(`.property[data-name="${name}"] button.property-editor`);
+    await expect(button).toHaveAttribute("data-web-editor", /anchor|dock|alignment/);
+    // The row selected first: a row at the end of the list moves as the description under it changes for the row
+    // pressed.
+    await grid.locator(`.property[data-name="${name}"] .property-name`).click();
+    await button.click();
+    const popup = page.locator(`.layout-popup[data-property="${name}"]`);
+    await expect(popup).toBeVisible();
+    return popup;
+  };
+
+  // Anchor: a preset sets the sides and the drop-down stays; a press elsewhere closes it.
+  let popup = await open("Anchor");
+  await popup.locator('.layout-preset[data-value="Top, Left, Right"]').click();
+  await expect(popup.locator('.layout-preset[data-value="Top, Left, Right"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(popup.locator('button[data-side="Right"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(popup.locator('button[data-side="Bottom"]')).toHaveAttribute("aria-pressed", "false");
+  await expect(grid.locator('.property[data-name="Anchor"] input').first()).toHaveValue("Top, Left, Right");
+  await grid.locator('.property[data-name="Tag"] .property-name').click();
+  await expect(popup).toHaveCount(0);
+
+  // Dock: a region picks and closes; Escape closes without a change.
+  popup = await open("Dock");
+  await expect(popup.locator('button[data-dock="None"]')).toHaveAttribute("aria-pressed", "true");
+  await popup.locator('button[data-dock="Bottom"]').click();
+  await expect(popup).toHaveCount(0);
+  await expect(grid.locator('.property[data-name="Dock"] input, .property[data-name="Dock"] select').first()).toHaveValue("Bottom");
+  popup = await open("Dock");
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(grid.locator('.property[data-name="Dock"] button.property-editor')).toBeFocused();
+
+  // TextAlign: nine cells, the value's pressed; a pick writes it.
+  popup = await open("TextAlign");
+  await expect(popup.locator(".layout-alignment")).toHaveCount(9);
+  await expect(popup.locator('.layout-alignment[data-align="MiddleCenter"]')).toHaveAttribute("aria-pressed", "true");
+  await popup.locator('.layout-alignment[data-align="MiddleRight"]').click();
+  await expect(popup).toHaveCount(0);
+  const source = await save(page);
+  expect(source).toContain("this.okButton.TextAlign = System.Drawing.ContentAlignment.MiddleRight;");
+  expect(source).toContain("this.okButton.Dock = System.Windows.Forms.DockStyle.Bottom;");
+  expect(source).toContain("System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left");
 });

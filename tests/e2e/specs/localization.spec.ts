@@ -16,6 +16,12 @@ test.beforeAll(async () => {
   server = await startServer(["--project", project.projectPath]);
 });
 
+// The rows the Layout block takes over (Location, Size, Anchor...) are listed too: Show all on, as a user who turned it
+// on has it. The block's own test turns it off.
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => localStorage.setItem("winformsNT.designer.propertyShowAll", "true"));
+});
+
 test.afterAll(async () => {
   await server?.stop();
   project?.dispose();

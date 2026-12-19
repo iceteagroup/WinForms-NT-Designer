@@ -171,6 +171,7 @@ const toolShapes: Record<string, string> = {
   alphabetical: '<path d="M1.5 7.5L4 1.5h1l2.5 6M2.6 5.5h3.8M1.5 9.5h6l-6 5h6" fill="none" stroke="C"/><path d="M12 2v11.5M9.5 11l2.5 3 2.5-3" fill="none" stroke="C"/>',
   events: '<path d="M9.5 1L3.5 9h4L6 15l6.5-8.5h-4z" fill="C"/>',
   pages: '<path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="C"/><path d="M9.5 1.5v3h3" fill="none" stroke="C"/><path d="M5.5 7.5h5M5.5 10h5M5.5 12.5h3" stroke="C" stroke-opacity="0.6"/>',
+  showall: '<path d="M1.5 3.5h13M1.5 8h13M1.5 12.5h13" stroke="C" stroke-width="1.3"/><circle cx="4" cy="3.5" r="1.4" fill="C"/><circle cx="11" cy="8" r="1.4" fill="C"/><circle cx="6.5" cy="12.5" r="1.4" fill="C"/>',
   description: '<rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="C"/><path d="M1.5 10h13" stroke="C"/><path d="M3.5 12.2h6" stroke="C"/><path d="M3.5 4h9M3.5 6.5h9" stroke="C" stroke-opacity="0.5"/>',
   chevron: '<path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="C" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>',
   moveup: '<path d="M8 13V3.5M3.5 7.5L8 3l4.5 4.5" fill="none" stroke="C" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',

@@ -13,6 +13,8 @@ import { fitPopup, type EditorPopup } from "./propertyeditor";
 import { createColorPicker, parseColor } from "./colorpicker";
 import { colorText, systemColors, webColors } from "./colors";
 import { closeFontEditor, isFontEditorOpen, openFontEditor } from "./fontproperty";
+import { LayoutBlock } from "./layout";
+import { closeLayoutPopup, isLayoutPopupOpen, openLayoutPopup, type LayoutPopupKind } from "./layoutpopups";
 
 export type PropertyOrder = "categorized" | "alphabetical";
 
@@ -108,6 +110,13 @@ export class PropertyPanel {
   /** Whether the verbs pane is shown when the selection has verbs (the usual context menu: Commands). */
   private showsCommands = readFlag(commandsKey) !== false;
   private refreshing: Promise<void> = Promise.resolve();
+  /**
+   * Show all: the rows the Layout block edits (Location, Size, Dock, Anchor...) are listed under it too. Off by default,
+   * remembered by the browser, as the WPF and MAUI designers have it.
+   */
+  private showAll = readFlag(showAllKey) === true;
+  /** The Layout block (layout.ts), kept while the grid redraws so a box being typed in keeps its text. */
+  private readonly layout = new LayoutBlock({ set: (name, text) => this.setByName(name, text) });
 
   private locked = false;
 
@@ -129,6 +138,7 @@ export class PropertyPanel {
     if (value) {
       void this.editors?.cancel();
       closeFontEditor();
+      closeLayoutPopup();
     }
 
     this.lock(this.verbs);
@@ -216,6 +226,20 @@ export class PropertyPanel {
     bar.append(this.pages);
 
     // The description pane under the grid: shown by default, its button toggles it (remembered by the browser).
+    // Show all: the rows the Layout block edits are listed too (the block stays).
+    const showAll = iconButton("showall", "Show all properties");
+    showAll.dataset["toggle"] = "showAll";
+    showAll.setAttribute("aria-pressed", String(this.showAll));
+    showAll.addEventListener("click", () => {
+      this.showAll = !this.showAll;
+      writeFlag(showAllKey, this.showAll);
+      showAll.setAttribute("aria-pressed", String(this.showAll));
+      if (this.tab === "properties") {
+        this.render();
+      }
+    });
+    bar.append(showAll);
+
     const spacer = document.createElement("span");
     spacer.className = "spacer";
     const describe = iconButton("description", "Description");
@@ -463,6 +487,7 @@ export class PropertyPanel {
     if (componentIds.join(",") !== this.components.join(",")) {
       this.closeColorPicker();
       closeFontEditor();
+      closeLayoutPopup();
     }
 
     this.components = componentIds;
@@ -595,6 +620,11 @@ export class PropertyPanel {
     this.element.dataset["tab"] = "properties";
     const rows: HTMLElement[] = [];
     const filtering = this.filter.trim() !== "";
+    // The Layout block (layout.ts) opens the category of the layout properties: one component, by category, not while
+    // searching. The rows it edits are listed under it only with Show all.
+    const block = this.order === "categorized" && !filtering && this.components.length === 1 ? this.layout : null;
+    block?.update(this.components[0]!, this.items, this.locked);
+    const blockShown = block !== null && !block.isEmpty;
     for (const section of sections(filterItems(this.items, this.filter), this.order)) {
       if (section.items.length === 0) {
         continue;
@@ -607,7 +637,15 @@ export class PropertyPanel {
         }
       }
 
+      if (blockShown && section.items.some((item) => block.takes(item.name))) {
+        rows.push(block.element);
+      }
+
       for (const item of section.items) {
+        if (blockShown && !this.showAll && block.takes(item.name)) {
+          continue;
+        }
+
         // A row found by a sub-property shows it: opened while searching.
         if (filtering && item.children) {
           this.expanded.add(item.name);
@@ -617,7 +655,16 @@ export class PropertyPanel {
       }
     }
 
+    // The block is put back where it was: the box that had the focus (a value was just written with Enter) keeps it.
+    const active = document.activeElement instanceof HTMLInputElement && this.layout.element.contains(document.activeElement) ? document.activeElement : null;
+    const caret = active ? [active.selectionStart, active.selectionEnd] : null;
     this.list.replaceChildren(...rows);
+    if (active && this.layout.element.isConnected && !active.disabled) {
+      active.focus({ preventScroll: true });
+      if (caret) {
+        active.setSelectionRange(caret[0] ?? null, caret[1] ?? null);
+      }
+    }
 
     this.element.dataset["count"] = String(this.items.length);
     if (this.locked) {
@@ -992,6 +1039,14 @@ export class PropertyPanel {
     this.description.replaceChildren(title, text);
   }
 
+  /** Sets a property of the selection by its name (the Layout block). */
+  private setByName(name: string, text: string): void {
+    const item = this.items.find((i) => i.name === name);
+    if (item) {
+      this.set(item, text);
+    }
+  }
+
   private set(item: PropertyItem, value: unknown): void {
     if (this.locked && !isLanguageRow(item)) {
       return;
@@ -1245,10 +1300,28 @@ export class PropertyPanel {
         more.setAttribute("aria-haspopup", "dialog");
       }
 
+      // winforms-nt's own Anchor, Dock and ContentAlignment editors: the page's layout drop-downs (layoutpopups.ts).
+      const layoutKind = item.isMixed ? null : layoutPopupKind(item.webEditor);
+      if (layoutKind) {
+        more.setAttribute("aria-haspopup", "dialog");
+        more.dataset["webEditor"] = layoutKind;
+      }
+
       more.addEventListener("click", () => {
         // winforms-nt's own ColorEditor: the designers' shared color picker, drawn by the page.
         if (item.webEditor === "color") {
           this.toggleColorPicker(item, cell, components);
+          return;
+        }
+
+        if (layoutKind) {
+          if (isLayoutPopupOpen(item.name)) {
+            closeLayoutPopup();
+            return;
+          }
+
+          const box = cell.getBoundingClientRect();
+          openLayoutPopup(layoutKind, item.name, item.valueText, { x: Math.max(0, box.left), y: box.bottom + 1 }, box.width, (text) => this.set(item, text));
           return;
         }
 
@@ -1279,6 +1352,14 @@ export class PropertyPanel {
 const descriptionKey = "winformsNT.designer.propertyDescription";
 const commandsKey = "winformsNT.designer.propertyCommands";
 const descriptionHeightKey = "winformsNT.designer.propertyDescriptionHeight";
+
+/** Where the browser remembers Show all (the rows the Layout block edits listed too). */
+const showAllKey = "winformsNT.designer.propertyShowAll";
+
+/** The page's layout drop-down for a property the server marks (PropertyItem.webEditor), or null. */
+function layoutPopupKind(webEditor: string | undefined): LayoutPopupKind | null {
+  return webEditor === "anchor" || webEditor === "dock" || webEditor === "alignment" ? webEditor : null;
+}
 
 /** Where the browser remembers the width of the names column (percent). */
 const nameWidthKey = "winformsNT.designer.propertyNameWidth";
