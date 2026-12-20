@@ -612,9 +612,10 @@ public sealed class PropertyTests : FormServerTests
             JsonElement opened = await CallAsync(client, "property/openEditor", new { documentId, componentIds = new[] { "titleLabel" }, name = "Font" });
             int editorId = opened.GetProperty("editorDocumentId").GetInt32();
 
-            // The dialog: Bold in the style list, then OK.
+            // The dialog (its window: the client starts at 8, 31): Bold, the third item of the style list (234, 50, items of
+            // 15), then OK at the bottom right (276, 306, 75 x 23).
             object modifiers = new { ctrl = false, shift = false, alt = false, meta = false };
-            foreach ((int x, int y) in new[] { (200, 127), (398, 72) })
+            foreach ((int x, int y) in new[] { (298, 120), (321, 348) })
             {
                 foreach (string kind in new[] { "down", "up" })
                 {
