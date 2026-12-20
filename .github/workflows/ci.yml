@@ -173,6 +173,30 @@ jobs:
         timeout-minutes: 10
         run: dotnet test hosts/visualstudio/tests -c Release --nologo --logger "trx" --blame-hang-timeout 3m --blame-hang-dump-type none
 
+      # The command table: on Windows VSCT compiles vsix/Commands.vsct into Commands.cto (and records the .vsct's hash in
+      # Commands.vsct.sha256); builds elsewhere use the committed .cto and check that hash. When they differ from the
+      # committed ones, both are uploaded to be committed.
+      - name: Visual Studio extension (command table)
+        if: ${{ runner.os == 'Windows' }}
+        id: command-table
+        shell: bash
+        run: |
+          dotnet build hosts/visualstudio -c Release --nologo
+          if [ -n "$(git status --porcelain -- hosts/visualstudio/vsix)" ]; then
+            git status --porcelain -- hosts/visualstudio/vsix
+            echo "::warning::vsix/Commands.cto is out of date: commit the vs-command-table artifact's files in hosts/visualstudio/vsix."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload the command table
+        if: ${{ runner.os == 'Windows' && steps.command-table.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vs-command-table
+          path: |
+            hosts/visualstudio/vsix/Commands.cto
+            hosts/visualstudio/vsix/Commands.vsct.sha256
+
       - name: Upload the Visual Studio extension
         if: ${{ runner.os == 'Linux' }}
         uses: actions/upload-artifact@v4
