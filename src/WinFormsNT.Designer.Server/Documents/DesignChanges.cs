@@ -86,6 +86,16 @@ public sealed class DesignChanges(LoadedDesign? design = null) : IComponentChang
     }
 
     /// <summary>
+    ///  Tells of a component the design was loaded with that a change added (a toolbox drop, a paste): ComponentAdding,
+    ///  then ComponentAdded. Not recorded as added: the source has it already.
+    /// </summary>
+    internal void Announce(IComponent component)
+    {
+        Raise(ComponentAdding, h => h(this, new ComponentEventArgs(component)));
+        Raise(ComponentAdded, h => h(this, new ComponentEventArgs(component)));
+    }
+
+    /// <summary>
     ///  A component is about to leave the design, still sited (recorded while <see cref="RecordAll"/> runs, by its name):
     ///  <see cref="ComponentRemoving"/>.
     /// </summary>

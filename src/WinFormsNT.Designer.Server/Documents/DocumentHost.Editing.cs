@@ -327,7 +327,12 @@ public sealed partial class DocumentHost
     ///  live design was left apart from the source. The design is then loaded again, still inside this edit, so no
     ///  later request meets the half-changed design.
     /// </param>
-    private async ValueTask<object?> EditAsync(int documentId, Func<DesignerFile, TextEdit?> change, CancellationToken cancellationToken, bool fromHost = false, Func<bool>? diverged = null)
+    /// <param name="announceAdded">
+    ///  For a change that adds components the user asked for (a toolbox drop, a paste, a Ctrl-drag copy): once the design
+    ///  is loaded with them, the change service tells the designers (ComponentAdding, ComponentAdded), and what
+    ///  their handlers change is written into the same undo step (<see cref="AnnounceAdded"/>).
+    /// </param>
+    private async ValueTask<object?> EditAsync(int documentId, Func<DesignerFile, TextEdit?> change, CancellationToken cancellationToken, bool fromHost = false, Func<bool>? diverged = null, bool announceAdded = false)
     {
         await _editGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -343,6 +348,9 @@ public sealed partial class DocumentHost
 
             bool wasDirty = file.IsDirty;
             document.EditNotices.Clear();
+            HashSet<string> namesBefore = announceAdded ? await _ui.InvokeAsync(() => ComponentNames(file.Design)).ConfigureAwait(false) : [];
+            string textBefore = file.Text;
+            int depthBefore = file.UndoDepth;
             TextEdit? edit;
             try
             {
@@ -378,6 +386,25 @@ public sealed partial class DocumentHost
             DesignRect before = document.RootBounds;
             DesignPoint beforeOrigin = document.FrameOrigin;
             IReadOnlyList<Diagnostic> diagnostics = await ReloadAsync(document, context).ConfigureAwait(false);
+            IReadOnlyList<(string Path, TextEdit Edit)> changedSides = file.LastSideEdits;
+            if (announceAdded && !fromHost)
+            {
+                IReadOnlyList<(string Path, TextEdit Edit)> firstSides = file.LastSideEdits;
+                (bool written, bool reload) = AnnounceAdded(file, namesBefore);
+                if (written)
+                {
+                    // The handlers' changes are part of the change: one undo step, one edit of the designer file.
+                    file.MergeUndo(depthBefore, file.UndoDescription ?? "Add");
+                    edit = WholeEdit(textBefore, file.Text);
+                    changedSides = [.. firstSides, .. file.LastSideEdits];
+                }
+
+                if (written || reload)
+                {
+                    diagnostics = await ReloadAsync(document, _project?.Current ?? context).ConfigureAwait(false);
+                }
+            }
+
             if (languageLeft)
             {
                 await _session.NotifyAsync(RpcMethods.DocumentLanguageChanged, new DocumentLanguageChangedParams(documentId, file.Languages), CancellationToken.None).ConfigureAwait(false);
@@ -396,7 +423,7 @@ public sealed partial class DocumentHost
 
             // The class's other files first: a host that cannot take one of them (it has text of it the
             // designer did not know of) refuses the first edit of the change, and so drops the rest of it.
-            (string Path, TextEdit Edit)[] sideEdits = fromHost ? [] : [.. file.LastSideEdits.OrderByDescending(e => file.IsPart(e.Path))];
+            (string Path, TextEdit Edit)[] sideEdits = fromHost ? [] : [.. changedSides.OrderByDescending(e => file.IsPart(e.Path))];
             foreach ((string sidePath, TextEdit sideEdit) in sideEdits.Where(e => file.IsPart(e.Path)))
             {
                 await _session.NotifyAsync(RpcMethods.DocumentSourceChanged, new SourceChangedParams(documentId, sidePath, [sideEdit]), CancellationToken.None).ConfigureAwait(false);
@@ -433,6 +460,80 @@ public sealed partial class DocumentHost
         {
             _editGate.Release();
         }
+    }
+
+    /// <summary>The names of a design's sited components (none without a design). UI thread.</summary>
+    private static HashSet<string> ComponentNames(LoadedDesign? design)
+        => design is null ? [] : [.. design.Container.Components.Cast<IComponent>().Select(c => c.Site?.Name).OfType<string>()];
+
+    /// <summary>
+    ///  Tells the designers of the components a change added (those the design loaded from the source has and the one
+    ///  before did not): every designer is created first (one that subscribes when it is initialized hears of them),
+    ///  then each component gets ComponentAdding and ComponentAdded, inside one recording through the root's designer's
+    ///  fault isolation. What the handlers changed is written (<see cref="DesignerChange"/>). Returns whether it wrote,
+    ///  and whether the design must be loaded again (the handlers changed it, and what they changed was not written).
+    /// </summary>
+    private (bool Written, bool Reload) AnnounceAdded(DesignerFile file, HashSet<string> namesBefore)
+    {
+        // Nothing added, or no designer listens: nothing to tell, and the design stays as loaded.
+        if (!_ui.InvokeAsync(() => file.Design is { } loaded && ComponentNames(loaded).Any(n => !namesBefore.Contains(n))).GetAwaiter().GetResult())
+        {
+            return (false, false);
+        }
+
+        DesignerRun run = new();
+        TextEdit? written;
+        try
+        {
+            written = DesignerChange(file, file.UndoDescription ?? "Add", run, design => (design.Root, _ =>
+            {
+                IComponent[] added = [.. design.Container.Components.Cast<IComponent>().Where(c => c.Site?.Name is { } name && !namesBefore.Contains(name))];
+                if (added.Length == 0 || DesignChanges.Of(design) is not { } changes)
+                {
+                    return false;
+                }
+
+                foreach (IComponent component in design.Container.Components.Cast<IComponent>().ToArray())
+                {
+                    ComponentDesigners.Of(design, component);
+                }
+
+                DesignHost.Of(design)?.OnLoaded();
+                foreach (IComponent component in added)
+                {
+                    changes.Announce(component);
+                }
+
+                return true;
+            }));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // What the handlers changed cannot be written: the components are added without it.
+            _logger.LogWarning(ex, "What the designers changed when told of the components added could not be written.");
+            return (false, run.Started);
+        }
+
+        return (written is not null, run.Diverged);
+    }
+
+    /// <summary>One edit that turns <paramref name="before"/> into <paramref name="after"/>: what lies between their common start and end.</summary>
+    private static TextEdit WholeEdit(string before, string after)
+    {
+        int start = 0;
+        int max = Math.Min(before.Length, after.Length);
+        while (start < max && before[start] == after[start])
+        {
+            start++;
+        }
+
+        int end = 0;
+        while (end < max - start && before[before.Length - 1 - end] == after[after.Length - 1 - end])
+        {
+            end++;
+        }
+
+        return new TextEdit(start, before.Length - end, after[start..(after.Length - end)]);
     }
 
     /// <summary>Recreates the document's root from its source (or the project's types) against <paramref name="context"/>.</summary>

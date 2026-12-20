@@ -593,7 +593,7 @@ public sealed partial class DocumentHost
                 editor.SetParent(id, component.Name);
                 editor.SetProperty(id, "Location", CodeValueWriter.Write(at));
             }
-        }, localizedChange: resx), cancellationToken).ConfigureAwait(false);
+        }, localizedChange: resx), cancellationToken, announceAdded: true).ConfigureAwait(false);
         document.SetSelection([component.Name]);
         await NotifySelectionAsync(document, file).ConfigureAwait(false);
 
@@ -1062,7 +1062,7 @@ public sealed partial class DocumentHost
             return Pastes(document, file, items, parent, sameDocument: string.Equals(source, document.Path, StringComparison.Ordinal), at: null);
         }).ConfigureAwait(false);
 
-        await EditAsync(documentId, f => f.Apply("Paste", plan.Apply, resxChange: plan.ResxChange(f.Editor.Code.NewLine)), cancellationToken).ConfigureAwait(false);
+        await EditAsync(documentId, f => f.Apply("Paste", plan.Apply, resxChange: plan.ResxChange(f.Editor.Code.NewLine)), cancellationToken, announceAdded: true).ConfigureAwait(false);
         document.SetSelection(plan.TopLevel);
         await NotifySelectionAsync(document, file).ConfigureAwait(false);
         return new ClipboardPasteResult(plan.TopLevel);
@@ -1413,7 +1413,7 @@ public sealed partial class DocumentHost
             return null;
         }
 
-        object? result = await EditAsync(document.Id, f => f.Apply("Copy", plan.Apply, resxChange: plan.ResxChange(f.Editor.Code.NewLine)), cancellationToken).ConfigureAwait(false);
+        object? result = await EditAsync(document.Id, f => f.Apply("Copy", plan.Apply, resxChange: plan.ResxChange(f.Editor.Code.NewLine)), cancellationToken, announceAdded: true).ConfigureAwait(false);
         document.SetSelection(plan.TopLevel);
         await NotifySelectionAsync(document, file).ConfigureAwait(false);
         return result;

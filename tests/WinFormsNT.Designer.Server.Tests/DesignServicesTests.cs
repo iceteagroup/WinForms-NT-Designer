@@ -59,6 +59,30 @@ public sealed class DesignServicesTests : FormServerTests
                     }
             """, StringComparison.Ordinal)
             .Replace(ResetItem, ResetItem + "\n            new DesignerActionMethodItem(nameof(Wire), \"Wire\"),\n            new DesignerActionMethodItem(nameof(Copy), \"Copy\"),\n            new DesignerActionMethodItem(nameof(Remove), \"Remove\"),", StringComparison.Ordinal));
+        // The dial's designer listens for components added to the design: one named "watched…" gets its Text set,
+        // through the component change service, as Visual Studio's designers do on ComponentAdded.
+        string designer = Path.Combine(sample.Directory, "Vendor.Gauges.Design", "DialDesigner.cs");
+        source = File.ReadAllText(designer);
+        const string Rules = "        public override SelectionRules SelectionRules => SelectionRules.Moveable;";
+        Assert.Contains(Rules, source, StringComparison.Ordinal);
+        File.WriteAllText(designer, source.Replace(Rules, Rules + """
+
+
+                    public override void Initialize(System.ComponentModel.IComponent component)
+                    {
+                        base.Initialize(component);
+                        if (GetService(typeof(IComponentChangeService)) is IComponentChangeService changes)
+                        {
+                            changes.ComponentAdded += (_, e) =>
+                            {
+                                if (e.Component is System.Windows.Forms.CheckBox added && e.Component != Component)
+                                {
+                                    SetProperty(added, "Text", "Seen by " + Component.Site!.Name + " as " + added.Site!.Name);
+                                }
+                            };
+                        }
+                    }
+            """, StringComparison.Ordinal));
         return sample;
     }
 
@@ -154,6 +178,33 @@ public sealed class DesignServicesTests : FormServerTests
 
             await CallAsync(client, "adorner/click", new { documentId, adornerId = "deck1:add" });
             Assert.Equal(["adding Dial", "added dial2"], told);
+        }
+    }
+
+    [Fact]
+    public async Task AComponentAddedFromTheToolboxOrPasted_IsTold_AndWhatListenersChangeIsInTheSameUndoStep()
+    {
+        (TestClient client, int documentId, string root) = await OpenAsync("GaugesForm");
+        await using (client)
+        {
+            await SelectedAsync(client, documentId, root);
+            string original = Text(documentId);
+
+            // From the toolbox: the dial's designer sets the new check box's text, written with the drop.
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.CheckBox", bounds = new { x = 10, y = 10, width = 0, height = 0 }, parentId = root });
+            Assert.Contains("this.checkBox1.Text = \"Seen by dial1 as checkBox1\";", Text(documentId), StringComparison.Ordinal);
+            await CallAsync(client, "undo", new { documentId });
+            Assert.Equal(original, Text(documentId));
+
+            // Pasted: each copy is told too.
+            await CallAsync(client, "redo", new { documentId });
+            string added = Text(documentId);
+            await SelectedAsync(client, documentId, "checkBox1");
+            await CallAsync(client, "clipboard/copy", new { documentId, componentIds = new[] { "checkBox1" } });
+            await CallAsync(client, "clipboard/paste", new { documentId, parentId = root });
+            Assert.Contains("this.checkBox2.Text = \"Seen by dial1 as checkBox2\";", Text(documentId), StringComparison.Ordinal);
+            await CallAsync(client, "undo", new { documentId });
+            Assert.Equal(added, Text(documentId));
         }
     }
 
