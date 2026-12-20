@@ -602,6 +602,15 @@ public sealed partial class DocumentHost
                     return null;
                 }
 
+                // The font a control shows and does not hold (its parent's, the base's), given to it as it is shown: the
+                // same code as before, so nothing is the control's own and nothing is written. Where Segoe UI is drawn
+                // in a stand-in the font set is another object anyway; where it is installed (Windows) it would be held.
+                if (value is System.Drawing.Font font && property.GetValue(component) is System.Drawing.Font shown
+                    && !property.ShouldSerializeValue(component) && SameFontCode(font, shown))
+                {
+                    return null;
+                }
+
                 property.SetValue(component, value);
                 return (property.Name, value);
             }
@@ -620,6 +629,19 @@ public sealed partial class DocumentHost
             parent.SetValue(component, whole);
             return (parent.Name, whole);
         }, shadowed), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Whether two fonts are written as the same code (<c>new System.Drawing.Font("Segoe UI", 9F)</c>).</summary>
+    private static bool SameFontCode(System.Drawing.Font a, System.Drawing.Font b)
+    {
+        try
+        {
+            return string.Equals(CodeValueWriter.Write(a), CodeValueWriter.Write(b), StringComparison.Ordinal);
+        }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

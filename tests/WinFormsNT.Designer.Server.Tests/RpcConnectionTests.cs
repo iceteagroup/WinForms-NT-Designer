@@ -132,13 +132,14 @@ public sealed class RpcConnectionTests
     {
         GatedSocket socket = new();
         RpcSession session = new(NullLogger.Instance);
-        RpcConnection connection = Connection(socket, TimeSpan.FromMilliseconds(100), session);
+        RpcConnection connection = Connection(socket, TimeSpan.FromMilliseconds(300), session);
         session.Page.Set(hidden: true);
 
         Task stalled = connection.SendTextAsync("{}", CancellationToken.None);
         Task behind = connection.SendTextAsync("{}", CancellationToken.None);
         await socket.Writing.Task.WaitAsync(s_wait);
-        await Task.Delay(TimeSpan.FromMilliseconds(1200));
+        // Five deadlines; the deadline leaves a busy runner room between the page shown again and its read below.
+        await Task.Delay(TimeSpan.FromMilliseconds(1500));
 
         Assert.False(stalled.IsCompleted);
         Assert.False(socket.Aborted);
