@@ -5,11 +5,9 @@ model, and notes where the WPF-NT and MAUI-NT designers differ. Every statement 
 (paths are relative to this repository unless they name another one). The vendor-facing reference stays
 [EXTENDING.md](EXTENDING.md); this document is the "how it works" companion and should not duplicate its API tables.
 
-Checked against `main` at `625a6ee` (December 2026), protocol version 25
-(`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`). The design-time services (section 9.5) and API level 4 are
-described as on branch `claude/project-thread-ckibs9` (`1b6e05f`), which closes the service gaps and **is not merged
-to `main` yet**. On `main` the level is 3, and the change events, `LoadComplete`, `Activated` and the extra services
-are missing. Check that the branch has merged before publishing.
+Checked against `main` at `1b6e05f` (December 2026), protocol version 25
+(`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`). The design-time services (section 9.5) and API level 4 closed
+the service gaps and are on `main` since `1b6e05f`.
 
 ---
 
@@ -243,8 +241,8 @@ values and `Nullable<T>` get generic editors.
 
 The server implements the standard `System.ComponentModel.Design` interfaces itself and registers them on the
 design container (`Documents/DocumentHost.Actions.cs`, `DocumentHost.HostServices.cs`). Designers reach them with
-`GetService`. The table is the state on branch `claude/project-thread-ckibs9`, verified in its source; the vendor
-reference is its `docs/EXTENDING.md`, "Design-time services".
+`GetService`. The table is the state on `main`, verified in its source; the vendor
+reference is `docs/EXTENDING.md`, "Design-time services".
 
 | Service | Implementation | What it does |
 |---|---|---|
@@ -282,7 +280,7 @@ WPF and MAUI have no such analyzer; they rely on the public API analyzers and ar
 
 ### 9.8 Versioning
 
-`DesignerApi.Level` is read at run time: **3** on `main`, **4** on the gap-fix branch. Level 2 added input adorners,
+`DesignerApi.Level` is read at run time: **4** (3 before the design-time services). Level 2 added input adorners,
 drop slots, `SetProperty`, `AddChild`/`AddItem`, `AutoShow`, snap-line priority. Level 3 added `IToolboxUser`. Level 4
 adds `DesignerActionService` and `DesignerActionUIService`, and the analyzer knows it. Packages can carry one build per
 level in `design/<level>/`. The WPF and MAUI APIs version differently: a frozen 1.x surface tracked by
@@ -301,7 +299,7 @@ present this as a mapping:
 | `DesignerActionList`, `DesignerActionItem`s | Same model: `DesignerActionList` with header, text, property and method items. |
 | `UITypeEditor` + `IWindowsFormsEditorService.DropDownControl/ShowDialog` | `PropertyEditor.CreateEditor` returning a control, `Commit` / `Cancel`. |
 | `WndProc`, `OnMouseDragBegin/Move/End`, `OnSetCursor` | Not available. Use input adorners, drop slots and `OnDrop`. |
-| `IComponentChangeService` events, `IMenuCommandService`, `IEventBindingService`, `DesignerActionService` | Available on the gap-fix branch (9.5), with one limit: the page shows no menu for commands and verbs. |
+| `IComponentChangeService` events, `IMenuCommandService`, `IEventBindingService`, `DesignerActionService` | Available (9.5), with one limit: the page shows no menu for commands and verbs. |
 | `ParentControlDesigner` drag-drop overrides | `GetDropSlots`, `CanParent`, `DesignPadding`. |
 | `ToolboxItem` subclasses | Not used. The toolbox reflects over types and reads `[ToolboxItem]`, `[ToolboxItemFilter]`, `[ToolboxBitmap]`; `IToolboxUser` for custom filters. |
 
@@ -332,8 +330,8 @@ one (`MAUI-NT-Designer/docs/UPSTREAM.md`). The WinForms designer is a separate c
 | After an edit | Full reload from text | Incremental: changed property values and simple child changes are applied in place (`SurfaceHost/IncrementalReload.cs`), else full reload | Full reload of the page every time (`SurfaceHost/SurfaceHostMain.cs` answers `InPlace = false`), although `docs/PLAN.md` lists incremental reload as done in M3 |
 | Undo | IDE buffer + server stack per file | Server `TextHistory` with rebase of IDE edits; IDE buffer | Same as WPF |
 | Extensibility model | WinForms designer model (`ComponentDesigner`, smart tags, `PropertyEditor`) | XAML designer model: `[ProvideMetadata]` attribute tables, `FeatureProvider`s (`AdornerProvider`, `PlacementAdapter`, `ParentAdapter`, `ContextMenuProvider`, `ActionProvider`, `DefaultInitializer`, `SelectionBehavior`, `SnapLineProvider`), `PropertyValueEditor` family, `ModelItem` and `ModelEditingScope` | Same API on MAUI types |
-| Design-time services | Standard `System.ComponentModel.Design` interfaces, change events, menu commands, event binding (9.5; gap-fix branch) | `EditingContext` services and context items; `ModelService.ModelChanged` and `ModelItem.PropertyChanged` added in 1.1 on the gap-fix branch | Same as WPF |
-| API versioning | Levels 1 to 4 (4 on the gap-fix branch), `design/<level>/` folders | Frozen 1.x (`PublicAPI.Shipped.txt`), 1.1 adds snap lines | Same as WPF |
+| Design-time services | Standard `System.ComponentModel.Design` interfaces, change events, menu commands, event binding (9.5) | `EditingContext` services and context items; `ModelService.ModelChanged` and `ModelItem.PropertyChanged` added in 1.1 | Same as WPF |
+| API versioning | Levels 1 to 4, `design/<level>/` folders | Frozen 1.x (`PublicAPI.Shipped.txt`), 1.1 adds snap lines | Same as WPF |
 | Vendor analyzer | Yes (WFDA001 to 006) | No | No |
 | Failure limit | 3 failures, then the built-in designer until rebuild | 3 failures, then the provider is disabled for the session (`Model/FeatureHost.cs`) | Same as WPF |
 | Stack-specific | Component tray, inheritance, localizable forms, VB | Template editing scope, resources panel, design-time `d:` values, rotate/skew adorners | MAUI preview (device, platform, idiom, theme), Shell and page roots |
