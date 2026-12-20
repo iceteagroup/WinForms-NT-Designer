@@ -7,7 +7,7 @@ model, and notes where the WPF-NT and MAUI-NT designers differ. Every statement 
 
 Checked against `main` at `625a6ee` (December 2026), protocol version 25
 (`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`). The design-time services (section 9.5) and API level 4 are
-described as on branch `claude/project-thread-ckibs9` (`a8528d9`), which closes the service gaps and **is not merged
+described as on branch `claude/project-thread-ckibs9` (`1b6e05f`), which closes the service gaps and **is not merged
 to `main` yet**. On `main` the level is 3, and the change events, `LoadComplete`, `Activated` and the extra services
 are missing. Check that the branch has merged before publishing.
 
@@ -248,7 +248,7 @@ reference is its `docs/EXTENDING.md`, "Design-time services".
 
 | Service | Implementation | What it does |
 |---|---|---|
-| `IComponentChangeService` | `Documents/DesignChanges.cs` | `ComponentChanging` / `ComponentChanged` for every property change to the live design (grid, smart tag, adorner callback, drag). `ComponentAdding/Added` and `ComponentRemoving/Removed` for components the host creates or destroys and for Delete. `ComponentRename` for a rename. **Toolbox drops and pastes raise no `ComponentAdded`**: the next load creates those components, and their designers get `InitializeNewComponent`. |
+| `IComponentChangeService` | `Documents/DesignChanges.cs` | `ComponentChanging` / `ComponentChanged` for every property change to the live design (grid, smart tag, adorner callback, drag). `ComponentAdding/Added` and `ComponentRemoving/Removed` for components the host creates or destroys and for Delete. `ComponentRename` for a rename. Components added from the toolbox, pasted or copied by a Ctrl drag are created by the load after the edit: `ComponentAdding` / `ComponentAdded` fire for them on the reloaded design, after `InitializeNewComponent`, and what a listener changes goes into the same undo step. |
 | `IDesignerHost` | `Documents/DesignHost.cs` | Create and destroy inside a callback, transactions, `GetDesigner`, `GetType`. `Loading` is true until every designer of the load exists; then `LoadComplete` and `Activated` fire once. `Deactivated` fires when the design is replaced by the next load or closed. |
 | `ISelectionService` | `Documents/DesignSelection.cs` | Complete, including `SelectionChanged` and `SetSelectedComponents` inside a callback. |
 | `INameCreationService` | `Documents/DesignServices.cs` | Toolbox-style names (`dial1`), validity of a field name. |
@@ -301,7 +301,7 @@ present this as a mapping:
 | `DesignerActionList`, `DesignerActionItem`s | Same model: `DesignerActionList` with header, text, property and method items. |
 | `UITypeEditor` + `IWindowsFormsEditorService.DropDownControl/ShowDialog` | `PropertyEditor.CreateEditor` returning a control, `Commit` / `Cancel`. |
 | `WndProc`, `OnMouseDragBegin/Move/End`, `OnSetCursor` | Not available. Use input adorners, drop slots and `OnDrop`. |
-| `IComponentChangeService` events, `IMenuCommandService`, `IEventBindingService`, `DesignerActionService` | Available on the gap-fix branch (9.5), with two limits: no `ComponentAdded` for toolbox drops and pastes, and no visible menu for commands and verbs. |
+| `IComponentChangeService` events, `IMenuCommandService`, `IEventBindingService`, `DesignerActionService` | Available on the gap-fix branch (9.5), with one limit: the page shows no menu for commands and verbs. |
 | `ParentControlDesigner` drag-drop overrides | `GetDropSlots`, `CanParent`, `DesignPadding`. |
 | `ToolboxItem` subclasses | Not used. The toolbox reflects over types and reads `[ToolboxItem]`, `[ToolboxItemFilter]`, `[ToolboxBitmap]`; `IToolboxUser` for custom filters. |
 
