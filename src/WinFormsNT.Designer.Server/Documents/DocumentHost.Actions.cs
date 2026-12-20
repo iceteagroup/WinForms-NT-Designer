@@ -31,18 +31,26 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>
-    ///  Gives a loaded design its services: the component change service (what records the changes designers make), the
-    ///  designer host, the selection service (bound to its document when the selection is first told), the service
+    ///  Gives a loaded design its services: the component change service (what records the changes designers make, and
+    ///  tells them of every change), the designer host, the names, references, extender providers and event bindings
+    ///  services, the selection service (bound to its document when the selection is first told), the service
     ///  designers ask the host for editors and messages with, and the one that answers the values the design keeps
     ///  without applying them (<see cref="DesignValues"/>).
     /// </summary>
     /// <param name="design">The design loaded.</param>
     /// <param name="structureFixed">Whether its file is shown in a language other than the default; never, when not given.</param>
-    internal static void Prepare(LoadedDesign design, Func<bool>? structureFixed = null)
+    /// <param name="file">The designer file it was loaded from (its code-behind's methods are the event handlers); none for a sample.</param>
+    internal static void Prepare(LoadedDesign design, Func<bool>? structureFixed = null, DesignerFile? file = null)
     {
-        DesignChanges changes = new();
+        DesignChanges changes = new(design);
         design.Container.Services.AddService(typeof(IComponentChangeService), changes);
         design.Container.Services.AddService(typeof(IDesignerHost), new DesignHost(design, changes));
+        design.Container.Services.AddService(typeof(System.ComponentModel.Design.Serialization.INameCreationService), new DesignNames(design));
+        design.Container.Services.AddService(typeof(IReferenceService), new DesignReferences(design));
+        DesignExtenders extenders = new(design);
+        design.Container.Services.AddService(typeof(IExtenderProviderService), extenders);
+        design.Container.Services.AddService(typeof(IExtenderListService), extenders);
+        design.Container.Services.AddService(typeof(IEventBindingService), new DesignEventBinding(design, file, changes));
         design.Container.Services.AddService(typeof(ISelectionService), new DesignSelection(design));
         design.Container.Services.AddService(typeof(System.Windows.Forms.Design.IUIService), new DesignUi(design));
         design.Container.Services.AddService(typeof(WinFormsNT.Design.Designers.IDesignValues), new DesignValues(design, structureFixed ?? (() => false)));
@@ -190,6 +198,12 @@ public sealed partial class DocumentHost
     /// </summary>
     private async Task OpenRequestedEditorAsync(int documentId, DesignerRun run)
     {
+        // The designer's own commands the callback invoked (IMenuCommandService, IDesignerSerializationService), when its change was written.
+        if (run.Completed)
+        {
+            await RunRequestedCommandsAsync(documentId, run).ConfigureAwait(false);
+        }
+
         if (run.Editor is not { } editor)
         {
             return;
@@ -302,6 +316,8 @@ public sealed partial class DocumentHost
         List<DesignerFile.LocalizedValue> resx = [];
         // The images of the components added (the standard items'): the form's .resx entries their code reads.
         List<(string Key, byte[] Bytes)> images = [];
+        // The events the designer's code wired or unwired (IEventBindingService), written with the rest.
+        IReadOnlyList<EventWiring> wirings = [];
         (List<(string Component, string Property, string? Code)> changes, List<NewComponent> added, IReadOnlyList<string> removed, List<(string Owner, string Member, string[] Items)> collections,
             List<(string Owner, string Member, string[] Items)> styleCollections, List<(string Table, Action<DesignerCodeEditor> Write)> tableEdits) = _ui.InvokeAsync(() =>
         {
@@ -315,6 +331,10 @@ public sealed partial class DocumentHost
             // An editor asked for before this run is forgotten; one asked for by this run is opened when it has ended.
             DesignUi? ui = design.Container.Services.GetService(typeof(System.Windows.Forms.Design.IUIService)) as DesignUi;
             ui?.TakeRequest();
+            DesignEventBinding? events = DesignEventBinding.Of(design);
+            events?.TakeWirings();
+            DesignMenuCommands? commands = DesignMenuCommands.Of(design);
+            commands?.TakeRequests();
             DesignRecording recorded;
             try
             {
@@ -324,10 +344,13 @@ public sealed partial class DocumentHost
             {
                 run.Editor = ui?.TakeRequest();
                 run.Messages = ui?.TakeMessages() ?? [];
+                wirings = events?.TakeWirings() ?? [];
+                run.Commands = commands?.TakeRequests() ?? [];
             }
 
             if (!write)
             {
+                wirings = [];
                 written = false;
                 return (new List<(string, string, string?)>(), new List<NewComponent>(), (IReadOnlyList<string>)[], new List<(string, string, string[])>(), new List<(string, string, string[])>(),
                     new List<(string, Action<DesignerCodeEditor>)>());
@@ -338,7 +361,9 @@ public sealed partial class DocumentHost
             // D-136) are written as their Add statements instead.
             string NameOf(IComponent c) => DesignGeometry.Name(design, c) ?? throw new RpcException(RpcErrorCodes.InvalidParams, "A designer changed a component that is not designed.");
             List<(string, string, string?)> properties = [];
-            foreach ((IComponent changed, PropertyDescriptor property) in recorded.Changed.Where(c => c.Property.GetValue(c.Component) is not (TableLayoutStyleCollection or ToolStripItemCollection or DataGridViewColumnCollection)))
+            // An event's handler (IEventBindingService) is written as its wiring, below.
+            foreach ((IComponent changed, PropertyDescriptor property) in recorded.Changed.Where(c => c.Property is not DesignEventBinding.EventProperty
+                && c.Property.GetValue(c.Component) is not (TableLayoutStyleCollection or ToolStripItemCollection or DataGridViewColumnCollection)))
             {
                 string changedName = NameOf(changed);
 
@@ -471,7 +496,7 @@ public sealed partial class DocumentHost
                 : $"{kept} takes its layout from the form's .resx (the form is Localizable): its rows, columns and cells cannot be changed on the design surface yet. Nothing was changed.");
         }
 
-        TextEdit? edit = changes.Count == 0 && added.Count == 0 && removed.Count == 0 && collections.Count == 0 && styleCollections.Count == 0 && tableEdits.Count == 0 && resx.Count == 0 ? null : file.Apply(description, editor =>
+        TextEdit? edit = changes.Count == 0 && added.Count == 0 && removed.Count == 0 && collections.Count == 0 && styleCollections.Count == 0 && tableEdits.Count == 0 && resx.Count == 0 && !wirings.Any(w => w.Written != w.Handler) ? null : file.Apply(description, editor =>
         {
             if (images.Count > 0)
             {
@@ -510,7 +535,8 @@ public sealed partial class DocumentHost
             }
 
             tableEdits.ForEach(edit => edit.Write(editor));
-        }, resxChange: images.Count == 0 ? null : text => images.Aggregate(text ?? ResxMetadata.NewResx(file.Editor.Code.NewLine), (r, image) => ResxData.SetImage(r, image.Key, image.Bytes)), localizedChange: resx);
+            WriteWirings(editor, wirings);
+        }, codeChange: StubsOf(file, wirings), resxChange: images.Count == 0 ? null : text => images.Aggregate(text ?? ResxMetadata.NewResx(file.Editor.Code.NewLine), (r, image) => ResxData.SetImage(r, image.Key, image.Bytes)), localizedChange: resx);
         run.Completed = true;
         run.Written = edit is not null;
         return edit;
@@ -884,6 +910,9 @@ internal sealed class DesignerRun
 
     /// <summary>The editor the designer's code asked the host to open when the run has ended (<see cref="DesignUi"/>), or null.</summary>
     public (string Component, string Property)? Editor { get; set; }
+
+    /// <summary>The designer's commands the code asked for through the design's <see cref="IMenuCommandService"/> or <see cref="System.ComponentModel.Design.Serialization.IDesignerSerializationService"/>: run when the run has ended.</summary>
+    public IReadOnlyList<string> Commands { get; set; } = [];
 
     /// <summary>What the designer's code said through the design's <see cref="DesignUi"/> (ShowMessage, ShowError) so far: reported when the run has ended.</summary>
     public IReadOnlyList<Diagnostic> Messages { get; set; } = [];

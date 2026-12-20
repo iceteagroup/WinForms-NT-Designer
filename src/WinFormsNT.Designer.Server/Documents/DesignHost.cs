@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.ComponentModel.Design;
+using System.ComponentModel.Design.Serialization;
 using System.Windows.Forms;
 using WinFormsNT.Designer.Serialization;
 
@@ -18,12 +19,21 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
     private int _transactions;
     private string? _description;
 
-    public event EventHandler? Activated { add { } remove { } }
+    private bool _loaded;
+    private bool _active;
 
-    public event EventHandler? Deactivated { add { } remove { } }
+    /// <summary>Raised once the design is shown (after <see cref="LoadComplete"/>), and again by <see cref="Activate"/> after a deactivation.</summary>
+    public event EventHandler? Activated;
 
-    /// <summary>Never raised: the host is given to a design once it is loaded.</summary>
-    public event EventHandler? LoadComplete { add { } remove { } }
+    /// <summary>Raised when the design stops being the document's: it is reloaded from the source (after every change) or closed.</summary>
+    public event EventHandler? Deactivated;
+
+    /// <summary>
+    ///  Raised once per load, when every component's designer has been created and the design is about to be shown,
+    ///  so a designer that subscribes in <see cref="WinFormsNT.Design.ComponentDesigner.Initialize"/> hears it. The
+    ///  design is loaded again from the source after every change: each load is a new host, which raises it again.
+    /// </summary>
+    public event EventHandler? LoadComplete;
 
     public event DesignerTransactionCloseEventHandler? TransactionClosed;
 
@@ -35,8 +45,8 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
 
     public bool InTransaction => _transactions > 0;
 
-    /// <summary>False: the host is given to a design once it is loaded.</summary>
-    public bool Loading => false;
+    /// <summary>True until the design's designers have been created and <see cref="LoadComplete"/> raised.</summary>
+    public bool Loading => !_loaded;
 
     public IContainer Container => design.Container;
 
@@ -46,9 +56,43 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
 
     public string TransactionDescription => _description ?? "";
 
-    /// <summary>The design has one view, which is always active.</summary>
+    /// <summary>The designer host of a design, or null (a design that was not prepared by the host).</summary>
+    internal static DesignHost? Of(LoadedDesign? design) => design?.Container.Services.GetService(typeof(IDesignerHost)) as DesignHost;
+
+    /// <summary>The design has one view: activating it again after a deactivation raises <see cref="Activated"/>.</summary>
     public void Activate()
     {
+        if (_loaded && !_active)
+        {
+            _active = true;
+            Raise(Activated);
+        }
+    }
+
+    /// <summary>
+    ///  The design's designers exist and it is about to be shown: <see cref="LoadComplete"/>, then
+    ///  <see cref="Activated"/>, once. The host calls it when it first tells the designers the selection.
+    /// </summary>
+    internal void OnLoaded()
+    {
+        if (_loaded)
+        {
+            return;
+        }
+
+        _loaded = true;
+        Raise(LoadComplete);
+        Activate();
+    }
+
+    /// <summary>The design is replaced (reloaded) or closed: <see cref="Deactivated"/>, once.</summary>
+    internal void Deactivate()
+    {
+        if (_active)
+        {
+            _active = false;
+            Raise(Deactivated);
+        }
     }
 
     public IComponent CreateComponent(Type componentClass) => CreateComponent(componentClass, null!);
@@ -73,6 +117,7 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
         }
 
         IComponent component = (IComponent)Activator.CreateInstance(componentClass)!;
+        changes.OnAdding(component);
         // A Name of the component's own (a control's, a strip item's) is the field's name; one that is the site's is left alone.
         System.Reflection.PropertyInfo? nameProperty = componentClass.GetProperty("Name");
         bool ownName = nameProperty is { CanRead: true, CanWrite: true } && nameProperty.PropertyType == typeof(string) && string.IsNullOrEmpty(nameProperty.GetValue(component) as string);
@@ -108,10 +153,13 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
         {
             if (!ReferenceEquals(owned, component))
             {
-                changes.OnRemoved(owned);
+                changes.OnRemoving(owned);
                 design.Container.Remove(owned);
+                changes.OnRemoved(owned);
             }
         }
+
+        changes.OnRemoving(component);
 
         switch (component)
         {
@@ -126,8 +174,8 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
                 break;
         }
 
-        changes.OnRemoved(component);
         design.Container.Remove(component);
+        changes.OnRemoved(component);
         component.Dispose();
     }
 
@@ -166,19 +214,31 @@ internal sealed class DesignHost(LoadedDesign design, DesignChanges changes) : I
 
     public object? GetService(Type serviceType) => design.Container.Services.GetService(serviceType);
 
-    /// <summary><c>tabPage</c> followed by the first number no component or field uses (Visual Studio's names).</summary>
-    private string UniqueName(Type type)
+    /// <summary>Each handler on its own: one that throws is no longer called; a designer's failure is that designer's (WFD6001).</summary>
+    private void Raise(EventHandler? handlers)
     {
-        string baseName = char.ToLowerInvariant(type.Name[0]) + type.Name[1..];
-        for (int n = 1; ; n++)
+        foreach (EventHandler handler in handlers?.GetInvocationList().Cast<EventHandler>() ?? [])
         {
-            string name = baseName + n;
-            if (design.Find(name) is null && name != "components" && !design.Code.Declares(name))
+            try
             {
-                return name;
+                handler(this, EventArgs.Empty);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Activated -= handler;
+                Deactivated -= handler;
+                LoadComplete -= handler;
+                if (handler.Target is WinFormsNT.Design.ComponentDesigner designer)
+                {
+                    ComponentDesigners.Failed(design, designer, ex);
+                }
             }
         }
     }
+
+    /// <summary>The name the design's <see cref="INameCreationService"/> gives (<c>tabPage</c> followed by the first free number).</summary>
+    private string UniqueName(Type type)
+        => (GetService(typeof(INameCreationService)) as INameCreationService ?? new DesignNames(design)).CreateName(design.Container, type);
 
     private void Close(bool commit)
     {

@@ -93,8 +93,9 @@ public static class ComponentDesigners
     /// <summary>The snaplines of a control's designer (its own lines; the host adds edges, margins and padding).</summary>
     public static IReadOnlyList<SnapLine> SnapLines(LoadedDesign design, Control control) => Call<ControlDesigner, IReadOnlyList<SnapLine>>(design, control, d => [.. d.SnapLines]);
 
-    /// <summary>The smart tag's action lists of a component's designer.</summary>
-    public static IReadOnlyList<DesignerActionList> ActionLists(LoadedDesign design, IComponent component) => Call<ComponentDesigner, IReadOnlyList<DesignerActionList>>(design, component, d => [.. d.ActionLists]);
+    /// <summary>The smart tag's action lists of a component: its designer's, then those added with the design's DesignerActionService.</summary>
+    public static IReadOnlyList<DesignerActionList> ActionLists(LoadedDesign design, IComponent component)
+        => [.. Call<ComponentDesigner, IReadOnlyList<DesignerActionList>>(design, component, d => [.. d.ActionLists]), .. DocumentHost.DesignActions.Added(design, component)];
 
     /// <summary>The items of an action list, through the same fault isolation as its designer.</summary>
     public static IReadOnlyList<DesignerActionItem> Items(LoadedDesign design, DesignerActionList list)

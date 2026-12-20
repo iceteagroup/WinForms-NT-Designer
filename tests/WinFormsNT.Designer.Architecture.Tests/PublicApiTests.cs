@@ -40,20 +40,24 @@ public sealed class PublicApiTests
     /// <summary>The types API level 3 added.</summary>
     private static readonly string[] s_levelThreeTypes = ["IToolboxUser"];
 
+    /// <summary>The types API level 4 added.</summary>
+    private static readonly string[] s_levelFourTypes = ["DesignerActionService", "DesignerActionUIService"];
+
     [Fact]
-    public void TheApiLevel_IsThree_AndItsTypesAreDocumented()
+    public void TheApiLevel_IsFour_AndItsTypesAreDocumented()
     {
         Assembly api = Assembly.Load(Api);
         // A property, never a constant: a constant would be compiled into the vendor's design assembly, which would
         // then report the level it was built against instead of the running designer's.
         Type designerApi = api.GetType("WinFormsNT.Design.DesignerApi", throwOnError: true)!;
         Assert.Empty(designerApi.GetFields(BindingFlags.Public | BindingFlags.Static));
-        Assert.Equal(3, designerApi.GetProperty("Level", BindingFlags.Public | BindingFlags.Static)!.GetValue(null));
+        Assert.Equal(4, designerApi.GetProperty("Level", BindingFlags.Public | BindingFlags.Static)!.GetValue(null));
 
         string extending = File.ReadAllText(Path.Combine(RepoFiles.Root, "docs", "EXTENDING.md"));
         Assert.Contains("## Since API level 2", extending, StringComparison.Ordinal);
         Assert.Contains("## Since API level 3", extending, StringComparison.Ordinal);
-        foreach (string name in s_levelTwoTypes.Concat(s_levelThreeTypes))
+        Assert.Contains("## Since API level 4", extending, StringComparison.Ordinal);
+        foreach (string name in s_levelTwoTypes.Concat(s_levelThreeTypes).Concat(s_levelFourTypes))
         {
             Assert.True(api.GetType("WinFormsNT.Design." + name) is { IsPublic: true }, $"{name} is not a public type of the API.");
             Assert.True(extending.Contains($"`{name}", StringComparison.Ordinal), $"{name} is not documented in docs/EXTENDING.md.");
@@ -66,7 +70,7 @@ public sealed class PublicApiTests
             "DesignerActionMethodItem", "DesignerActionPropertyItem", "DesignerActionTextItem", "DocumentDesigner", "NewComponentValues",
             "ParentControlDesigner", "PropertyEditor", "PropertyEditorContext", "PropertyEditorStyle", "SelectionRules", "SnapLine", "SnapLineType",
         ];
-        Assert.Equal(levelOne.Concat(s_levelTwoTypes).Concat(s_levelThreeTypes).Order(StringComparer.Ordinal), api.GetExportedTypes().Select(t => t.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(levelOne.Concat(s_levelTwoTypes).Concat(s_levelThreeTypes).Concat(s_levelFourTypes).Order(StringComparer.Ordinal), api.GetExportedTypes().Select(t => t.Name).Order(StringComparer.Ordinal));
     }
 
     /// <summary>An input adorner's kinds are fixed (the client runs each one): a vendor cannot derive a new kind.</summary>

@@ -319,3 +319,14 @@ virtual WinFormsNT.Design.ParentControlDesigner.DesignPadding.get -> System.Wind
 virtual WinFormsNT.Design.PropertyEditor.GetStyle(WinFormsNT.Design.PropertyEditorContext! context) -> WinFormsNT.Design.PropertyEditorStyle
 WinFormsNT.Design.IToolboxUser
 WinFormsNT.Design.IToolboxUser.GetToolSupported(System.Type! toolType) -> bool
+WinFormsNT.Design.DesignerActionService
+WinFormsNT.Design.DesignerActionService.DesignerActionService() -> void
+WinFormsNT.Design.DesignerActionUIService
+WinFormsNT.Design.DesignerActionUIService.DesignerActionUIService() -> void
+abstract WinFormsNT.Design.DesignerActionService.Add(System.ComponentModel.IComponent! component, WinFormsNT.Design.DesignerActionList! actionList) -> void
+abstract WinFormsNT.Design.DesignerActionService.Contains(System.ComponentModel.IComponent! component) -> bool
+abstract WinFormsNT.Design.DesignerActionService.GetComponentActions(System.ComponentModel.IComponent! component) -> System.Collections.Generic.IReadOnlyList<WinFormsNT.Design.DesignerActionList!>!
+abstract WinFormsNT.Design.DesignerActionService.Remove(System.ComponentModel.IComponent! component, WinFormsNT.Design.DesignerActionList! actionList) -> void
+abstract WinFormsNT.Design.DesignerActionUIService.HideUI(System.ComponentModel.IComponent! component) -> void
+abstract WinFormsNT.Design.DesignerActionUIService.Refresh(System.ComponentModel.IComponent! component) -> void
+abstract WinFormsNT.Design.DesignerActionUIService.ShowUI(System.ComponentModel.IComponent! component) -> void

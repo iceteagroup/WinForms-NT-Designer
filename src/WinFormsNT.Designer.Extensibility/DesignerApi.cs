@@ -9,13 +9,14 @@ namespace WinFormsNT.Design;
 ///  <see cref="ComponentDesigner"/>, <see cref="NewComponentValues.AddChild"/> and
 ///  <see cref="NewComponentValues.AddItem"/>, <see cref="SnapLine.Priority"/> and
 ///  <see cref="DesignerActionList.AutoShow"/> (docs/EXTENDING.md, "Since API level 2"); level 3 adds
-///  <see cref="IToolboxUser"/> ("Since API level 3").
+///  <see cref="IToolboxUser"/> ("Since API level 3"); level 4 adds <see cref="DesignerActionService"/> and
+///  <see cref="DesignerActionUIService"/> ("Since API level 4").
 /// </summary>
 public static class DesignerApi
 {
     /// <summary>
-    ///  The API level of the designer the design assembly runs in: 3. A property, not a constant, so that a design
+    ///  The API level of the designer the design assembly runs in: 4. A property, not a constant, so that a design
     ///  assembly reads the running designer's level and not the one it was compiled against.
     /// </summary>
-    public static int Level => 3;
+    public static int Level => 4;
 }

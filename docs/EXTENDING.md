@@ -341,6 +341,44 @@ Tab, Shift+Tab, Up and Down. `Host` and `Selection` are `GetService(typeof(IDesi
   `[ToolboxItemFilter]` of type `Custom` says so (see "Toolbox"); false leaves the item
   out of the toolbox, and adding it is refused.
 
+## Since API level 4
+
+`DesignerApi.Level` is 4 in a designer that has this section. A design assembly that uses it targets level 4
+(`WinFormsNTDesignerApiLevel`, `design/4/`).
+
+- **`DesignerActionService`**: `GetService(typeof(DesignerActionService))` gives a component's smart-tag lists
+  (`GetComponentActions`: its designer's `ActionLists`, then the lists added) and lets a designer add lists to any
+  component of the design (`Add`, `Remove`, `Contains`), as Visual Studio's service of that name. Lists added belong
+  to the load they were added in: add them again when the designer is initialized.
+- **`DesignerActionUIService`**: `ShowUI`, `HideUI` and `Refresh`, as Visual Studio's service. The page lists a smart
+  tag again after every change made from it, so `Refresh` has nothing to do, and whether the panel is open is the
+  page's own state: `ShowUI` and `HideUI` are accepted and change nothing. A new component's smart tag opens by itself
+  when one of its lists says `AutoShow`.
+
+## Design-time services
+
+A designer reaches the standard `System.ComponentModel.Design` services with `GetService` (its component's site). The
+designer implements them itself, for the design shown now. Keep in mind that the design is loaded again from the
+source after every change: each load has new components, designers and services, so a designer subscribes in
+`Initialize` and lets go in `Dispose`.
+
+| Service | What it does here |
+|---|---|
+| `IComponentChangeService` | `ComponentChanging` and `ComponentChanged` for every property change made to the live design (the property grid, a smart tag, an adorner's callback, a drag), `ComponentAdding`/`ComponentAdded` and `ComponentRemoving`/`ComponentRemoved` for components the designer host creates and destroys and for the Delete command, `ComponentRename` for a rename. What a handler changes inside a callback is written with the callback's change. Components added from the toolbox or pasted are created by the load that follows: their designers get `InitializeNewComponent` instead. |
+| `IDesignerHost` | `CreateComponent` and `DestroyComponent` (inside a callback), transactions, `GetDesigner`, `GetType`. `Loading` is true until every designer of the load exists; then `LoadComplete` and `Activated` are raised once. `Deactivated` is raised when the design is replaced by the next load or closed. |
+| `ISelectionService` | The selection, `SelectionChanged`, and `SetSelectedComponents` inside a callback. |
+| `INameCreationService` | The names the toolbox gives (`dial1`, `dial2`...), and whether a name is a valid, unused field name. |
+| `IReferenceService` | The design's components by name and type, and the component an object belongs to (a part such as `splitContainer1.Panel1` belongs to its control). |
+| `IExtenderProviderService`, `IExtenderListService` | A provider a designer adds extends the designed components for `TypeDescriptor` (design-time state its own code reads and sets). The property grid lists and writes the properties of providers that are components of the form (a `ToolTip`), which the code can call. |
+| `IEventBindingService` | A component's events as properties whose value is the handler's name. Set inside a callback, the `+=` statement is written with the callback's change, and an empty handler is added to the code file when it has none of that name. `ShowCode` answers false: the IDE shows a handler the user wires from the Events tab. |
+| `IMenuCommandService` | `AddCommand`, `RemoveCommand`, `FindCommand`, `AddVerb`, `RemoveVerb`; `Verbs` holds the verbs added and those of the primary selection's designer. `GlobalInvoke` runs a command a designer added; for a standard command it runs the designer's own (`StandardCommands.Delete`, `Copy`, `Cut`, `Paste`, `Undo`, `Redo`, `SelectAll`, the align, size, spacing and center commands, `BringToFront`, `SendToBack`, `SizeToGrid`, `AlignToGrid`, `LockControls`, `TabOrder`, `SnapToGrid`) once the callback's change has been written, as a change of its own. The page has no menu of designer commands and verbs, and `ShowContextMenu` shows nothing. |
+| `IDesignerSerializationService` | `Serialize` copies components as the Copy command does (the code that creates them). `Deserialize` puts that copy on the designer's clipboard and pastes it once the callback's change has been written, as Paste does (a change of its own; the components pasted are named anew), and returns no objects: the components are created by the paste. |
+| `DesignerActionService`, `DesignerActionUIService` | See "Since API level 4". |
+| `System.Windows.Forms.Design.IUIService` | See "When a designer fails". |
+
+A handler of these services' events that throws is not called again; when it is a designer's method, it is that
+designer's failure (WFD6001).
+
 ## Property editors
 
 A property names its editor with a string, so the runtime assembly does not reference the designer:

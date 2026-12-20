@@ -186,8 +186,11 @@ public sealed partial class DocumentHost : IDisposable
         {
             // Without a build (the project's first build failed) the form loads against winforms-nt alone: its
             // own controls and types are reported, and the next good build reloads it with them.
+            // The design shown so far stops being the document's (IDesignerHost.Deactivated).
+            DesignHost.Of(file.Design)?.Deactivate();
             LoadedDesign design = file.Load(loaded?.DesignAssemblies() ?? [], GlobalUsings(loaded));
-            Prepare(design, () => file.Language is not null);
+            Prepare(design, () => file.Language is not null, file);
+            PrepareHostServices(design, file);
             HideOnSurface(file, design);
             try
             {
@@ -789,6 +792,8 @@ public sealed partial class DocumentHost : IDisposable
             await CloseEntryAsync(editor).ConfigureAwait(false);
         }
 
+        // The design stops being shown (IDesignerHost.Deactivated).
+        await _ui.InvokeAsync(() => DesignHost.Of(entry.Document.File?.Design)?.Deactivate()).ConfigureAwait(false);
         await CloseEntryAsync(entry).ConfigureAwait(false);
         return null;
     }

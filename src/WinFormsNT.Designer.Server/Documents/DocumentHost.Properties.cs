@@ -802,7 +802,8 @@ public sealed partial class DocumentHost
 
             // What the change recorded on the live components, then the shadowed properties it left to the source:
             // their statement is the value given, or none when the property has that value by itself or is reset.
-            IEnumerable<(IComponent Component, PropertyDescriptor Property, object? Value, string? Code, bool Kept)> written = recorded.Select(c =>
+            // An event a designer's handler wired meanwhile (IEventBindingService) is not a property: written only by a designer's change.
+            IEnumerable<(IComponent Component, PropertyDescriptor Property, object? Value, string? Code, bool Kept)> written = recorded.Where(c => c.Property is not DesignEventBinding.EventProperty).Select(c =>
             {
                 object? value = set.TryGetValue((c.Component, c.Property.Name), out object? assigned) ? assigned : c.Property.GetValue(c.Component);
                 // An inherited component's statement holds what differs from its base class.
@@ -888,7 +889,7 @@ public sealed partial class DocumentHost
     ///  Renames a component: the field, its uses and its Name; the selection follows the new name. The uses are renamed
     ///  in the designer file, the code-behind and the other files of the class, as one undo step.
     /// </summary>
-    private static TextEdit? RenameChange(DesignDocument document, DesignerFile file, PropertySetParams p)
+    private TextEdit? RenameChange(DesignDocument document, DesignerFile file, PropertySetParams p)
     {
         if (p.ComponentIds.Count != 1)
         {
@@ -989,6 +990,16 @@ public sealed partial class DocumentHost
         {
             throw new RpcException(RpcErrorCodes.InvalidParams, $"{oldName} is not renamed: {held.Name} holds its values and {held.Problem}.");
         }
+
+        // The designers hear of the rename on the live design (IComponentChangeService.ComponentRename) before it is
+        // written; the design loaded from the source next has the new name.
+        _ui.InvokeAsync(() =>
+        {
+            if (file.Design is { } design && design.Find(oldName) is { } renamed)
+            {
+                DesignChanges.Of(design)?.OnRename(renamed, oldName, newName);
+            }
+        }).GetAwaiter().GetResult();
 
         TextEdit? edit;
         try

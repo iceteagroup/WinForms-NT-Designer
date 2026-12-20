@@ -292,6 +292,18 @@ public sealed partial class DocumentHost
                 }
             }
 
+            // The designers hear of the deletion on the live design (IComponentChangeService.ComponentRemoving and
+            // ComponentRemoved, deepest first) before it is written; the design loaded from the source next has
+            // none of them.
+            if (DesignChanges.Of(design) is { } changes)
+            {
+                foreach (IComponent removed in ordered.Select(design.Find).OfType<IComponent>().ToArray())
+                {
+                    changes.OnRemoving(removed);
+                    changes.OnRemoved(removed);
+                }
+            }
+
             return ordered;
         }).GetAwaiter().GetResult();
 
@@ -478,11 +490,19 @@ public sealed partial class DocumentHost
             {
                 ComponentDesigners.Of(design, component);
             }
+
+            // Every designer exists: the design is loaded (IDesignerHost.LoadComplete, then Activated).
+            DesignHost.Of(design)?.OnLoaded();
         }
 
         foreach (Exception failure in selection.Sync(document))
         {
             _logger.LogWarning(failure, "A handler of the selection service's events failed and is no longer called (document {DocumentId}).", document.Id);
+        }
+
+        foreach (Exception failure in DesignChanges.Of(design)?.TakeFailures() ?? [])
+        {
+            _logger.LogWarning(failure, "A handler of the component change service's events failed and is no longer called (document {DocumentId}).", document.Id);
         }
     }
 
