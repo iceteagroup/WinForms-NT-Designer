@@ -1,5 +1,7 @@
 // Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
 
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Windows.Forms;
 using System.Windows.Forms.Platform;
@@ -88,9 +90,9 @@ public sealed class NativeDialogTests : FormServerTests
     }
 
     /// <summary>
-    ///  The image editor (Select Resource) as a window of the system: its Import... opens the Open dialog, winforms-nt's,
-    ///  with the image file types and the project's folder, as a window of the system owned by the editor's; the
-    ///  path box of a streamed editor is hidden. Cancel there, then in the editor, writes nothing.
+    ///  The image editor (Select Resource) as a window of the system: its Import... opens the system's own Open dialog
+    ///  (winforms-nt's Win32 backend shows comdlg32's, the Explorer dialog, not a form of its own), owned by this
+    ///  process; the path box of a streamed editor is hidden. Cancel there, then in the editor, writes nothing.
     /// </summary>
     [Fact]
     public async Task TheImageEditorsImport_OpensTheOpenDialog_AsAWindowOfTheSystem()
@@ -112,31 +114,32 @@ public sealed class NativeDialogTests : FormServerTests
                 Assert.True(opened.GetProperty("native").GetBoolean());
                 int editorId = opened.GetProperty("editorDocumentId").GetInt32();
 
-                int headless = platform.Windows.Count;
-
-                // The path box is hidden; Import... is clicked as the user would (its own loop runs the Open dialog).
+                // The path box is hidden; Import... is clicked as the user would. The system dialog's own loop runs on the
+                // UI thread until it closes, so it is looked for from here, among the windows of the system.
                 Assert.False(await UiThread.Current.InvokeAsync(() => Editor().Controls.Find("importPath", true).Single().Visible));
+                HashSet<nint> before = SystemDialogs.Find();
                 UiThread.Current.Post(() => ((Button)Editor().Controls.Find("localImport", true).Single()).PerformClick());
 
-                // The Open dialog: a modal form over the editor, a window of the system with a handle.
-                (string? Title, bool Headless) open = default;
-                for (int i = 0; i < 200 && open.Title is null; i++)
+                // The Open dialog: a dialog window of the system (class #32770) of this process, shown.
+                nint dialog = 0;
+                for (int i = 0; i < 400 && dialog == 0; i++)
                 {
                     await Task.Delay(25);
-                    open = await UiThread.Current.InvokeAsync(() =>
-                    {
-                        Form? top = Application.OpenForms.Cast<Form>().LastOrDefault(f => f.Modal && !f.IsDisposed);
-                        return top is null || top == Editor() ? default : ((string?)top.Text, platform.Windows.Count > headless);
-                    });
+                    dialog = SystemDialogs.Find().Except(before).FirstOrDefault();
                 }
 
-                // Shown, and not on the headless platform: a window of the system.
-                Assert.NotNull(open.Title);
-                Assert.False(open.Headless);
+                Assert.NotEqual(0, dialog);
+                Assert.False(string.IsNullOrEmpty(SystemDialogs.Title(dialog)));
 
-                // Cancel the Open dialog, then the editor: nothing is written.
-                await UiThread.Current.InvokeAsync(() => Application.OpenForms.Cast<Form>().Last(f => f.Modal && !f.IsDisposed).DialogResult = DialogResult.Cancel);
-                await Task.Delay(200);
+                // Cancel the Open dialog (its Cancel button's command), then the editor: nothing is written.
+                SystemDialogs.Cancel(dialog);
+                for (int i = 0; i < 200 && SystemDialogs.Find().Contains(dialog); i++)
+                {
+                    await Task.Delay(25);
+                }
+
+                Assert.DoesNotContain(dialog, SystemDialogs.Find());
+                await UiThread.Current.InvokeAsync(() => Editor());
                 client.Notifications.Clear();
                 await CallAsync(client, "document/close", new { documentId = editorId });
                 Assert.False(Params(await client.WaitForNotificationAsync("editor/closed")).GetProperty("committed").GetBoolean());
@@ -149,6 +152,60 @@ public sealed class NativeDialogTests : FormServerTests
         }
 
         static Form Editor() => Application.OpenForms.Cast<Form>().First(f => f.Modal && !f.IsDisposed && f.Text == "Select Resource");
+    }
+
+    /// <summary>The dialog windows of the system (Win32 class <c>#32770</c>) that this process shows.</summary>
+    private static class SystemDialogs
+    {
+        private const uint WM_COMMAND = 0x0111;
+        private const int IDCANCEL = 2;
+
+        public static HashSet<nint> Find()
+        {
+            HashSet<nint> found = [];
+            uint process = (uint)Environment.ProcessId;
+            EnumWindows((window, _) =>
+            {
+                StringBuilder name = new(64);
+                if (IsWindowVisible(window) && GetWindowThreadProcessId(window, out uint owner) != 0 && owner == process
+                    && GetClassName(window, name, name.Capacity) > 0 && name.ToString() == "#32770")
+                {
+                    found.Add(window);
+                }
+
+                return true;
+            }, 0);
+            return found;
+        }
+
+        public static string Title(nint window)
+        {
+            StringBuilder title = new(256);
+            GetWindowText(window, title, title.Capacity);
+            return title.ToString();
+        }
+
+        public static void Cancel(nint window) => PostMessage(window, WM_COMMAND, IDCANCEL, 0);
+
+        private delegate bool EnumWindowsProc(nint window, nint parameter);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc callback, nint parameter);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(nint window);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(nint window, StringBuilder name, int capacity);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(nint window, StringBuilder text, int capacity);
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
     }
 
     [Fact]

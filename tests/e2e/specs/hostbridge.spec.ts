@@ -287,7 +287,7 @@ test("the designer asks its host for a file and, with the panels as tool windows
   // The IDE shows the toolbox, the properties and the outline: the page's own are hidden.
   await expect(designer.locator("#properties")).toBeHidden();
   await designer.locator("#properties-toggle").click();
-  await expect.poll(async () => (await received(page)).filter((m) => m.type === "toolWindow")).toEqual([{ type: "toolWindow", panel: "properties" }]);
+  await expect.poll(async () => (await received(page)).filter((m) => m.type === "toolWindow")).toEqual([{ type: "toolWindow", panel: "properties", toggle: true }]);
   await expect(designer.locator("#properties")).toBeHidden();
 
   // View Code: the IDE opens the designer file in its own editor.

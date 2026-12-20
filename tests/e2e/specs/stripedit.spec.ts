@@ -335,7 +335,8 @@ test("an item's menu inserts before it, and Insert Standard Items fills the menu
   expect(text.replace(/\s+/g, " ")).toContain("this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { this.fileMenu, this.fileToolStripMenuItem, this.editToolStripMenuItem, this.toolsToolStripMenuItem, this.helpToolStripMenuItem});");
   expect(text).toContain('this.printPreviewToolStripMenuItem.Text = "Print Pre&view";');
   expect(text).toContain("this.cutToolStripMenuItem.ShortcutKeys = ((System.Windows.Forms.Keys)((System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.X)));");
-  expect(text).not.toContain(".Image = ");
+  // The standard items get their images, in the form's .resx (869799e, I-24).
+  expect(text).toContain('this.newToolStripMenuItem.Image = ((System.Drawing.Image)(resources.GetObject("newToolStripMenuItem.Image")));');
 
   // A click on the new Edit menu opens it over the form.
   await clickAt(page, { x: menu.x + 15, y: menu.y + menu.height / 2 });

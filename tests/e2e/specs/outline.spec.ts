@@ -49,42 +49,36 @@ async function save(page: Page, file: string): Promise<string> {
   return readFileSync(join(project.directory, file), "utf8");
 }
 
-test("the outline's keyboard: a click leaves the keys with the design; entered with the keyboard, the arrows move through the tree and Enter selects", async ({ page }) => {
+test("the outline's keyboard: a click leaves the keys with the tree; the arrows move the selection through the tree and Enter selects", async ({ page }) => {
   await open(page, "GroupsForm");
   const outline = page.locator("#outline");
   const tree = outline.locator(".outline-tree");
   const overlay = page.locator("#overlay");
   await page.locator("#outline-toggle").click();
   await expect(outline).toHaveAttribute("data-tree", "GroupsForm(previewPanel(previewLabel),optionsGroup(largeRadio,mediumRadio,smallRadio))");
-  const borderX = async () => (await glyphs(page)).find((g) => g.kind === "selectionBorder" && g.componentId === "smallRadio")?.rect.x;
+  const borderX = async (id: string) => (await glyphs(page)).find((g) => g.kind === "selectionBorder" && g.componentId === id)?.rect.x;
+  const active = () => tree.getAttribute("aria-activedescendant").then((id) => (id ? page.locator(`#${id}`).getAttribute("data-id") : null));
 
-  // A click on a node selects the component and leaves the keyboard with the design, as a click on the form does:
-  // the tree does not keep the focus, and an arrow key moves the control (and Ctrl+Z takes the move back).
+  // A click on a node selects the component and leaves the keyboard with the tree (7c7f342, as Visual Studio's
+  // Document Outline): the row of the selection is the active one, framed.
   await outline.locator('.outline-node[data-id="smallRadio"]').click();
   await expect(overlay).toHaveAttribute("data-selection", "smallRadio");
   await expect(overlay).toHaveAttribute("data-glyphs", /"id":"smallRadio:border"/);
-  expect(await page.evaluate(() => document.activeElement?.closest("#outline") ?? null)).toBeNull();
-  const x = (await borderX())!;
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(borderX).toBeGreaterThan(x);
-  await page.keyboard.press("Control+z");
-  await expect.poll(borderX).toBe(x);
-  await expect(outline).toHaveAttribute("data-tree", "GroupsForm(previewPanel(previewLabel),optionsGroup(largeRadio,mediumRadio,smallRadio))");
-
-  // Entered with the keyboard (the tree is one Tab stop), the tree's keys are its own: the row of the selection is
-  // the active one, framed; the arrows move it and leave the selection and the design alone.
-  const active = () => tree.getAttribute("aria-activedescendant").then((id) => (id ? page.locator(`#${id}`).getAttribute("data-id") : null));
-  await tree.focus();
+  await expect(tree).toBeFocused();
   expect(await active()).toBe("smallRadio");
   await expect(outline.locator('.outline-node[data-id="smallRadio"]')).toHaveCSS("outline-style", "solid");
+
+  // The arrows move the active row and select it; the controls stay where they are and the source is unchanged.
   await page.keyboard.press("ArrowUp");
   expect(await active()).toBe("mediumRadio");
   await expect(outline.locator('.outline-node[data-id="mediumRadio"]')).toHaveCSS("outline-style", "solid");
-  await expect(overlay).toHaveAttribute("data-selection", "smallRadio");
-  expect(await borderX()).toBe(x);
+  await expect(overlay).toHaveAttribute("data-selection", "mediumRadio");
+  await expect(overlay).toHaveAttribute("data-glyphs", /"id":"mediumRadio:border"/);
+  const x = (await borderX("mediumRadio"))!;
   // Left goes to the parent, and folds it; Right unfolds it and enters it; Home and End go to the ends.
   await page.keyboard.press("ArrowLeft");
   expect(await active()).toBe("optionsGroup");
+  await expect(overlay).toHaveAttribute("data-selection", "optionsGroup");
   await page.keyboard.press("ArrowLeft");
   await expect(outline.locator('.outline-node[data-id="optionsGroup"]')).toHaveAttribute("aria-expanded", "false");
   await expect(outline.locator('.outline-node[data-id="largeRadio"]')).toHaveCount(0);
@@ -100,12 +94,17 @@ test("the outline's keyboard: a click leaves the keys with the design; entered w
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   expect(await active()).toBe("largeRadio");
+  await expect(overlay).toHaveAttribute("data-selection", "largeRadio");
   // Enter selects the active row, on the surface too; the tree keeps the focus, and its selection is the active one.
   await page.keyboard.press("Enter");
   await expect(overlay).toHaveAttribute("data-selection", "largeRadio");
   await expect(outline.locator('.outline-node[data-id="largeRadio"]')).toHaveAttribute("aria-selected", "true");
   await expect(tree).toBeFocused();
   expect(await active()).toBe("largeRadio");
+  await expect(outline).toHaveAttribute("data-tree", "GroupsForm(previewPanel(previewLabel),optionsGroup(largeRadio,mediumRadio,smallRadio))");
+  await page.locator('.outline-node[data-id="mediumRadio"]').click();
+  await expect(overlay).toHaveAttribute("data-glyphs", /"id":"mediumRadio:border"/);
+  expect(await borderX("mediumRadio")).toBe(x);
 });
 
 test("the outline and the surface share the selection; a drag and Move Up change the source", async ({ page }) => {
@@ -246,23 +245,23 @@ test("the outline's eye hides a control on the surface only, and its padlock loc
   await page.locator("#outline-toggle").click();
   await expect(outline).toHaveAttribute("data-tree", /previewPanel/);
   const row = (id: string) => outline.locator(`.outline-node[data-id="${id}"]`);
-  // The root has neither; a control has both, off.
+  // The root has neither; a control has both, off. (smallRadio: the test above deletes largeRadio and saves.)
   await expect(row("GroupsForm").locator(".outline-flag")).toHaveCount(0);
   await expect(row("previewPanel").locator(".outline-eye")).toHaveAttribute("data-state", "off");
-  await expect(row("largeRadio").locator(".outline-lock")).toHaveAttribute("data-state", "off");
+  await expect(row("smallRadio").locator(".outline-lock")).toHaveAttribute("data-state", "off");
 
   await row("previewPanel").locator(".outline-eye").click();
   await expect(row("previewPanel").locator(".outline-eye")).toHaveAttribute("data-state", "own");
   await expect(row("previewLabel").locator(".outline-eye")).toHaveAttribute("data-state", "inherited");
   await expect(row("previewPanel")).toHaveAttribute("data-hidden", "");
-  await row("largeRadio").locator(".outline-lock").click();
-  await expect(row("largeRadio").locator(".outline-lock")).toHaveAttribute("data-state", "own");
+  await row("smallRadio").locator(".outline-lock").click();
+  await expect(row("smallRadio").locator(".outline-lock")).toHaveAttribute("data-state", "own");
   await page.screenshot({ path: test.info().outputPath("outline-eye-lock.png") });
 
   // The code is not changed: Visible is not written; the .resx (made for them) has both.
   const resx = await save(page, "GroupsForm.resx");
   expect(resx).toContain('<metadata name="previewPanel.Hidden"');
-  expect(resx).toContain('<metadata name="largeRadio.Locked"');
+  expect(resx).toContain('<metadata name="smallRadio.Locked"');
   expect(readFileSync(join(project.directory, "GroupsForm.Designer.cs"), "utf8")).not.toContain("Visible");
 
   await row("previewPanel").locator(".outline-eye").click();
