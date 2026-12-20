@@ -12,7 +12,6 @@ Label | grid | ForeColor | none | ColorEditor | no button | 1 | read-only
 Label | grid | ImageIndex | none | ImageIndexEditor | no button | 1 | read-only
 Label | grid | ImageKey | none | ImageIndexEditor | no button | 1 | read-only
 Label | grid | Text | none | MultilineStringEditor | no button | 1 | read-only
-Label | grid | ToolTip | none | MultilineStringEditor | no button | 1 | read-only
 TabPage | grid | BackColor | none | ColorEditor | no button | 1 | read-only
 TabPage | grid | Cursor | none | CursorEditor | no button | 1 | read-only
 TabPage | grid | ForeColor | none | ColorEditor | no button | 1 | read-only
@@ -43,7 +42,6 @@ Button | grid | ImageList.Images | modal |  | opened | 3
 Button | grid | ImageList.TransparentColor | dropDown |  | opened | 3
 Button | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 28
 Button | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 28
-Button | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 4
 Button | grid | ToolTip@baseToolTip | dropDown |  | opened | 2
 Button | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 Button | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
@@ -73,7 +71,6 @@ CheckBox | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 5
 CheckBox | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 5
 CheckBox | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 5
 CheckBox | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 5
-CheckBox | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
 CheckBox | grid | ToolTip@baseToolTip | dropDown |  | opened | 1
 CheckedListBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
 CheckedListBox | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
@@ -137,7 +134,6 @@ Corpus.InheritedBaseForm | grid | Cursor | dropDown | CursorEditor (Type) | open
 Corpus.InheritedBaseForm | grid | Font | modal | FontEditor (Type) | opened | 1
 Corpus.InheritedBaseForm | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
 Corpus.InheritedBaseForm | grid | Icon | modal | ImageResource (Designer) | opened | 1
-Corpus.InheritedBaseForm | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
 Corpus.InheritedBaseForm | grid | ToolTip@baseToolTip | dropDown |  | opened | 1
 Corpus.InheritedBaseForm | grid | TransparencyKey | dropDown | ColorEditor (Type) | opened | 1
 Corpus.InheritedListsBaseForm | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
@@ -217,7 +213,6 @@ Form | grid | Cursor | dropDown | CursorEditor (Type) | opened | 35
 Form | grid | Font | modal | FontEditor (Type) | opened | 35
 Form | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 35
 Form | grid | Icon | modal | ImageResource (Designer) | opened | 35
-Form | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 3
 Form | grid | ToolTip@baseToolTip | dropDown |  | opened | 1
 Form | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 Form | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
@@ -259,7 +254,6 @@ Label | grid | ImageIndex | dropDown | ImageIndex (Designer) | opened | 29
 Label | grid | ImageKey | dropDown | ImageIndex (Designer) | opened | 29
 Label | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 29
 Label | grid | TextAlign | dropDown | ContentAlignmentEditor (Type) | opened | 29
-Label | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 5
 Label | grid | ToolTip@baseToolTip | dropDown |  | opened | 3
 Label | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 Label | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
@@ -319,7 +313,6 @@ ListView | grid | LargeImageList.Images | modal |  | opened | 1
 ListView | grid | LargeImageList.TransparentColor | dropDown |  | opened | 1
 ListView | grid | SmallImageList.Images | modal |  | opened | 1
 ListView | grid | SmallImageList.TransparentColor | dropDown |  | opened | 1
-ListView | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
 ListView | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 ListView | smart tag | Columns | modal | ColumnHeaderCollectionEditor (Type) | opened | 7
 ListView | smart tag | Groups | modal | ListViewGroups (Designer) | opened | 7
@@ -359,7 +352,6 @@ NumericUpDown | grid | DataBindings.Value | dropDown |  | opened | 2
 NumericUpDown | grid | Dock | dropDown | DockEditor (Type) | opened | 2
 NumericUpDown | grid | Font | modal | FontEditor (Type) | opened | 2
 NumericUpDown | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 2
-NumericUpDown | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
 NumericUpDown | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 Panel | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 6
 Panel | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 6
@@ -371,7 +363,6 @@ Panel | grid | DataBindings.Tag | dropDown |  | opened | 6
 Panel | grid | Dock | dropDown | DockEditor (Type) | opened | 6
 Panel | grid | Font | modal | FontEditor (Type) | opened | 6
 Panel | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 6
-Panel | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 3
 Panel | grid | ToolTip@baseToolTip | dropDown |  | opened | 2
 Panel | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 PictureBox | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 2
@@ -396,7 +387,6 @@ ProgressBar | grid | DataBindings.Tag | dropDown |  | opened | 1
 ProgressBar | grid | DataBindings.Value | dropDown |  | opened | 1
 ProgressBar | grid | Dock | dropDown | DockEditor (Type) | opened | 1
 ProgressBar | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 1
-ProgressBar | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
 ProgressBar | grid | ToolTip@toolTip1 | dropDown |  | opened | 1
 RadioButton | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 3
 RadioButton | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 3
@@ -528,7 +518,6 @@ TextBox | grid | Font | modal | FontEditor (Type) | opened | 15
 TextBox | grid | ForeColor | dropDown | ColorEditor (Type) | opened | 15
 TextBox | grid | Lines | modal | StringArrayEditor (Type) | opened | 15
 TextBox | grid | Text | dropDown | MultilineStringEditor (Type) | opened | 15
-TextBox | grid | ToolTip | dropDown | MultilineStringEditor (Type) | opened | 1
 TextBox | grid | ToolTip@hintToolTip | dropDown |  | opened | 1
 ToolStrip | grid | (ApplicationSettings).(PropertyBinding) | modal |  | opened | 1
 ToolStrip | grid | Anchor | dropDown | AnchorEditor (Type) | opened | 1
