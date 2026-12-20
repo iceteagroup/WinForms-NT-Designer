@@ -5,8 +5,11 @@ model, and notes where the WPF-NT and MAUI-NT designers differ. Every statement 
 (paths are relative to this repository unless they name another one). The vendor-facing reference stays
 [EXTENDING.md](EXTENDING.md); this document is the "how it works" companion and should not duplicate its API tables.
 
-Checked against `main` at `625a6ee` (December 2026). Designer API level 3 (`DesignerApi.Level`), protocol version 25
-(`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`).
+Checked against `main` at `625a6ee` (December 2026), protocol version 25
+(`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`). The design-time services (section 9.5) and API level 4 are
+described as on branch `claude/project-thread-ckibs9` (`a8528d9`), which closes the service gaps and **is not merged
+to `main` yet**. On `main` the level is 3, and the change events, `LoadComplete`, `Activated` and the extra services
+are missing. Check that the branch has merged before publishing.
 
 ---
 
@@ -208,9 +211,9 @@ ListView, Panel, PictureBox, SplitContainer, SplitterPanel, TabControl, TabPage,
 TreeView. They show what the API can do: layout-panel slots, table rails and track menus, splitter and column-edge
 adorners, "Type Here" entries for strips.
 
-**Not consulted today:** `ComponentDesigner.Verbs` and `DoDefaultAction` exist on the API, but nothing in the server
-reads them (no reference outside `ComponentDesigner.cs`). Verbs do not show up in a context menu, and a double click
-uses the server's own default-event logic.
+**Verbs and the default action:** with the gap fixes, a designer's `Verbs` appear in `IMenuCommandService.Verbs`
+(`DocumentHost.HostServices.cs`), but the page has no menu that shows verbs. `DoDefaultAction` is still never called:
+a double click uses the server's own default-event logic.
 
 ### 9.3 Recorded changes and undo
 
@@ -239,26 +242,29 @@ values and `Nullable<T>` get generic editors.
 ### 9.5 Design-time services
 
 The server implements the standard `System.ComponentModel.Design` interfaces itself and registers them on the
-design container (`Documents/DocumentHost.Actions.cs`, lines 44 to 48). Designers reach them with `GetService`.
+design container (`Documents/DocumentHost.Actions.cs`, `DocumentHost.HostServices.cs`). Designers reach them with
+`GetService`. The table is the state on branch `claude/project-thread-ckibs9`, verified in its source; the vendor
+reference is its `docs/EXTENDING.md`, "Design-time services".
 
-| Service | Implementation | Status |
+| Service | Implementation | What it does |
 |---|---|---|
-| `IDesignerHost` | `Documents/DesignHost.cs` | Create and destroy components (inside a recorded change), transactions with their events, `GetDesigner`, `GetType`, services. `Loading` is always false. **`LoadComplete`, `Activated` and `Deactivated` never fire** (empty add/remove). |
-| `IComponentChangeService` | `Documents/DesignChanges.cs` | `OnComponentChanging` / `OnComponentChanged` are honored and recorded. **The events `ComponentAdded/Adding`, `ComponentRemoved/Removing`, `ComponentChanged/Changing` and `ComponentRename` are declared with empty add/remove and never fire.** |
-| `ISelectionService` | `Documents/DesignSelection.cs` | Complete, including `SelectionChanged` (raised before glyphs and adorners are rebuilt) and `SetSelectedComponents`. |
-| `IUIService` | `Documents/DesignUi.cs` | `ShowMessage` / `ShowError` become document problems (WFD6002); `ShowDialog` and choices throw `NotSupportedException`. |
-| `IWindowsFormsEditorService` | `DocumentHost.TypeEditors.cs` (`TypeEditorService`) | Given to stock `UITypeEditor`s the server runs. |
-| `IDesignValues` | `Documents/DesignValues.cs` | NT-specific (built-in designers). |
-| `ITypeResolutionService` | `Serialization/DesignResources.cs` | For resources. |
+| `IComponentChangeService` | `Documents/DesignChanges.cs` | `ComponentChanging` / `ComponentChanged` for every property change to the live design (grid, smart tag, adorner callback, drag). `ComponentAdding/Added` and `ComponentRemoving/Removed` for components the host creates or destroys and for Delete. `ComponentRename` for a rename. **Toolbox drops and pastes raise no `ComponentAdded`**: the next load creates those components, and their designers get `InitializeNewComponent`. |
+| `IDesignerHost` | `Documents/DesignHost.cs` | Create and destroy inside a callback, transactions, `GetDesigner`, `GetType`. `Loading` is true until every designer of the load exists; then `LoadComplete` and `Activated` fire once. `Deactivated` fires when the design is replaced by the next load or closed. |
+| `ISelectionService` | `Documents/DesignSelection.cs` | Complete, including `SelectionChanged` and `SetSelectedComponents` inside a callback. |
+| `INameCreationService` | `Documents/DesignServices.cs` | Toolbox-style names (`dial1`), validity of a field name. |
+| `IReferenceService` | `Documents/DesignServices.cs` | Components by name and type; the component a part belongs to. |
+| `IExtenderProviderService`, `IExtenderListService` | `Documents/DesignServices.cs` | Providers a designer adds extend the components for `TypeDescriptor`. |
+| `IEventBindingService` | `Documents/DocumentHost.EventBinding.cs` | Events as properties; setting one in a callback writes the `+=` line and an empty handler. `ShowCode` returns false. |
+| `IMenuCommandService` | `Documents/DocumentHost.HostServices.cs` | Add, remove and find commands and verbs. `GlobalInvoke` on a standard command (Delete, Copy, Paste, Undo, align, size...) runs the server's own command after the callback's change is written. The page shows no menu of designer commands or verbs, and `ShowContextMenu` does nothing. |
+| `IDesignerSerializationService` | `Documents/DocumentHost.HostServices.cs` | Serialize works like Copy; deserialize works like Paste, after the callback. |
+| `DesignerActionService`, `DesignerActionUIService` (level 4, NT types) | `Documents/DocumentHost.HostServices.cs` | Smart-tag lists of any component, and lists a designer adds. `ShowUI` and `HideUI` are accepted and change nothing (the page owns the panel). |
+| `IUIService` | `Documents/DesignUi.cs` | `ShowMessage` / `ShowError` become document problems (WFD6002); dialogs and choices throw `NotSupportedException`. |
+| `IWindowsFormsEditorService` | `DocumentHost.TypeEditors.cs` | Given to stock `UITypeEditor`s the server runs. |
 
-Not offered to designers (the server does that work itself): `IMenuCommandService`, `INameCreationService`,
-`IReferenceService`, `IExtenderProviderService` (extender providers are handled in `DocumentHost.Extenders.cs`),
-`IEventBindingService`, `IDesignerSerializationService`.
-
-**Why the events are silent:** the design is **reloaded from text after every edit** (section 8), so designers and
-components are recreated, and the server tells the client what changed directly. Firing the change events
-consistently means raising them from the recorded change against the live components, before the reload. That is the
-most visible gap for ported designers that listen to `ComponentChanged`.
+**The one rule a ported designer must know:** the design is **reloaded from text after every edit** (section 8). Each
+load has new components, designers and services, so a designer subscribes in `Initialize` and unsubscribes in
+`Dispose`. A handler that throws is not called again; if it is a designer's method, that counts as the designer's
+failure (WFD6001).
 
 ### 9.6 Fault isolation
 
@@ -276,8 +282,9 @@ WPF and MAUI have no such analyzer; they rely on the public API analyzers and ar
 
 ### 9.8 Versioning
 
-`DesignerApi.Level` (now **3**) is read at run time. Level 2 added input adorners, drop slots, `SetProperty`,
-`AddChild`/`AddItem`, `AutoShow`, snap-line priority. Level 3 added `IToolboxUser`. Packages can carry one build per
+`DesignerApi.Level` is read at run time: **3** on `main`, **4** on the gap-fix branch. Level 2 added input adorners,
+drop slots, `SetProperty`, `AddChild`/`AddItem`, `AutoShow`, snap-line priority. Level 3 added `IToolboxUser`. Level 4
+adds `DesignerActionService` and `DesignerActionUIService`, and the analyzer knows it. Packages can carry one build per
 level in `design/<level>/`. The WPF and MAUI APIs version differently: a frozen 1.x surface tracked by
 `PublicAPI.Shipped.txt`.
 
@@ -294,7 +301,7 @@ present this as a mapping:
 | `DesignerActionList`, `DesignerActionItem`s | Same model: `DesignerActionList` with header, text, property and method items. |
 | `UITypeEditor` + `IWindowsFormsEditorService.DropDownControl/ShowDialog` | `PropertyEditor.CreateEditor` returning a control, `Commit` / `Cancel`. |
 | `WndProc`, `OnMouseDragBegin/Move/End`, `OnSetCursor` | Not available. Use input adorners, drop slots and `OnDrop`. |
-| `IComponentChangeService` events, `IMenuCommandService`, verbs | Not available yet (section 9.5). |
+| `IComponentChangeService` events, `IMenuCommandService`, `IEventBindingService`, `DesignerActionService` | Available on the gap-fix branch (9.5), with two limits: no `ComponentAdded` for toolbox drops and pastes, and no visible menu for commands and verbs. |
 | `ParentControlDesigner` drag-drop overrides | `GetDropSlots`, `CanParent`, `DesignPadding`. |
 | `ToolboxItem` subclasses | Not used. The toolbox reflects over types and reads `[ToolboxItem]`, `[ToolboxItemFilter]`, `[ToolboxBitmap]`; `IToolboxUser` for custom filters. |
 
@@ -325,8 +332,8 @@ one (`MAUI-NT-Designer/docs/UPSTREAM.md`). The WinForms designer is a separate c
 | After an edit | Full reload from text | Incremental: changed property values and simple child changes are applied in place (`SurfaceHost/IncrementalReload.cs`), else full reload | Full reload of the page every time (`SurfaceHost/SurfaceHostMain.cs` answers `InPlace = false`), although `docs/PLAN.md` lists incremental reload as done in M3 |
 | Undo | IDE buffer + server stack per file | Server `TextHistory` with rebase of IDE edits; IDE buffer | Same as WPF |
 | Extensibility model | WinForms designer model (`ComponentDesigner`, smart tags, `PropertyEditor`) | XAML designer model: `[ProvideMetadata]` attribute tables, `FeatureProvider`s (`AdornerProvider`, `PlacementAdapter`, `ParentAdapter`, `ContextMenuProvider`, `ActionProvider`, `DefaultInitializer`, `SelectionBehavior`, `SnapLineProvider`), `PropertyValueEditor` family, `ModelItem` and `ModelEditingScope` | Same API on MAUI types |
-| Design-time services | Standard `System.ComponentModel.Design` interfaces (with gaps, 9.5) | `EditingContext` services and context items (`Selection`, `Tool`, `DesignView`, `Subscribe`); no model-changed event on `ModelService` / `ModelItem` | Same as WPF |
-| API versioning | Levels 1 to 3, `design/<level>/` folders | Frozen 1.x (`PublicAPI.Shipped.txt`), 1.1 adds snap lines | Same as WPF |
+| Design-time services | Standard `System.ComponentModel.Design` interfaces, change events, menu commands, event binding (9.5; gap-fix branch) | `EditingContext` services and context items; `ModelService.ModelChanged` and `ModelItem.PropertyChanged` added in 1.1 on the gap-fix branch | Same as WPF |
+| API versioning | Levels 1 to 4 (4 on the gap-fix branch), `design/<level>/` folders | Frozen 1.x (`PublicAPI.Shipped.txt`), 1.1 adds snap lines | Same as WPF |
 | Vendor analyzer | Yes (WFDA001 to 006) | No | No |
 | Failure limit | 3 failures, then the built-in designer until rebuild | 3 failures, then the provider is disabled for the session (`Model/FeatureHost.cs`) | Same as WPF |
 | Stack-specific | Component tray, inheritance, localizable forms, VB | Template editing scope, resources panel, design-time `d:` values, rotate/skew adorners | MAUI preview (device, platform, idiom, theme), Shell and page roots |
@@ -339,7 +346,7 @@ one (`MAUI-NT-Designer/docs/UPSTREAM.md`). The WinForms designer is a separate c
 4. Writing a design assembly: packaging, discovery, levels (EXTENDING.md).
 5. Designers, adorners, drop slots, smart tags (9.2, 9.3).
 6. Property editors (9.4).
-7. Design-time services: what works and the current gaps (9.5).
+7. Design-time services and the reload-per-edit rule (9.5).
 8. Robustness: fault isolation, the analyzer (9.6, 9.7).
 9. Porting from Visual Studio's WinForms designer (10).
 10. Agents and MCP (11).
