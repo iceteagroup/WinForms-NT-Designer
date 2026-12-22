@@ -93,7 +93,7 @@ vitest, vite, Playwright, pngjs); the web client bundle contains no third-party 
 
 ## System.Drawing.Managed (binary package)
 
-- Origin: https://github.com/iceteagrouplab/System.Drawing.Managed, the IceTeaGroup.SystemDrawing-NT package on nuget.org (a dependency of IceTeaGroup.WinForms-NT)
+- Origin: https://github.com/iceteagroup/System.Drawing.Managed, the IceTeaGroup.SystemDrawing-NT package on nuget.org (a dependency of IceTeaGroup.WinForms-NT)
 - Owner: Ice Tea Group LLC
 - License: MIT
 - Files: none in this repository (restored from nuget.org)
