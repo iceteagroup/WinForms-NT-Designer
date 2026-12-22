@@ -20,7 +20,7 @@
     <PackageProjectUrl>https://github.com/iceteagroup/WinForms-NT-Designer</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The Ice Tea Group icon, as on every NT package. -->
-    <PackageIcon>iceteagroup-icon.png</PackageIcon>
+    <PackageIcon>winforms-nt-icon.png</PackageIcon>
     <Description>Write designers, smart tags, property editors and adorners for winforms-nt controls (the WinForms-NT designer's extensibility API).</Description>
   </PropertyGroup>
   <!--
@@ -48,6 +48,6 @@
     <None Include="../WinFormsNT.Designer.Extensibility.Analyzers/bin/$(Configuration)/netstandard2.0/WinFormsNT.Designer.Extensibility.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     <None Include="build/IceTeaGroup.WinForms-NT.Designer.Extensibility.props" Pack="true" PackagePath="build" />
     <None Include="README.md" Pack="true" PackagePath="/" />
-    <None Include="iceteagroup-icon.png" Pack="true" PackagePath="/" />
+    <None Include="winforms-nt-icon.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

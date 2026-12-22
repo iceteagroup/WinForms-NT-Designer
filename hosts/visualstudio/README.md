@@ -38,7 +38,10 @@ Copilot: when a solution opens, the designer servers of its projects with forms 
 are written into `<solution>\.vs\mcp.json`, where Copilot's agent mode finds them (the tools act on forms open in a
 designer). Tools > Options > WinForms NT Designer turns this off.
 
-Options (Tools > Options > WinForms NT Designer): every option applies when the page is applied. A change of
+Options (Tools > Options > WinForms NT Designer): Visual Studio 2026's Options page shows them from
+`vsix/registration.json`, Visual Studio 2022 (and 2026 with the older dialog turned on) in the older dialog. The values the
+older dialog saved are copied to the new page's settings once. Every option applies when it is changed, in the older
+dialog when the page is applied. A change of
 Serve the MCP tools, Log level or Log file restarts the running designer servers (unsaved changes stay in the editors);
 the log file is a full path in a folder that exists, written once per project (`designer.log` gives
 `designer.<Project>-<hash>.log`). Grid size,

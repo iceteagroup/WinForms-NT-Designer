@@ -67,3 +67,11 @@
 @="General"
 "Package"="{13ec476a-d555-45ec-a4f9-170f5976c188}"
 "Page"="{d22b7edd-ee71-4e28-8f0d-7b950a19df30}"
+"IsInUnifiedSettings"=dword:00000001
+
+; The same options in Visual Studio 2026's Options page, which hides the page above. Visual Studio reads
+; registration.json again when CacheTag changes: pack-vsix.py writes a hash of the file there.
+[$RootKey$\SettingsManifests\{13ec476a-d555-45ec-a4f9-170f5976c188}]
+@="WinFormsNT.Designer.VisualStudio.DesignerPackage"
+"ManifestPath"="$PackageFolder$\registration.json"
+"CacheTag"=qword:$settingsCacheTag$

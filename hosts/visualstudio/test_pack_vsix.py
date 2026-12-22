@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks the VSIX pack-vsix.py wrote, on any OS: its contents, the manifest Visual Studio's
-installer reads, and the hand-written pkgdef's GUIDs against src/Guids.cs.
+installer reads, the hand-written pkgdef's GUIDs against src/Guids.cs, and the settings of registration.json (Visual
+Studio 2026's Options page) against src/Options.cs.
 
   python3 hosts/visualstudio/pack-vsix.py --version 0.1.250
   python3 hosts/visualstudio/test_pack_vsix.py [--vsix hosts/visualstudio/winforms-nt-designer.vsix] [--templates]
@@ -11,6 +12,7 @@ Templates.pkgdef); without it, a bundled pack is still checked.
 Exits with 1 and one line per failed check.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -31,6 +33,7 @@ EXTENSION_ENTRIES = [
     "images/Icon90.png",
     "images/Preview200.png",
     "manifest.json",
+    "registration.json",
     "runtimes/win-arm64/native/WebView2Loader.dll",
     "runtimes/win-x64/native/WebView2Loader.dll",
 ]
@@ -151,6 +154,49 @@ def check_pkgdef(pkgdef, guids):
     return failures
 
 
+def check_settings(registration, options, page):
+    """registration.json has the options of src/Options.cs, with the same names, descriptions, categories and defaults."""
+    failures = []
+    settings, categories = registration["properties"], registration["categories"]
+    pages = [c.get("legacyOptionPageId") for c in categories.values() if "legacyOptionPageId" in c]
+    if pages != [page]:
+        failures.append(f"registration.json has the page {pages}, src/Guids.cs has {page}")
+    text = r'"((?:[^"\\]|\\.)*)"'
+    # One option: its attributes, one a line, then the property.
+    declared = re.findall(r"((?:^ *\[.*\]\r?\n)+) *public (\w+) (\w+)", options, re.MULTILINE)
+    monikers = []
+    for attributes, kind, name in (d for d in declared if "[DisplayName(" in d[0]):
+        value = {a: re.search(rf"\[{a}\({text}\)\]", attributes) for a in ("Category", "DisplayName", "Description", "Setting")}
+        value = {a: json.loads(f'"{m[1]}"') if m else None for a, m in value.items()}
+        moniker = value["Setting"]
+        setting = settings.get(moniker)
+        monikers.append(moniker)
+        if setting is None:
+            failures.append(f"registration.json has no setting {moniker} (the option {name})")
+            continue
+        default = re.search(r"\[DefaultValue\((.*)\)\]", attributes)[1]
+        default = json.loads(default) if kind in ("bool", "int", "string") else default.split(".")[-1]
+        kinds = {"bool": "boolean", "int": "integer"}
+        for what, wanted, got in (
+            ("title", value["DisplayName"], setting.get("title")),
+            ("description", value["Description"], setting.get("description")),
+            ("type", kinds.get(kind, "string"), setting.get("type")),
+            ("default", default, setting.get("default")),
+            ("category", value["Category"], categories.get(moniker.rsplit(".", 1)[0], {}).get("title")),
+        ):
+            if wanted != got:
+                failures.append(f"registration.json: the {what} of {moniker} is {got!r}, src/Options.cs has {wanted!r}")
+        if kind not in ("bool", "int", "string"):
+            members = re.search(rf"enum {kind}\s*\{{([^}}]*)\}}", options)[1]
+            if [m.strip() for m in members.split(",") if m.strip()] != setting.get("enum"):
+                failures.append(f"registration.json: the values of {moniker} are not those of {kind}")
+    if not monikers:
+        failures.append("src/Options.cs: no option was found")
+    for moniker in sorted(set(settings) - set(monikers)):
+        failures.append(f"registration.json has the setting {moniker}, which no option of src/Options.cs has")
+    return failures
+
+
 def check_templates(names, vsixmanifest, read, required):
     """The bundled template pack: one package, registered by Templates.pkgdef under its version, an asset of the manifest."""
     packs = [m for m in map(TEMPLATE_PACK.fullmatch, names) if m]
@@ -194,10 +240,18 @@ def check(vsix_path, templates=False):
         failures += check_identity(manifest, catalog, vsix.read("extension.vsixmanifest").decode("utf-8"))
         failures += check_templates(names, vsix.read("extension.vsixmanifest").decode("utf-8"), vsix.read, templates)
         packed_pkgdef = vsix.read("WinFormsNT.Designer.VisualStudio.pkgdef")
-    # Line endings aside (a checkout may convert them), the packed pkgdef is the committed one.
+        registration = vsix.read("registration.json") if "registration.json" in names else b"{}"
+    tag = hashlib.sha256(registration.replace(b"\r\n", b"\n")).hexdigest()[:16].encode()
+    source_pkgdef = source_pkgdef.replace(b"$settingsCacheTag$", tag)
+    # Line endings aside (a checkout may convert them), the packed pkgdef is the committed one with the hash of registration.json.
     if packed_pkgdef.replace(b"\r\n", b"\n") != source_pkgdef.replace(b"\r\n", b"\n"):
         failures.append("the packed pkgdef is not vsix/WinFormsNT.Designer.VisualStudio.pkgdef")
     failures += check_pkgdef(packed_pkgdef.decode("utf-8"), source_guids())
+    if b"SettingsManifests\\{" + source_guids()["Package"].encode() + b"}" not in packed_pkgdef:
+        failures.append("the pkgdef does not register registration.json for the package")
+    if "registration.json" in names:
+        with open(os.path.join(HERE, "src", "Options.cs"), encoding="utf-8") as f:
+            failures += check_settings(json.loads(registration), f.read(), source_guids()["OptionsPage"])
     return failures
 
 
