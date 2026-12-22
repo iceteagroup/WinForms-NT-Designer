@@ -1,0 +1,112 @@
+{
+  "$schema": "https://aka.ms/unified-settings-experience/registration/schema",
+  "properties": {
+    "winFormsNTDesigner.general.copilot.serveMcp": {
+      "type": "boolean",
+      "title": "Serve the MCP tools",
+      "description": "The designer servers serve the MCP tools (Copilot edits the open forms through the designer). A change restarts the running designer servers; unsaved changes stay in the editors.",
+      "default": true,
+      "order": 0
+    },
+    "winFormsNTDesigner.general.copilot.registerWithCopilot": {
+      "type": "boolean",
+      "title": "Register with Copilot",
+      "description": "Adds the designer's MCP launcher (winforms-nt-designer-mcp) to %USERPROFILE%\\.mcp.json, which Copilot in Visual Studio reads for every solution, and to the user config of the other agents found (Claude Code, Copilot CLI, Cursor, Gemini CLI, Codex). It also installs the winforms-nt agent skill (how to build WinForms NT apps) in the user skills folders of Claude Code, Copilot and the other agents found, and, for Claude Code and Copilot, a rule that applies to .Designer.cs files: change forms with the designer's tools, not by editing the file. The launcher reaches the designer the user works in; the entry holds no port or token.",
+      "default": true,
+      "order": 1
+    },
+    "winFormsNTDesigner.general.startup.startWithSolution": {
+      "type": "boolean",
+      "title": "Start with the solution",
+      "description": "Starts the designer servers of the solution's projects with forms when it opens: the first form opens faster, and Copilot has the tools before a designer is open.",
+      "default": true,
+      "order": 2
+    },
+    "winFormsNTDesigner.general.startup.startTimeoutSeconds": {
+      "type": "integer",
+      "title": "Server start timeout (seconds)",
+      "description": "How long a designer server may take to start listening (it builds the project afterwards); a server that does not answer in time is stopped and the designer offers to restart it. Used by the next start.",
+      "default": 60,
+      "minimum": 1,
+      "order": 3
+    },
+    "winFormsNTDesigner.general.diagnostics.logLevel": {
+      "type": "string",
+      "title": "Log level",
+      "description": "How much the designer servers log (to the WinForms NT Designer output pane, and to the log file when there is one). Trace and Debug log much more, and may log names and values of the forms' code, which the other levels never do. A change restarts the running designer servers; unsaved changes stay in the editors.",
+      "enum": [
+        "Trace",
+        "Debug",
+        "Information",
+        "Warning",
+        "Error",
+        "None"
+      ],
+      "enumItemLabels": [
+        "Trace",
+        "Debug",
+        "Information",
+        "Warning",
+        "Error",
+        "None"
+      ],
+      "default": "Information",
+      "order": 4
+    },
+    "winFormsNTDesigner.general.diagnostics.logFile": {
+      "type": "string",
+      "title": "Log file",
+      "description": "A full path in a folder that exists (as C:\\logs\\designer.log; environment variables as %TEMP% are expanded) the designer servers also write their log to, or empty for none. Each project's server writes its own file, with the project's name and a short hash of its path before the extension (designer.MyApp-1a2b3c4d.log). A change restarts the running designer servers.",
+      "default": "",
+      "order": 5
+    },
+    "winFormsNTDesigner.general.designer.gridSize": {
+      "type": "integer",
+      "title": "Grid size",
+      "description": "The grid's step in pixels of the form (2 to 200), used with Snap to grid. Applies to the open designers at once.",
+      "default": 8,
+      "minimum": 2,
+      "maximum": 200,
+      "order": 6
+    },
+    "winFormsNTDesigner.general.designer.snapToGrid": {
+      "type": "boolean",
+      "title": "Snap to grid",
+      "description": "Moves and resizes snap to the grid (the designers' Snap to Grid command follows this option). Off: snap lines guide a drag. Applies to the open designers at once.",
+      "default": false,
+      "order": 7
+    },
+    "winFormsNTDesigner.general.designer.modernCode": {
+      "type": "boolean",
+      "title": "Write modern C#",
+      "description": "The code the designer adds or rewrites in a .Designer.cs file uses target-typed new() (button1 = new();), method group event handlers (button1.Click += button1_Click;) and collection expressions, where the project's LangVersion has them. False: Visual Studio's classic style (new System.EventHandler(...)). Either style is read, and lines the designer does not touch stay as written. Applies to the open designers at once.",
+      "default": true,
+      "order": 8
+    }
+  },
+  "categories": {
+    "winFormsNTDesigner": {
+      "title": "WinForms NT Designer"
+    },
+    "winFormsNTDesigner.general": {
+      "title": "General",
+      "legacyOptionPageId": "d22b7edd-ee71-4e28-8f0d-7b950a19df30"
+    },
+    "winFormsNTDesigner.general.copilot": {
+      "title": "Copilot",
+      "order": 0
+    },
+    "winFormsNTDesigner.general.startup": {
+      "title": "Startup",
+      "order": 1
+    },
+    "winFormsNTDesigner.general.diagnostics": {
+      "title": "Diagnostics",
+      "order": 2
+    },
+    "winFormsNTDesigner.general.designer": {
+      "title": "Designer",
+      "order": 3
+    }
+  }
+}

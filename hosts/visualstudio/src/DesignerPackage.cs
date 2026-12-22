@@ -26,7 +26,8 @@ namespace WinFormsNT.Designer.VisualStudio
     [ProvideToolWindow(typeof(OutlineToolWindow), Style = VsDockStyle.Tabbed, Window = ToolWindowGuids80.SolutionExplorer)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.ShellInitialized_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.SolutionExists_string, PackageAutoLoadFlags.BackgroundLoad)]
-    [ProvideOptionPage(typeof(DesignerOptions), "WinForms NT Designer", "General", 0, 0, true)]
+    [ProvideOptionPage(typeof(DesignerOptions), "WinForms NT Designer", "General", 0, 0, true, IsInUnifiedSettings = true)]
+    [ProvideSettingsManifest]
     [ProvideMenuResource("Menus.ctmenu", 4)]
     [Guid(Guids.Package)]
     public sealed class DesignerPackage : AsyncPackage, IVsSelectionEvents, IVsUpdateSolutionEvents, IVsUpdateSolutionEvents2, IVsDebuggerEvents
@@ -53,6 +54,8 @@ namespace WinFormsNT.Designer.VisualStudio
         private string? _refusedLogFile;
         private bool _toolWindowsShown;
         private DesignerOptions _options = new DesignerOptions();
+        /// <summary>The options' twin in Visual Studio 2026's Options page (UnifiedOptions; not its type, see AttachSettings).</summary>
+        private IDisposable? _settings;
         private McpRegistration? _mcp;
 
         public DesignerPackage()
@@ -122,6 +125,7 @@ namespace WinFormsNT.Designer.VisualStudio
             Step("options", () =>
             {
                 _options = (DesignerOptions)GetDialogPage(typeof(DesignerOptions));
+                AttachSettings();
                 _gridSize = _options.GridSize;
                 _snapToGrid = _options.SnapToGrid;
                 _modernCode = _options.ModernCode;
@@ -172,6 +176,24 @@ namespace WinFormsNT.Designer.VisualStudio
                 && ErrorHandler.Succeeded(solution.GetProperty((int)__VSPROPID.VSPROPID_IsSolutionOpen, out object open)) && open is bool isOpen && isOpen)
             {
                 Step("solution", SolutionOpened);
+            }
+        }
+
+        /// <summary>
+        ///  The options in Visual Studio 2026's Options page (registration.json). Where it is not there the options stay
+        ///  the older dialog's; an early Visual Studio 2022 does not even have the types UnifiedOptions uses, so nothing
+        ///  outside the lambda names it.
+        /// </summary>
+        private void AttachSettings()
+        {
+            try
+            {
+                Action attach = () => _settings = UnifiedOptions.Attach(this, _options, _options.RaiseApplied, Log);
+                attach();
+            }
+            catch (Exception e) when (e is TypeLoadException || e is MissingMemberException || e is FileNotFoundException || e is FileLoadException)
+            {
+                Log("This Visual Studio has no settings of extensions in its Options page: the options are in the older Options dialog.");
             }
         }
 
@@ -1054,6 +1076,7 @@ namespace WinFormsNT.Designer.VisualStudio
                 // The servers first: whatever of Visual Studio fails below while it shuts down, no server is left.
                 Quietly(() => _mcp?.Clear());
                 Quietly(() => Servers?.Dispose());
+                Quietly(() => _settings?.Dispose());
                 Quietly(() => Microsoft.VisualStudio.PlatformUI.VSColorTheme.ThemeChanged -= OnThemeChanged);
                 Quietly(() =>
                 {

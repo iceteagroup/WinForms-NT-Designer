@@ -14,6 +14,7 @@ refuses that).
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
 import subprocess
@@ -42,6 +43,14 @@ def templates_pkgdef(version):
             '"InstalledPath"="$PackageFolder$\\ProjectTemplates"\r\n')
 
 
+def pkgdef():
+    """The hand-written pkgdef, with the hash of registration.json that makes Visual Studio read a changed one again."""
+    with open(os.path.join(HERE, "vsix", "registration.json"), "rb") as f:
+        tag = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()[:16]
+    with open(os.path.join(HERE, "vsix", "WinFormsNT.Designer.VisualStudio.pkgdef"), encoding="utf-8", newline="") as f:
+        return f.read().replace("$settingsCacheTag$", tag)
+
+
 def packages_folder():
     out = subprocess.run(["dotnet", "nuget", "locals", "global-packages", "--list"], capture_output=True, text=True, check=True).stdout
     return out.split(":", 1)[1].strip()
@@ -52,7 +61,8 @@ def files(args):
     build = os.path.join(HERE, "bin", "Release", "net472")
     webview = os.path.join(packages_folder(), "microsoft.web.webview2", WEBVIEW2)
     yield "WinFormsNT.Designer.VisualStudio.dll", os.path.join(build, "WinFormsNT.Designer.VisualStudio.dll")
-    yield "WinFormsNT.Designer.VisualStudio.pkgdef", os.path.join(HERE, "vsix", "WinFormsNT.Designer.VisualStudio.pkgdef")
+    # The options in Visual Studio 2026's Options page.
+    yield "registration.json", os.path.join(HERE, "vsix", "registration.json")
     # The extension's icon and preview image in Manage Extensions (the manifest's Icon and PreviewImage).
     for name in ("Icon90.png", "Preview200.png"):
         yield "images/" + name, os.path.join(HERE, "vsix", "images", name)
@@ -82,7 +92,7 @@ def main():
     entries = list(files(args))
     with open(os.path.join(HERE, "vsix", "extension.vsixmanifest"), encoding="utf-8") as f:
         manifest = f.read().replace("$version$", args.version)
-    generated = {}
+    generated = {"WinFormsNT.Designer.VisualStudio.pkgdef": pkgdef()}
     pack = template_pack(args.templates)
     if pack:
         pack_version, pack_path = pack
