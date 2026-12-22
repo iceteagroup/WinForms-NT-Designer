@@ -224,6 +224,9 @@ public sealed class DesignerCode
     /// </summary>
     public bool Declares(string name) => _fieldNames.Contains(name) || _methodNames.Contains(name);
 
+    /// <summary>Whether InitializeComponent itself declares <paramref name="name"/> (a local, a lambda's parameter, a loop's variable), which <c>this.name</c> may be written to get past.</summary>
+    public bool DeclaresInMethod(string name) => _methodNames.Contains(name);
+
     /// <summary>The names <see cref="Declares"/> answers for: the fields, and everything InitializeComponent declares.</summary>
     public IEnumerable<string> DeclaredNames => _fieldNames.Concat(_methodNames.Where(n => !_fieldNames.Contains(n)));
 

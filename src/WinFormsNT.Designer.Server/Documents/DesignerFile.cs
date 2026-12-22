@@ -734,18 +734,8 @@ public sealed class DesignerFile
     public LoadedDesign Load(IEnumerable<Assembly> projectAssemblies, IReadOnlyList<string>? globalUsings = null)
     {
         ProjectImports = globalUsings ?? [];
-        Design = DesignerLoader.Load(Source with
-        {
-            GlobalUsings = globalUsings ?? [],
-            DesignerText = Editor.Text,
-            // A VB form's code file, as the C# the loader reads for its imports and base type.
-            MainText = _vb is not null ? VisualBasicDesign.Skeleton(CodeText ?? "", _vb.ClassName, _rootNamespace) : CodeText ?? Source.MainText,
-            ResxText = ResxText,
-            ResxPath = Source.ResxPath ?? (ResxText is null ? null : ResxPath),
-            ProjectResources = ProjectResourcesPath is { } resources && ProjectText(resources) is { } text ? new ProjectResources(resources, text) : null,
-            ClassResources = ProjectResourceFiles().Where(f => f.ClassName is not null).GroupBy(f => f.ClassName!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => new ProjectResources(g.First().Path, g.First().Text), StringComparer.Ordinal),
-            Cultures = LanguageChain(),
-        }, projectAssemblies);
+        _assemblies = [.. projectAssemblies];
+        Design = DesignerLoader.Load(LoadSource(Editor.Text), _assemblies);
 
         if (_vb is not null)
         {
@@ -770,6 +760,80 @@ public sealed class DesignerFile
     }
 
     private IReadOnlySet<string> _inheritedNames = new HashSet<string>();
+
+    /// <summary>The assemblies of the last load: what a trial load of other code (<see cref="RewriteDifferences"/>) is loaded against.</summary>
+    private IReadOnlyList<Assembly> _assemblies = [];
+
+    /// <summary>What the loader reads for the designer text <paramref name="designerText"/>, with the class's other files as they are now.</summary>
+    private DesignerSource LoadSource(string designerText) => Source with
+    {
+        GlobalUsings = ProjectImports,
+        DesignerText = designerText,
+        // A VB form's code file, as the C# the loader reads for its imports and base type.
+        MainText = _vb is not null ? VisualBasicDesign.Skeleton(CodeText ?? "", _vb.ClassName, _rootNamespace) : CodeText ?? Source.MainText,
+        ResxText = ResxText,
+        ResxPath = Source.ResxPath ?? (ResxText is null ? null : ResxPath),
+        ProjectResources = ProjectResourcesPath is { } resources && ProjectText(resources) is { } text ? new ProjectResources(resources, text) : null,
+        ClassResources = ProjectResourceFiles().Where(f => f.ClassName is not null).GroupBy(f => f.ClassName!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => new ProjectResources(g.First().Path, g.First().Text), StringComparer.Ordinal),
+        Cultures = LanguageChain(),
+    };
+
+    /// <summary>
+    ///  Rewrites InitializeComponent's statements in the modern style <paramref name="style"/> allows (the "Rewrite in
+    ///  Modern C#" commands, <see cref="DesignerCodeEditor.RewriteModern"/>), and with <paramref name="shortNames"/>
+    ///  also without <c>this.</c> and with the short names of the types the file's usings and the project's global
+    ///  usings import (<see cref="DesignerCodeEditor.RewriteShort"/>). Run through <see cref="Apply"/>, one undo step.
+    /// </summary>
+    public static void Rewrite(DesignerCodeEditor editor, DesignerCodeStyle style, bool shortNames, IReadOnlyList<string> imports)
+    {
+        DesignerCodeStyle own = editor.Style;
+        editor.Style = style;
+        try
+        {
+            editor.RewriteModern();
+            if (shortNames)
+            {
+                editor.RewriteShort(imports);
+            }
+        }
+        finally
+        {
+            editor.Style = own;
+        }
+    }
+
+    /// <summary>
+    ///  The designer text as <see cref="Rewrite"/> would write it, and how the form it loads as differs from the form
+    ///  the current text loads as (<see cref="DesignComparison.Differences"/>; empty when it is the same form). Both are
+    ///  loaded anew, against the assemblies of the last load, and let go. Changes nothing. UI thread.
+    /// </summary>
+    public (string Text, IReadOnlyList<string> Differences) RewriteDifferences(DesignerCodeStyle style, bool shortNames)
+    {
+        DesignerCodeEditor editor = NewEditor(Editor.Text);
+        Rewrite(editor, style, shortNames, ProjectImports);
+        if (editor.Text == Editor.Text)
+        {
+            return (editor.Text, []);
+        }
+
+        LoadedDesign before = DesignerLoader.Load(LoadSource(Editor.Text), _assemblies);
+        try
+        {
+            LoadedDesign after = DesignerLoader.Load(LoadSource(editor.Text), _assemblies);
+            try
+            {
+                return (editor.Text, DesignComparison.Differences(before, after));
+            }
+            finally
+            {
+                after.Container.Dispose();
+            }
+        }
+        finally
+        {
+            before.Container.Dispose();
+        }
+    }
 
     /// <summary>The namespaces the project imports in every file, as the last load had them (a VB handler's parameter types are short when they are imported).</summary>
     public IReadOnlyList<string> ProjectImports { get; private set; } = [];

@@ -139,7 +139,7 @@ public sealed partial class DocumentHost
     private ValueTask<CommandListResult?> ListCommandsAsync(DocumentRef? parameters, CancellationToken cancellationToken)
     {
         Editable(parameters!.DocumentId);
-        return ValueTask.FromResult<CommandListResult?>(new CommandListResult([.. s_commands, .. s_nudges.Select(n => n.Info), .. KeyboardCommands, .. LayoutCommands, .. s_outlineCommands, s_snapToGrid, s_lockControls, s_tabOrder, s_showHidden, .. ThemeCommands]));
+        return ValueTask.FromResult<CommandListResult?>(new CommandListResult([.. s_commands, .. s_nudges.Select(n => n.Info), .. KeyboardCommands, .. LayoutCommands, .. s_outlineCommands, s_snapToGrid, s_lockControls, s_tabOrder, s_showHidden, .. ThemeCommands, s_rewriteModern, s_rewriteModernShort]));
     }
 
     private ValueTask<CommandStatusResult?> CommandStatusAsync(DocumentRef? parameters, CancellationToken cancellationToken)
@@ -204,6 +204,7 @@ public sealed partial class DocumentHost
                     || await TryLockAsync(document, parameters.CommandId, cancellationToken).ConfigureAwait(false)
                     || await TryTabOrderAsync(document, parameters.CommandId).ConfigureAwait(false)
                     || await TryViewAsync(document, parameters.CommandId).ConfigureAwait(false)
+                    || await TryRewriteAsync(document, parameters.CommandId, cancellationToken).ConfigureAwait(false)
                     ? null
                     : throw new RpcException(RpcErrorCodes.NotFound, $"No command {parameters.CommandId}.");
         }
@@ -232,6 +233,7 @@ public sealed partial class DocumentHost
             LockState(file),
             new(TabOrderCommand, true, document.ShowTabOrder),
             .. ViewStates(document),
+            .. RewriteStates(file),
         ];
 
         // While a language is shown, the commands that change the structure are disabled.

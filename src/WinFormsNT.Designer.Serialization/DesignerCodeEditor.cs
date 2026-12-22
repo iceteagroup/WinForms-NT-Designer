@@ -82,7 +82,7 @@ public sealed record TreeLocal(string TypeName, string CreationCode, IReadOnlyLi
 ///  every statement is written through <see cref="Access"/> and <see cref="Ref"/>, and the code the callers give
 ///  (values, items, bindings, which name every component as <c>this.name</c>) goes through <see cref="Localize"/>.
 /// </summary>
-public sealed class DesignerCodeEditor
+public sealed partial class DesignerCodeEditor
 {
     public DesignerCodeEditor(string text)
     {

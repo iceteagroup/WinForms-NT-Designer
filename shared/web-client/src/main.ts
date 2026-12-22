@@ -1187,6 +1187,12 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Co
         }),
     },
     ...(isRoot ? [] : [{ label: t("Default Event Handler"), shortcut: "Enter", run: defaultAction } satisfies MenuEntry]),
+    // InitializeComponent written again in today's C#; the second also without this. and the namespaces the file imports.
+    {
+      label: t("Rewrite in Modern C#"),
+      items: [command("code.rewriteModern", "Keep this. and Namespaces"), command("code.rewriteModernShort", "Without this. and Namespaces")],
+      enabled: (editor.enabled.get("code.rewriteModern") ?? true) && !documentReadOnly?.isReadOnly,
+    },
     "separator",
     ...(isRoot ? [] : [command("format.bringToFront", "Bring to Front"), command("format.sendToBack", "Send to Back"), "separator" as const]),
     command("format.alignToGrid", "Align to Grid"),

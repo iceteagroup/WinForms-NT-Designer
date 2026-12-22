@@ -163,6 +163,10 @@ Arrow keys nudge (Shift resizes), and Snap to Grid is a per-document option.
   change, in Visual Studio's CodeDom style (`this.button1 = new System.Windows.Forms.Button();`) or, with "Write modern
   C#", target-typed `new()` and method groups (`DesignerCodeStyle.cs`). Untouched text stays byte for byte, with the
   original encoding and line endings (`DesignerFile.cs`). Visual Basic is supported (`Serialization/VisualBasic`).
+- **Rewrite in Modern C#** (the surface's context menu, `code.rewriteModern` and `code.rewriteModernShort`) rewrites the
+  statements InitializeComponent already has in place (`DesignerCodeEditor.Rewrite.cs`), the second also without
+  `this.` and with the short names the file's usings and the project's global usings allow. The new code is loaded
+  and compared with the old one (`DesignComparison.cs`) before it is kept; one undo step (`DocumentHost.Rewrite.cs`).
 - **Localizable forms** write localizable values to the culture's `.resx` with `resources.ApplyResources`
   (`ResxData.cs`); design-time metadata such as `Locked` goes to `.resx <metadata>` (`ResxMetadata.cs`).
 - **The IDE owns the text.** The client relays each `document/sourceChanged` to the host, which applies it to its
