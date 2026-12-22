@@ -1,5 +1,6 @@
 // The extension's menu commands (Phase 12), declared in vsix/Commands.vsct: "Open in WinForms NT Designer" on a
-// form in Solution Explorer, and View > Other Windows > WinForms NT Toolbox and WinForms NT Properties.
+// form in Solution Explorer, View > Other Windows > WinForms NT Toolbox and WinForms NT Properties, and Rewrite in
+// Modern C# (Tools and Format menus) on the designer in front.
 using System;
 using System.ComponentModel.Design;
 using System.IO;
@@ -16,6 +17,8 @@ namespace WinFormsNT.Designer.VisualStudio
         public const int OpenInDesigner = 0x0100;
         public const int ShowToolbox = 0x0101;
         public const int ShowProperties = 0x0102;
+        public const int RewriteModern = 0x0103;
+        public const int RewriteModernShort = 0x0104;
 
         private static readonly Guid s_set = new Guid(Guids.CommandSet);
 
@@ -37,6 +40,22 @@ namespace WinFormsNT.Designer.VisualStudio
             service.AddCommand(open);
             service.AddCommand(new MenuCommand((_, _) => package.ShowToolWindow("toolbox"), new CommandID(s_set, ShowToolbox)));
             service.AddCommand(new MenuCommand((_, _) => package.ShowToolWindow("properties"), new CommandID(s_set, ShowProperties)));
+
+            // Rewrite in Modern C#: the designer server's command, run in the designer in front; shown only there.
+            foreach ((int id, string commandId) in new[] { (RewriteModern, "code.rewriteModern"), (RewriteModernShort, "code.rewriteModernShort") })
+            {
+                OleMenuCommand rewrite = new OleMenuCommand((_, _) =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    package.FrontPane?.Post(Messages.Command(commandId));
+                }, new CommandID(s_set, id));
+                rewrite.BeforeQueryStatus += (_, _) =>
+                {
+                    ThreadHelper.ThrowIfNotOnUIThread();
+                    rewrite.Visible = rewrite.Enabled = package.FrontPane != null;
+                };
+                service.AddCommand(rewrite);
+            }
         }
 
         /// <summary>The form's .cs in the designer (also for its .Designer.cs, whose double-click opens its code).</summary>

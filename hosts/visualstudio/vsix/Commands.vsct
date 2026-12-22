@@ -45,8 +45,48 @@
           <CanonicalName>.View.WinFormsNTProperties</CanonicalName>
         </Strings>
       </Button>
+
+      <!-- Tools and Format: Rewrite in Modern C#, on the designer in front (shown only there). -->
+      <Button guid="guidCommandSet" id="cmdidRewriteModern" priority="0x0100" type="Button">
+        <Parent guid="guidCommandSet" id="grpRewriteTools" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Rewrite in Modern C#</ButtonText>
+          <CanonicalName>.Tools.WinFormsNTRewriteInModernCSharp</CanonicalName>
+        </Strings>
+      </Button>
+
+      <Button guid="guidCommandSet" id="cmdidRewriteModernShort" priority="0x0101" type="Button">
+        <Parent guid="guidCommandSet" id="grpRewriteTools" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Rewrite in Modern C# without this. and Namespaces</ButtonText>
+          <CanonicalName>.Tools.WinFormsNTRewriteInModernCSharpShort</CanonicalName>
+        </Strings>
+      </Button>
     </Buttons>
+
+    <Groups>
+      <Group guid="guidCommandSet" id="grpRewriteTools" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS" />
+      </Group>
+      <Group guid="guidCommandSet" id="grpRewriteFormat" priority="0x0F00">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_FORMAT" />
+      </Group>
+    </Groups>
   </Commands>
+
+  <!-- The same two commands also in the Format menu (which Visual Studio shows with a form designer in front). -->
+  <CommandPlacements>
+    <CommandPlacement guid="guidCommandSet" id="cmdidRewriteModern" priority="0x0100">
+      <Parent guid="guidCommandSet" id="grpRewriteFormat" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidCommandSet" id="cmdidRewriteModernShort" priority="0x0101">
+      <Parent guid="guidCommandSet" id="grpRewriteFormat" />
+    </CommandPlacement>
+  </CommandPlacements>
 
   <Symbols>
     <GuidSymbol name="guidPackage" value="{13ec476a-d555-45ec-a4f9-170f5976c188}" />
@@ -54,6 +94,10 @@
       <IDSymbol name="cmdidOpenInDesigner" value="0x0100" />
       <IDSymbol name="cmdidShowToolbox" value="0x0101" />
       <IDSymbol name="cmdidShowProperties" value="0x0102" />
+      <IDSymbol name="cmdidRewriteModern" value="0x0103" />
+      <IDSymbol name="cmdidRewriteModernShort" value="0x0104" />
+      <IDSymbol name="grpRewriteTools" value="0x0200" />
+      <IDSymbol name="grpRewriteFormat" value="0x0201" />
     </GuidSymbol>
   </Symbols>
 </CommandTable>

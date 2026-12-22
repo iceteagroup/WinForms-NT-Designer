@@ -728,6 +728,16 @@ namespace WinFormsNT.Designer.VisualStudio
         }
 
         /// <summary>Whether the designer is the document Visual Studio shows in front.</summary>
+        /// <summary>The designer in front among the documents (the one a menu command runs in), or null.</summary>
+        internal DesignerPane? FrontPane
+        {
+            get
+            {
+                ThreadHelper.ThrowIfNotOnUIThread();
+                return _panes.FirstOrDefault(IsFrontDocument);
+            }
+        }
+
         private bool IsFrontDocument(DesignerPane pane)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
