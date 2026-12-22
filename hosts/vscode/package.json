@@ -198,6 +198,16 @@
         "category": "WinForms NT"
       },
       {
+        "command": "winformsNT.code.rewriteModern",
+        "title": "Rewrite in Modern C#",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.code.rewriteModernShort",
+        "title": "Rewrite in Modern C# without this. and Namespaces",
+        "category": "WinForms NT"
+      },
+      {
         "command": "winformsNT.templates.newProject",
         "title": "New Project...",
         "category": "WinForms NT"
@@ -323,6 +333,14 @@
         },
         {
           "command": "winformsNT.format.sendToBack",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.code.rewriteModern",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.code.rewriteModernShort",
           "when": "activeCustomEditorId == winformsNT.designer"
         }
       ],

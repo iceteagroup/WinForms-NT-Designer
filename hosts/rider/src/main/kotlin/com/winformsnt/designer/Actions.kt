@@ -72,6 +72,8 @@ sealed class DesignerCommandAction(private val commandId: String) : AnAction() {
     class Redo : DesignerCommandAction("edit.redo")
     class Delete : DesignerCommandAction("edit.delete")
     class SelectAll : DesignerCommandAction("edit.selectAll")
+    class RewriteModern : DesignerCommandAction("code.rewriteModern")
+    class RewriteModernShort : DesignerCommandAction("code.rewriteModernShort")
 }
 
 /**

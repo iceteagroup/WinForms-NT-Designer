@@ -58,6 +58,10 @@
       <action id="WinFormsNT.Redo" class="com.winformsnt.designer.DesignerCommandAction$Redo" text="Designer: Redo"/>
       <action id="WinFormsNT.Delete" class="com.winformsnt.designer.DesignerCommandAction$Delete" text="Designer: Delete"/>
       <action id="WinFormsNT.SelectAll" class="com.winformsnt.designer.DesignerCommandAction$SelectAll" text="Designer: Select All"/>
+      <action id="WinFormsNT.RewriteModern" class="com.winformsnt.designer.DesignerCommandAction$RewriteModern" text="Designer: Rewrite in Modern C#"
+              description="Rewrites the form's InitializeComponent in modern C# (target-typed new(), method group event handlers, collection expressions); one undo step"/>
+      <action id="WinFormsNT.RewriteModernShort" class="com.winformsnt.designer.DesignerCommandAction$RewriteModernShort" text="Designer: Rewrite in Modern C# without this. and Namespaces"
+              description="Rewrites the form's InitializeComponent in modern C#, also without this. and with the short type names the usings allow; one undo step"/>
       <action id="WinFormsNT.CopyMcpConfiguration" class="com.winformsnt.designer.CopyMcpConfigurationAction" text="Copy WinForms NT Designer MCP Configuration"
               description="Copies the MCP configuration (URL and token) of the designer server, for Copilot"/>
       <action id="WinFormsNT.InstallTemplates" class="com.winformsnt.designer.InstallTemplatesAction" text="Install WinForms NT Templates"

@@ -1187,12 +1187,6 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Co
         }),
     },
     ...(isRoot ? [] : [{ label: t("Default Event Handler"), shortcut: "Enter", run: defaultAction } satisfies MenuEntry]),
-    // InitializeComponent written again in today's C#; the second also without this. and the namespaces the file imports.
-    {
-      label: t("Rewrite in Modern C#"),
-      items: [command("code.rewriteModern", "Keep this. and Namespaces"), command("code.rewriteModernShort", "Without this. and Namespaces")],
-      enabled: (editor.enabled.get("code.rewriteModern") ?? true) && !documentReadOnly?.isReadOnly,
-    },
     "separator",
     ...(isRoot ? [] : [command("format.bringToFront", "Bring to Front"), command("format.sendToBack", "Send to Back"), "separator" as const]),
     command("format.alignToGrid", "Align to Grid"),
@@ -1201,6 +1195,12 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Co
     // space equally).
     ...(isRoot ? [] : formatMenu(command)),
     { ...command("format.lockControls", "Lock Controls"), checked: editor.checked.get("format.lockControls") ?? false },
+    // With the Format items: InitializeComponent written again in today's C#; the second also without this. and the namespaces the file imports.
+    {
+      label: t("Rewrite in Modern C#"),
+      items: [command("code.rewriteModern", "Keep this. and Namespaces"), command("code.rewriteModernShort", "Without this. and Namespaces")],
+      enabled: (editor.enabled.get("code.rewriteModern") ?? true) && !documentReadOnly?.isReadOnly,
+    },
     ...(ancestors.length > 0 ? ["separator" as const, ...ancestors.map((a): MenuEntry => ({ label: t("Select '{0}'", a), run: () => void client.request("selection/set", { documentId, componentIds: [a] }) }))] : []),
     "separator",
     command("edit.cut", "Cut", "Ctrl+X"),

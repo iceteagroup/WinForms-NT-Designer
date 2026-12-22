@@ -163,7 +163,8 @@ Arrow keys nudge (Shift resizes), and Snap to Grid is a per-document option.
   change, in Visual Studio's CodeDom style (`this.button1 = new System.Windows.Forms.Button();`) or, with "Write modern
   C#", target-typed `new()` and method groups (`DesignerCodeStyle.cs`). Untouched text stays byte for byte, with the
   original encoding and line endings (`DesignerFile.cs`). Visual Basic is supported (`Serialization/VisualBasic`).
-- **Rewrite in Modern C#** (the surface's context menu, `code.rewriteModern` and `code.rewriteModernShort`) rewrites the
+- **Rewrite in Modern C#** (the surface's context menu beside the Format items, VS Code's command palette, Rider's
+  Tools > WinForms NT Designer and Find Action; `code.rewriteModern` and `code.rewriteModernShort`) rewrites the
   statements InitializeComponent already has in place (`DesignerCodeEditor.Rewrite.cs`), the second also without
   `this.` and with the short names the file's usings and the project's global usings allow. The new code is loaded
   and compared with the old one (`DesignComparison.cs`) before it is kept; one undo step (`DocumentHost.Rewrite.cs`).
