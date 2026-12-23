@@ -28,10 +28,11 @@ public static class SurfaceTheme
     }
 
     /// <summary>
-    ///  The winforms-nt theme the designer's editors are drawn in: the light or the dark theme, as the IDE is. The form
+    ///  The theme the designer's editors are drawn in, as the IDE is: the designer's own light or dark theme
+    ///  (Themes/designer-light.json, designer-dark.json), which follow Visual Studio's and VS Code's. The form
     ///  theme of the toolbar (<see cref="Application.SetTheme(string?)"/>) is the designed forms' alone.
     /// </summary>
-    public static string EditorThemeName(ThemeKind theme) => theme == ThemeKind.Dark ? "windows11-dark" : "windows11-light";
+    public static string EditorThemeName(ThemeKind theme) => theme == ThemeKind.Dark ? "designer-dark" : "designer-light";
 
     /// <summary>
     ///  Draws an editor (its frame or dialog, the controls in it, its popups and the dialogs it shows) in the client's
@@ -46,11 +47,15 @@ public static class SurfaceTheme
         }
         catch (MissingMethodException)
         {
-            // The project's winforms-nt has no Application.SetTheme(Control, string).
+            // The project's winforms-nt has no Application.SetTheme(Control, Stream).
         }
     }
 
     // Apart, so that a winforms-nt without the method fails here, where ApplyToEditor catches it.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void SetPartTheme(Control control, string theme) => Application.SetTheme(control, theme);
+    private static void SetPartTheme(Control control, string theme)
+    {
+        using Stream json = typeof(SurfaceTheme).Assembly.GetManifestResourceStream($"Themes/{theme}.json")!;
+        Application.SetTheme(control, json);
+    }
 }

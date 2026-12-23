@@ -3,6 +3,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Design;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Svg;
 using System.Windows.Forms;
@@ -80,6 +81,7 @@ internal sealed class ImageListImagesDialog : Form
     private readonly List<ImageListEntry> _images;
     private readonly IReadOnlyList<ImageListEntry> _original;
     private readonly ListBox _list;
+    private readonly Dictionary<byte[], Image?> _thumbnails = [];
     private readonly TextBox _key;
     private readonly PictureBox _preview;
     private readonly Label _info;
@@ -103,10 +105,11 @@ internal sealed class ImageListImagesDialog : Form
         StartPosition = FormStartPosition.CenterParent;
 
         _list = new ListBox { Name = "images", Bounds = new Rectangle(12, 30, 220, 250), IntegralHeight = false };
+        ImageRows.Show(_list, i => i < _images.Count ? Thumbnail(_images[i].Bytes) : null);
         Button add = new() { Text = "Add", Name = "add", Bounds = new Rectangle(12, 288, 70, 26) };
         Button remove = new() { Text = "Remove", Name = "remove", Bounds = new Rectangle(88, 288, 70, 26) };
-        Button up = new() { Text = "▲", Name = "up", Bounds = new Rectangle(164, 288, 32, 26) };
-        Button down = new() { Text = "▼", Name = "down", Bounds = new Rectangle(200, 288, 32, 26) };
+        Button up = ArrowButton("up", "Move Up", up: true, new Rectangle(164, 288, 32, 26));
+        Button down = ArrowButton("down", "Move Down", up: false, new Rectangle(200, 288, 32, 26));
         _path = new TextBox { Name = "path", Bounds = new Rectangle(90, 320, 142, 23) };
         _key = new TextBox { Name = "key", Bounds = new Rectangle(250, 30, 298, 23) };
         _preview = new PictureBox { Name = "preview", Bounds = new Rectangle(250, 82, 298, 180), SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle };
@@ -168,6 +171,43 @@ internal sealed class ImageListImagesDialog : Form
     /// <summary>Whether the images differ from the ones the editor started with.</summary>
     public bool Changed => _images.Count != _original.Count || _images.Where((e, i) => e.Key != _original[i].Key || !e.Bytes.AsSpan().SequenceEqual(_original[i].Bytes)).Any();
 
+    /// <summary>A button with a thin line arrow (the shape of winforms-nt's collection editors and of VS Code's icons).</summary>
+    private static Button ArrowButton(string name, string accessibleName, bool up, Rectangle bounds)
+    {
+        Button button = new() { Name = name, AccessibleName = accessibleName, Bounds = bounds };
+        button.Paint += (_, e) =>
+        {
+            float x = button.ClientSize.Width / 2f, y = button.ClientSize.Height / 2f, d = up ? 1 : -1;
+            SmoothingMode smoothing = e.Graphics.SmoothingMode;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using Pen pen = new(button.Enabled ? button.ForeColor : SystemColors.GrayText, 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            e.Graphics.DrawLine(pen, x, y + (5 * d), x, y - (5 * d));
+            e.Graphics.DrawLines(pen, [new PointF(x - 4, y - d), new PointF(x, y - (5 * d)), new PointF(x + 4, y - d)]);
+            e.Graphics.SmoothingMode = smoothing;
+        };
+        return button;
+    }
+
+    /// <summary>The image of an entry's bytes for its row, read once; null when they cannot be read.</summary>
+    private Image? Thumbnail(byte[] bytes)
+    {
+        if (!_thumbnails.TryGetValue(bytes, out Image? image))
+        {
+            try
+            {
+                image = Image.FromStream(new MemoryStream(bytes));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                image = null;
+            }
+
+            _thumbnails[bytes] = image;
+        }
+
+        return image;
+    }
+
     private void Refill(int selected)
     {
         _list.Items.Clear();
@@ -204,6 +244,7 @@ internal sealed class ImageListImagesDialog : Form
         try
         {
             _list.Items[i] = _images[i].Key;
+            _list.Invalidate();
         }
         finally
         {

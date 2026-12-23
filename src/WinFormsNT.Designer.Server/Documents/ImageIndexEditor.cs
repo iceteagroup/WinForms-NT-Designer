@@ -215,7 +215,7 @@ internal sealed class ImageIndexEditor : UITypeEditor
     }
 
     /// <summary>Draws an image in a box, whole and in proportion.</summary>
-    private static void Fit(Graphics g, Image image, Rectangle box)
+    internal static void Fit(Graphics g, Image image, Rectangle box)
     {
         float scale = Math.Min((float)box.Width / Math.Max(1, image.Width), (float)box.Height / Math.Max(1, image.Height));
         int width = Math.Max(1, (int)(image.Width * scale)), height = Math.Max(1, (int)(image.Height * scale));

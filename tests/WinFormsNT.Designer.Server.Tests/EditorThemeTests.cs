@@ -37,11 +37,11 @@ public sealed class EditorThemeTests : FormServerTests
         {
             await CallAsync(client, "session/setTheme", new { theme = "dark" });
             int editorId = await OpenEditorAsync(client, documentId, "titleLabel", property);
-            Assert.Equal("windows11-dark", await ThemeOfAsync(editorId));
+            Assert.Equal("designer-dark", await ThemeOfAsync(editorId));
             Assert.Null(await ThemeOfAsync(documentId));
 
             await CallAsync(client, "session/setTheme", new { theme = "light" });
-            Assert.Equal("windows11-light", await ThemeOfAsync(editorId));
+            Assert.Equal("designer-light", await ThemeOfAsync(editorId));
             Assert.Null(await ThemeOfAsync(documentId));
 
             await CloseAsync(client, editorId);
@@ -59,7 +59,7 @@ public sealed class EditorThemeTests : FormServerTests
             {
                 await CallAsync(client, "command/invoke", new { documentId, commandId = "view.theme:windows11-dark" });
                 int editorId = await OpenEditorAsync(client, documentId, "titleLabel", "BackColor");
-                Assert.Equal("windows11-light", await ThemeOfAsync(editorId));
+                Assert.Equal("designer-light", await ThemeOfAsync(editorId));
                 Assert.Equal("windows11-dark", await UiThread.Current.InvokeAsync(() => Application.ThemeName));
                 await CloseAsync(client, editorId);
             }

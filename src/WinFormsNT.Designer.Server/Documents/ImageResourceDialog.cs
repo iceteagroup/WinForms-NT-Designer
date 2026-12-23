@@ -111,6 +111,7 @@ internal sealed class ImageResourceDialog : Form
         _project = new RadioButton { Text = "Project resource file:", Name = "project", Bounds = new Rectangle(12, 74, 220, 22) };
         ComboBox file1 = _fileList = new() { Name = "resourceFile", Bounds = new Rectangle(32, 100, 200, 23), DropDownStyle = ComboBoxStyle.DropDownList };
         _names = new ListBox { Name = "names", Bounds = new Rectangle(32, 128, 200, 152), IntegralHeight = false };
+        ImageRows.Show(_names, i => _names.Items[i] is string name && SelectedFile is { } of && _projectImages.TryGetValue((of, name), out Image? shown) ? shown : null);
         Button projectImport = new() { Text = "Import...", Name = "projectImport", Bounds = new Rectangle(32, 286, 80, 26) };
         _preview = new PictureBox { Name = "preview", Bounds = new Rectangle(250, 10, 258, 270), SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle };
         Label fileLabel = new() { Text = "File to import:", Bounds = new Rectangle(250, 290, 90, 20) };
