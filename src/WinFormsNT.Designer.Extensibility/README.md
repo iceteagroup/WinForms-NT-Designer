@@ -1,3 +1,5 @@
+[![WinForms-NT Designer: one designer, every IDE, every OS. Visual Studio, VS Code and Rider.](https://raw.githubusercontent.com/iceteagroup/WinForms-NT-Designer/main/docs/images/banner/banner-dark.svg)](https://winforms-nt.org/designer)
+
 # IceTeaGroup.WinForms-NT.Designer.Extensibility
 
 The extensibility API of the [WinForms-NT Designer](https://github.com/iceteagroup/WinForms-NT-Designer), the visual
