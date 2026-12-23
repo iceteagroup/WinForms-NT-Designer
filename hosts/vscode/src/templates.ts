@@ -7,6 +7,9 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
+import { listBaseClasses, pickBaseClass, type BaseClassKind } from "./baseclasses";
+import { ownNativeDialog } from "./nativedialog";
+import { findProject, isWinFormsNTProject, type ServerManager } from "./server";
 import { bundledPack, installedVersion, itemArguments, nameProblem, needsInstall, pack, projectArguments, type TemplateInfo } from "./templatepack";
 
 export const templateCommands = {
@@ -34,7 +37,7 @@ function activeFile(): string | undefined {
   return uri?.scheme === "file" ? uri.fsPath : undefined;
 }
 
-export function registerTemplates(context: vscode.ExtensionContext, output: vscode.OutputChannel, dotnet: () => string): void {
+export function registerTemplates(context: vscode.ExtensionContext, output: vscode.OutputChannel, dotnet: () => string, servers: () => ServerManager): void {
   const folder = join(context.extensionPath, "templates");
   let installing: Promise<boolean> | undefined;
 
@@ -121,6 +124,34 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
     else if (open === "Add to Workspace") vscode.workspace.updateWorkspaceFolders(vscode.workspace.workspaceFolders?.length ?? 0, 0, { uri: targetUri });
   };
 
+  /** The class an inherited item of a project inherits from: the designer's Inheritance Picker, else a list of VS Code's; undefined when cancelled. */
+  const askBaseClass = async (project: string, kind: BaseClassKind, name: string): Promise<string | undefined> => {
+    // The server's start and the project's build, which can be cancelled; the picker then opens at once.
+    const found = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Finding the classes ${name} can inherit from`, cancellable: true }, async (_, cancelled) => {
+      const ended = new AbortController();
+      const stopped = new Promise<undefined>((resolve) => cancelled.onCancellationRequested(() => {
+        ended.abort();
+        resolve(undefined);
+      }));
+      const listed = servers().get(project).then(async (server) => ({ server, list: await listBaseClasses(server, kind, ended.signal) }));
+      listed.catch(() => undefined);
+      return Promise.race([listed, stopped]);
+    });
+    if (!found) return undefined;
+    const { server, list } = found;
+    const theme = vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Light || vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.HighContrastLight ? "light" : "dark";
+    const picked = await pickBaseClass(server, kind, name, theme, handle => ownNativeDialog(handle, line => output.appendLine(line)));
+    if (picked !== undefined) return picked ?? undefined;
+    if (list.notice) void vscode.window.showWarningMessage(list.notice);
+    if (list.classes.length === 0) {
+      if (!list.notice) void vscode.window.showInformationMessage(`There is no ${kind === "form" ? "form" : "user control"} to inherit from in the project, its references or its packages.`);
+      return undefined;
+    }
+    const chosen = await vscode.window.showQuickPick(list.classes.map(c => ({ label: c.name, description: c.namespace, detail: c.origin, fullName: c.fullName })),
+      { title: `The ${kind === "form" ? "form" : "user control"} that ${name} inherits from`, matchOnDescription: true, matchOnDetail: true });
+    return chosen?.fullName;
+  };
+
   const newItem = async (uri?: vscode.Uri) => {
     // From the palette: the folder of the file being edited (or designed), as the Explorer's menu takes a file's folder.
     let folderPath = uri?.fsPath ?? activeFile();
@@ -134,11 +165,28 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
     const chosen = await pick(pack.items, `New ${pack.stack} Item`);
     if (!chosen) return;
     const where = folderPath;
-    const name = await askName("Name", defaultItemName(chosen.template.shortName), n => existsSync(join(where, `${n}.cs`)) || existsSync(join(where, `${n}.xaml`)));
+    const name = await askName("Name", defaultItemName(chosen.template.shortName), n => existsSync(join(where, `${n}.cs`)) || existsSync(join(where, `${n}.vb`)) || existsSync(join(where, `${n}.xaml`)));
     if (!name) return;
+    let inherited: { base: string; visualBasic: boolean } | undefined;
+    if (chosen.template.inherits) {
+      const project = findProject(join(where, `${name}.cs`));
+      if (!project || !isWinFormsNTProject(project)) {
+        void vscode.window.showErrorMessage(`${where} is not in a ${pack.stack} project: an inherited item takes its base class from one.`);
+        return;
+      }
+      try {
+        const base = await askBaseClass(project, chosen.template.inherits, name);
+        if (!base) return;
+        inherited = { base, visualBasic: project.toLowerCase().endsWith(".vbproj") };
+      } catch (error) {
+        output.appendLine(String(error));
+        void vscode.window.showErrorMessage(`The base class could not be chosen: ${(error as Error).message}`);
+        return;
+      }
+    }
     const before = new Set(readdirSync(where));
     try {
-      output.appendLine(await run(dotnet(), itemArguments(chosen.template.shortName, name, where), where));
+      output.appendLine(await run(dotnet(), itemArguments(chosen.template.shortName, name, where, inherited), where));
     } catch (error) {
       output.appendLine((error as Error).message);
       void vscode.window.showErrorMessage(`dotnet new ${chosen.template.shortName} failed: see the output.`, "Show Output").then(c => c && output.show());
@@ -146,7 +194,7 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
     }
     // The new main file: the .xaml or the .cs named after the item (not its .Designer.cs or code-behind).
     const created = readdirSync(where).filter(n => !before.has(n));
-    const main = [`${name}.xaml`, `${name}.cs`, `${name}.json`].find(n => created.includes(n)) ?? created.find(n => n.startsWith(name));
+    const main = [`${name}.xaml`, `${name}.cs`, `${name}.vb`, `${name}.json`].find(n => created.includes(n)) ?? created.find(n => n.startsWith(name));
     if (main) await vscode.window.showTextDocument(vscode.Uri.file(join(where, main)));
   };
 
@@ -167,7 +215,7 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
 function defaultItemName(shortName: string): string {
   const kind = shortName.slice(shortName.lastIndexOf("-") + 1);
   const names: Record<string, string> = {
-    form: "Form2", dialog: "Dialog1", usercontrol: "UserControl1", component: "Component1", markupform: "MarkupForm1",
+    form: "Form2", inheritedform: "Form2", inheritedusercontrol: "UserControl2", dialog: "Dialog1", usercontrol: "UserControl1", component: "Component1", markupform: "MarkupForm1",
     theme: "Theme1", pdfform: "PdfForm1", window: "Window1", page: "Page1", customcontrol: "CustomControl1",
     resourcedictionary: "Dictionary1", markupwindow: "MarkupWindow1", pdfwindow: "PdfWindow1", markuppage: "MarkupPage1",
     view: "View1", markupview: "MarkupView1", pdfpage: "PdfPage1",

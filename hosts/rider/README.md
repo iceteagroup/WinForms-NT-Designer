@@ -68,6 +68,11 @@ Solution then lists the WinForms NT project templates, and the terminal has them
 WinForms NT Designer > Install WinForms NT Templates installs the bundled pack again. Rider's Add > New File uses its own file templates,
 so the item templates (`dotnet new winforms-nt-...`) are used from the terminal there.
 
+Two of them have a command of their own: right-click a WinForms NT project, folder or file in the solution explorer >
+**Add WinForms NT Inherited Form...** or **Inherited User Control...** asks for the name, opens the Inheritance Picker (the
+designer server builds the project and lists the forms or user controls of the project, its references and its packages)
+and creates the item with the chosen base class.
+
 The pack is not in the repository: `python3 hosts/visualstudio/fetch-templates.py --out hosts/rider/templates` gets it
 (the newest on nuget.org) before `./gradlew buildPlugin`; CI does that.
 

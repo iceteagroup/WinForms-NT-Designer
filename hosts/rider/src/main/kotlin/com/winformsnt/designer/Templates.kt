@@ -93,7 +93,7 @@ object TemplateInstaller {
 
     private fun pluginFolder(): File? = PluginManagerCore.getPlugin(PluginId.getId("com.winformsnt.designer"))?.pluginPath?.toFile()
 
-    private fun run(dotnet: String, vararg args: String): Pair<Int, String> {
+    internal fun run(dotnet: String, vararg args: String): Pair<Int, String> {
         val process = ProcessBuilder(listOf(dotnet) + args).redirectErrorStream(true)
             .also { it.environment()["DOTNET_NOLOGO"] = "1"; it.environment().putIfAbsent("DOTNET_CLI_TELEMETRY_OPTOUT", "1") }
             .start()

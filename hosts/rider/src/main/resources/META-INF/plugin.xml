@@ -54,6 +54,15 @@
         <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
         <add-to-group group-id="EditorTabPopupMenu" anchor="first"/>
       </action>
+      <!-- On the solution explorer's menu as the one above. -->
+      <action id="WinFormsNT.AddInheritedForm" class="com.winformsnt.designer.AddInheritedItemAction$Form" text="Add WinForms NT Inherited Form..."
+              description="Adds a form that inherits from another form of the project, its references or its packages">
+        <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="WinFormsNT.OpenDesigner"/>
+      </action>
+      <action id="WinFormsNT.AddInheritedUserControl" class="com.winformsnt.designer.AddInheritedItemAction$UserControl" text="Add WinForms NT Inherited User Control..."
+              description="Adds a user control that inherits from another user control of the project, its references or its packages">
+        <add-to-group group-id="ProjectViewPopupMenu" anchor="after" relative-to-action="WinFormsNT.AddInheritedForm"/>
+      </action>
       <action id="WinFormsNT.Undo" class="com.winformsnt.designer.DesignerCommandAction$Undo" text="Designer: Undo"/>
       <action id="WinFormsNT.Redo" class="com.winformsnt.designer.DesignerCommandAction$Redo" text="Designer: Redo"/>
       <action id="WinFormsNT.Delete" class="com.winformsnt.designer.DesignerCommandAction$Delete" text="Designer: Delete"/>

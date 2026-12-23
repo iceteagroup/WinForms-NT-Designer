@@ -208,6 +208,10 @@ public sealed class DesignerServer : IAsyncDisposable
         _fileLogger?.Dispose();
     }
 
+    /// <summary>Whether a request carries the session token as its bearer token (the MCP clients and the IDE hosts do).</summary>
+    private bool BearerMatches(HttpContext context)
+        => context.Request.Headers.Authorization.FirstOrDefault() is { } header && header.StartsWith("Bearer ", StringComparison.Ordinal) && _token.Matches(header["Bearer ".Length..]);
+
     private void Configure(string clientRoot)
     {
         ILogger logger = _app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("WinFormsNT.Designer.Server");
@@ -232,8 +236,7 @@ public sealed class DesignerServer : IAsyncDisposable
             // MCP clients send the session token as a bearer token (the hosts configure them); refused without it.
             _app.UseWhen(c => c.Request.Path.StartsWithSegments(McpPath), branch => branch.Use(async (context, next) =>
             {
-                string? header = context.Request.Headers.Authorization.FirstOrDefault();
-                if (header is null || !header.StartsWith("Bearer ", StringComparison.Ordinal) || !_token.Matches(header["Bearer ".Length..]))
+                if (!BearerMatches(context))
                 {
                     logger.LogWarning("Refused an MCP request: missing or wrong session token.");
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -244,6 +247,8 @@ public sealed class DesignerServer : IAsyncDisposable
             }));
             _app.MapMcp(McpPath);
         }
+
+        BaseClassEndpoints.Map(_app, BearerMatches, () => _project, logger);
 
         _app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
         _app.Map(ProtocolInfo.WebSocketPath, async context =>

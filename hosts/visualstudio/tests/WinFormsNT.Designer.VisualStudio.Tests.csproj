@@ -29,12 +29,14 @@
     <Compile Include="../src/NativeWindows.cs" Link="Host/NativeWindows.cs" />
     <Compile Include="../src/ToolWindowFollow.cs" Link="Host/ToolWindowFollow.cs" />
     <Compile Include="../src/EditorChoice.cs" Link="Host/EditorChoice.cs" />
+    <Compile Include="../src/BaseClassClient.cs" Link="Host/BaseClassClient.cs" />
     <Compile Include="../src/HostWindows.cs" Link="Host/HostWindows.cs" />
     <Compile Include="../src/HostedWebView2.cs" Link="Host/HostedWebView2.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- A real owner window for NativeWindowsTests (the IDE's); the .NET Framework's own, not the designer's. -->
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Net.Http" />
     <!-- A real parent window for HostedWebView2Tests: the .NET Framework's own WPF, and WebView2's control at the
          version the host is built with. -->
     <Reference Include="PresentationCore" />

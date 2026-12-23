@@ -27,7 +27,8 @@ Windows, Linux or macOS, and design it as in Visual Studio's Windows Forms desig
   sources and list view groups; Modifiers and GenerateMember per component; Language and Localizable on a form
   (each language's .resx keeps only its differences).
 - **Inherited forms:** base-class components are shown and, where their access allows, changed; the derived file
-  holds only the differences.
+  holds only the differences. **New inherited form or user control** in the three IDEs: the Inheritance Picker lists the
+  forms or user controls of the project, its references and its packages to inherit from.
 - **In the IDE** (hosts/visualstudio, hosts/vscode, hosts/rider; each has a README): options that apply at
   once (grid size, snapping, log level and file, build configuration); read-only designers while debugging; the
   designer's problems in Visual Studio's Error List and VS Code's Problems view; **Restart the designer** after a

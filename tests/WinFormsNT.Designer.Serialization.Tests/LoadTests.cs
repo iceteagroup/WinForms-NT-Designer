@@ -15,7 +15,7 @@ public sealed class LoadTests(Corpus corpus)
     public void Corpus_HasTheForms()
     {
         // LowerCaseForm's designer file is spelled .designer.cs: found on Windows and macOS, whose file systems ignore case.
-        Assert.Equal(OperatingSystem.IsLinux() ? 38 : 39, Corpus.Forms.Count);
+        Assert.Equal(OperatingSystem.IsLinux() ? 39 : 40, Corpus.Forms.Count);
     }
 
     [Theory]
@@ -41,9 +41,9 @@ public sealed class LoadTests(Corpus corpus)
 
         Assert.Empty(reported.Select(d => $"{d.Line}: {d.Code} {d.Message}"));
         // The root is an instance of the designed class's base: a framework type, or the corpus's base form.
-        if (form is "InheritedForm" or "InheritedListsForm")
+        if (form is "InheritedForm" or "InheritedListsForm" or "CustomerAddressControl")
         {
-            Assert.Equal(form == "InheritedForm" ? "InheritedBaseForm" : "InheritedListsBaseForm", design.RootType.Name);
+            Assert.Equal(form switch { "InheritedForm" => "InheritedBaseForm", "InheritedListsForm" => "InheritedListsBaseForm", _ => "AddressControl" }, design.RootType.Name);
         }
         else
         {

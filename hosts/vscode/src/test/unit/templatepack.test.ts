@@ -77,6 +77,9 @@ describe("template pack", () => {
       ["new", library, "--name", "Lib", "--output", "/work/Lib"]);
     assert.deepEqual(itemArguments(pack.items[0].shortName, "Thing1", "/work/MyApp"),
       ["new", pack.items[0].shortName, "--name", "Thing1", "--output", "/work/MyApp"]);
+    assert.deepEqual(itemArguments("winforms-nt-inheritedform", "Form2", "/work/MyApp", { base: "MyApp.BaseForm", visualBasic: false }),
+      ["new", "winforms-nt-inheritedform", "--name", "Form2", "--output", "/work/MyApp", "--base", "MyApp.BaseForm"]);
+    assert.deepEqual(itemArguments("winforms-nt-inheritedform", "Form2", "/work/MyApp", { base: "MyApp.BaseForm", visualBasic: true }).slice(-2), ["--language", "VB"]);
   });
 
   it("lists the app first and every template once", () => {

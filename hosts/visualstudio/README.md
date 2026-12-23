@@ -27,6 +27,12 @@ lists form, dialog, user control, component, markup form, theme and PDF viewer f
 templates are those of `dotnet new` (WinForms-NT's `templates/README.md`); the app's options (theme, MCP, designer or
 markup, Android, iOS, browser) show in the New Project dialog.
 
+Add > New Item also lists WinForms NT Inherited Form and WinForms NT Inherited User Control, C# and Visual Basic. These two
+are the extension's own item templates (`vsix/ItemTemplates/`, `.vstemplate` files), because they run a wizard
+(`InheritedItemWizard`): the project's designer server builds it and shows the Inheritance Picker with the forms or user
+controls of the project, its references and its packages, and the chosen one is the new file's base class. Cancel adds
+nothing. `pack-vsix.py` writes their template manifest (`.vstman`).
+
 Use: double-click a form's `.cs` in Solution Explorer (or View Designer, Shift+F7, or Open With... > WinForms NT
 Designer). Only winforms-nt projects (a WinFormsNT package reference, no UseWindowsForms) are taken; other `.cs` files
 open in the code editor, and stock WinForms projects keep their usual designer. Forms show the form icon. The toolbox, properties and outline open as tool windows ("WinForms NT Toolbox", ...) docked with

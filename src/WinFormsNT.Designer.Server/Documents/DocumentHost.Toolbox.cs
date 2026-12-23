@@ -308,14 +308,7 @@ public sealed partial class DocumentHost
             version = package;
         }
 
-        string origin = assembly == typeof(Control).Assembly ? $"WinForms-NT (package IceTeaGroup.WinForms-NT {version})"
-            : context is not null && string.Equals(name.Name, context.Outputs.AssemblyName, StringComparison.OrdinalIgnoreCase) ? $"This project ({Path.GetFileName(context.Outputs.ProjectPath)})"
-            : context?.Origin(name.Name!) switch
-            {
-                { Kind: "package" } p => $"NuGet package {p.Library} {p.Version}",
-                { Kind: "project" } p => $"Project reference {p.Library}",
-                _ => $"Referenced assembly {Path.GetFileName(assembly.Location)}",
-            };
+        string origin = assembly == typeof(Control).Assembly ? $"WinForms-NT (package IceTeaGroup.WinForms-NT {version})" : OriginOf(assembly, context);
         string? description = type.GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()?.Description;
         return new ProtocolToolboxItem(type.FullName!, type.Name)
         {
@@ -327,6 +320,16 @@ public sealed partial class DocumentHost
             Icon = assembly == typeof(Control).Assembly ? null : ToolboxIcons.For(type),
         };
     }
+
+    /// <summary>Where an assembly of a design comes from, as the toolbox's tooltip says it: the project, a NuGet package or a project reference.</summary>
+    internal static string OriginOf(Assembly assembly, ProjectLoadContext? context)
+        => context is not null && string.Equals(assembly.GetName().Name, context.Outputs.AssemblyName, StringComparison.OrdinalIgnoreCase) ? $"This project ({Path.GetFileName(context.Outputs.ProjectPath)})"
+            : context?.Origin(assembly.GetName().Name!) switch
+            {
+                { Kind: "package" } p => $"NuGet package {p.Library} {p.Version}",
+                { Kind: "project" } p => $"Project reference {p.Library}",
+                _ => $"Referenced assembly {Path.GetFileName(assembly.Location)}",
+            };
 
     private static Type[] ExportedTypes(Assembly assembly)
     {
@@ -346,7 +349,7 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>A type or assembly that cannot be loaded or inspected (a dependency missing, another platform's).</summary>
-    private static bool IsLoadFailure(Exception ex)
+    internal static bool IsLoadFailure(Exception ex)
         => ex is FileNotFoundException or FileLoadException or BadImageFormatException or TypeLoadException or NotSupportedException or MissingMemberException or CustomAttributeFormatException;
 
     /// <summary>

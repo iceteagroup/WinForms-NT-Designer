@@ -53,8 +53,8 @@ class IdeDesignerSuppressor : FileEditorProviderSuppressor {
 }
 
 /**
- * After a project opens (once per IDE session): puts Open in WinForms NT Designer on the solution explorer's menu
- * (Rider's; absent elsewhere), and, while this designer replaces the IDE's, makes the IDE's Open Designer action (and its
+ * After a project opens (once per IDE session): puts Open in WinForms NT Designer and the Add Inherited commands on the
+ * solution explorer's menu (Rider's; absent elsewhere), and, while this designer replaces the IDE's, makes the IDE's Open Designer action (and its
  * shortcut, Shift+F7 in Rider) open this designer. Not while the IDE registers its actions (doing it then stopped
  * Rider from starting); any failure is logged, never thrown.
  */
@@ -73,6 +73,11 @@ class IdeDesignerActions : ProjectActivity {
     internal fun customize(actionManager: ActionManager) {
         val open = actionManager.getAction("WinFormsNT.OpenDesigner") ?: return
         (actionManager.getAction("SolutionExplorerPopupMenu") as? DefaultActionGroup)?.let { group ->
+            // The last one added comes first: Open, then the two inherited items.
+            for (id in listOf("WinFormsNT.AddInheritedUserControl", "WinFormsNT.AddInheritedForm")) {
+                val add = actionManager.getAction(id) ?: continue
+                if (add !in group.getChildActionsOrStubs()) group.add(add, Constraints.FIRST)
+            }
             if (open !in group.getChildActionsOrStubs()) group.add(open, Constraints.FIRST)
         }
         if (!DesignerSettings.instance().state.replaceIdeDesigner) return

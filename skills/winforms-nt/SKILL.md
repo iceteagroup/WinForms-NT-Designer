@@ -35,6 +35,8 @@ Install the templates once: `dotnet new install IceTeaGroup.WinForms-NT.Template
 | `winforms-nt-test` | xUnit UI tests on the headless platform (`--app <path to .csproj>` references the app) |
 | `winforms-nt-form` | A form (Form1.cs, Form1.Designer.cs, Form1.resx) that opens in the designer |
 | `winforms-nt-usercontrol` | A user control (.cs, .Designer.cs, .resx) that opens in the designer |
+| `winforms-nt-inheritedform` | A form that inherits from another one: `--base MyApp.BaseForm` (required) |
+| `winforms-nt-inheritedusercontrol` | A user control that inherits from another one: `--base MyApp.BaseControl` (required) |
 | `winforms-nt-dialog` | A modal dialog with OK and Cancel, shown with `ShowDialog(owner)` |
 | `winforms-nt-component` | A non-visual component for the designer's component tray |
 | `winforms-nt-markupform` | A form written in fluent markup (C#, no designer file) |

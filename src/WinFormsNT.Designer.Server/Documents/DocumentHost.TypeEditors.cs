@@ -496,7 +496,7 @@ public sealed partial class DocumentHost
     ///  nothing on the real screens. The dialog goes to the middle of the working area of the screen it is on (the
     ///  primary one when none). Owning it by the IDE's window, and centering it there, is a later step.
     /// </summary>
-    private static void CenterOnScreen(Form dialog)
+    internal static void CenterOnScreen(Form dialog)
     {
         Rectangle area = Screen.FromRectangle(dialog.Bounds).WorkingArea;
         if (area.IsEmpty)

@@ -17,9 +17,21 @@ import json
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+# The extension's own item templates (vsix/ItemTemplates), as the VSIX names them.
+ITEM_TEMPLATES = [f"ItemTemplates/{language}/WinForms%20NT/1033/{item}" for language in ("CSharp", "VisualBasic") for item in ("InheritedForm", "InheritedUserControl")]
+
+
+def item_template_entries(folder):
+    """The files of one item template: its .vstemplate, the files it creates and its icon."""
+    item, extension = folder.rsplit("/", 1)[1], "cs" if "/CSharp/" in folder else "vb"
+    file = item[len("Inherited"):]
+    return [f"{folder}/{name}" for name in (f"{item}.vstemplate", f"{file}.{extension}", f"{file}.Designer.{extension}", f"{file}.resx", "icon.png")]
+
 
 # Every entry of the VSIX outside server/. A file added to or dropped from the extension changes this list on purpose.
 EXTENSION_ENTRIES = [
@@ -36,7 +48,8 @@ EXTENSION_ENTRIES = [
     "registration.json",
     "runtimes/win-arm64/native/WebView2Loader.dll",
     "runtimes/win-x64/native/WebView2Loader.dll",
-]
+    "ItemTemplates/templateManifest0.1033.vstman",
+] + [entry for folder in ITEM_TEMPLATES for entry in item_template_entries(folder)]
 
 # What the extension starts (ServerManager: dotnet server/winforms-nt-designer.dll) and the page the server serves.
 SERVER_ENTRIES = [
@@ -224,6 +237,48 @@ def check_templates(names, vsixmanifest, read, required):
     return failures
 
 
+def check_item_templates(names, vsixmanifest, read, version):
+    """The extension's item templates: listed in the template manifest, their files there, their wizard the extension's."""
+    failures = []
+    template, listing = "{http://schemas.microsoft.com/developer/vstemplate/2005}", "{http://schemas.microsoft.com/developer/vstemplatemanifest/2015}"
+    if '<Asset Type="Microsoft.VisualStudio.ItemTemplate" d:Source="File" Path="ItemTemplates" />' not in vsixmanifest:
+        failures.append("extension.vsixmanifest has no asset ItemTemplates")
+    assembly = f"WinFormsNT.Designer.VisualStudio, Version={version}.0, Culture=neutral, PublicKeyToken=null"
+    if f'Path="WinFormsNT.Designer.VisualStudio.dll" AssemblyName="{assembly}"' not in vsixmanifest:
+        failures.append(f"extension.vsixmanifest has no assembly asset {assembly}, which the wizards load")
+    listed = {}
+    for container in ET.fromstring(read("ItemTemplates/templateManifest0.1033.vstman")).iter(listing + "VSTemplateContainer"):
+        folder = container.findtext(listing + "RelativePathOnDisk").replace("\\", "/").replace(" ", "%20")
+        listed[f"ItemTemplates/{folder}/{container.findtext(listing + 'TemplateFileName')}"] = container
+    templates = {n for n in names if n.endswith(".vstemplate")}
+    for name in sorted(templates ^ set(listed)):
+        failures.append(f"{name} is {'not in the template manifest' if name in templates else 'in the template manifest but not in the VSIX'}")
+    ids = []
+    for name in sorted(templates & set(listed)):
+        folder, root = name.rsplit("/", 1)[0], ET.fromstring(read(name))
+        ids.append(root.findtext(f"{template}TemplateData/{template}TemplateID"))
+        header = listed[name].find(f"{listing}VSTemplateHeader/{template}TemplateData")
+        if [(e.tag, e.text) for e in header] != [(e.tag, e.text) for e in root.find(template + "TemplateData")]:
+            failures.append(f"the template manifest has other data than {name}")
+        for file in [root.findtext(f"{template}TemplateData/{template}Icon")] + [e.text for e in root.iter(template + "ProjectItem")]:
+            if f"{folder}/{file}" not in names:
+                failures.append(f"{name} names {file}, which is not in the VSIX")
+        wizard = root.find(template + "WizardExtension")
+        if (wizard.findtext(template + "Assembly"), wizard.findtext(template + "FullClassName")) != (assembly, "WinFormsNT.Designer.VisualStudio.InheritedItemWizard"):
+            failures.append(f"{name} does not name the extension's wizard")
+        kind = root.find(f"{template}TemplateContent/{template}CustomParameters/{template}CustomParameter[@Name='$baseclasskind$']")
+        if kind is None or kind.get("Value") != ("form" if folder.endswith("InheritedForm") else "userControl"):
+            failures.append(f"{name} has the wrong $baseclasskind$")
+    if len(set(ids)) != len(ids):
+        failures.append("two item templates have one TemplateID")
+    return failures
+
+
+def assembly_version():
+    with open(os.path.join(HERE, "WinFormsNT.Designer.VisualStudio.csproj"), encoding="utf-8") as f:
+        return re.search(r"<Version>([^<]+)</Version>", f.read())[1]
+
+
 def check(vsix_path, templates=False):
     failures = []
     with open(os.path.join(HERE, "vsix", "WinFormsNT.Designer.VisualStudio.pkgdef"), "rb") as f:
@@ -239,6 +294,8 @@ def check(vsix_path, templates=False):
         failures += check_content_types(names, vsix.read("[Content_Types].xml").decode("utf-8"))
         failures += check_identity(manifest, catalog, vsix.read("extension.vsixmanifest").decode("utf-8"))
         failures += check_templates(names, vsix.read("extension.vsixmanifest").decode("utf-8"), vsix.read, templates)
+        if "ItemTemplates/templateManifest0.1033.vstman" in names:
+            failures += check_item_templates(names, vsix.read("extension.vsixmanifest").decode("utf-8"), vsix.read, assembly_version())
         packed_pkgdef = vsix.read("WinFormsNT.Designer.VisualStudio.pkgdef")
         registration = vsix.read("registration.json") if "registration.json" in names else b"{}"
     tag = hashlib.sha256(registration.replace(b"\r\n", b"\n")).hexdigest()[:16].encode()

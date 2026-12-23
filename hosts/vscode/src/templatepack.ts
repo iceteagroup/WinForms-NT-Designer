@@ -2,12 +2,15 @@
 // dotnet new: no VS Code here, so the unit tests run on plain Node.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import type { BaseClassKind } from "./baseclasses";
 
 /** A template of the pack: its short name for dotnet new, and what the pickers show. */
 export interface TemplateInfo {
   readonly shortName: string;
   readonly label: string;
   readonly description: string;
+  /** An item that inherits from a class of the user's: which classes are offered (baseclasses.ts). */
+  readonly inherits?: BaseClassKind;
 }
 
 /** The pack of this extension: its package id, the project and item templates, and the options of the app template. */
@@ -25,6 +28,8 @@ export const pack = {
     { shortName: "winforms-nt-component", label: "WinForms NT Component", description: "A component (Component1.cs, Component1.Designer.cs): a non-visual part that sits in the designer's component tray." },
     { shortName: "winforms-nt-dialog", label: "WinForms NT Dialog", description: "A modal dialog with OK and Cancel (AcceptButton, CancelButton, fixed border), shown with ShowDialog(owner)." },
     { shortName: "winforms-nt-form", label: "WinForms NT Form", description: "A form (Form1.cs, Form1.Designer.cs, Form1.resx) that opens in the WinForms NT designer." },
+    { shortName: "winforms-nt-inheritedform", label: "WinForms NT Inherited Form", description: "A form that inherits from another form of the project, its references or its packages: it starts with the base form's controls and opens in the WinForms NT designer.", inherits: "form" },
+    { shortName: "winforms-nt-inheritedusercontrol", label: "WinForms NT Inherited User Control", description: "A user control that inherits from another one of the project, its references or its packages: it starts with the base control's controls and opens in the WinForms NT designer.", inherits: "userControl" },
     { shortName: "winforms-nt-markupform", label: "WinForms NT Markup Form", description: "A form written in fluent markup (System.Windows.Forms.Markup): layout, bindings and handlers in one C# expression, no designer file." },
     { shortName: "winforms-nt-pdfform", label: "WinForms NT PDF Viewer Form", description: "A form with the WinForms NT PDF viewer (view, annotate, fill and sign): adds the IceTeaGroup.WinForms-NT.PdfViewer package." },
     { shortName: "winforms-nt-theme", label: "WinForms NT Theme", description: "A theme file (Themes/Theme1.json) built on a WinForms NT theme: palette and metrics, applied with Application.SetTheme(\"Themes/Theme1.json\") and editable in the Theme Builder." },
@@ -138,7 +143,15 @@ export function projectArguments(shortName: string, name: string, folder: string
   return args;
 }
 
-/** The dotnet new arguments of an item, created in a folder of a project (whose root namespace it takes). */
-export function itemArguments(shortName: string, name: string, folder: string): string[] {
-  return ["new", shortName, "--name", name, "--output", folder];
+/**
+ * The dotnet new arguments of an item, created in a folder of a project (whose root namespace it takes); an inherited
+ * item's with its base class, in the project's language.
+ */
+export function itemArguments(shortName: string, name: string, folder: string, inherited?: { base: string; visualBasic: boolean }): string[] {
+  const args = ["new", shortName, "--name", name, "--output", folder];
+  if (inherited) {
+    args.push("--base", inherited.base);
+    if (inherited.visualBasic) args.push("--language", "VB");
+  }
+  return args;
 }

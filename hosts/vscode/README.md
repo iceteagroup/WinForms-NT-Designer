@@ -60,7 +60,8 @@ output channel says what was installed). Then:
   the platforms (Android, iOS, browser), a folder and a name; the project is created with `dotnet new` and can be opened
   or added to the workspace.
 - **WinForms NT: New Item...** (Command Palette, or a folder's context menu in the Explorer): pick the item, name it; it
-  takes the project's namespace and opens.
+  takes the project's namespace and opens. An inherited form or user control also asks for its base class: the
+  Inheritance Picker lists those of the project, its references and its packages (in a remote window, a list of VS Code's own).
 - **WinForms NT: Install Templates** installs the bundled pack again.
 - C# Dev Kit's **.NET: New Project...** and the terminal (`dotnet new winforms-nt -n MyApp`, `dotnet new winforms-nt-form -n Form2`) list the
   same templates once they are installed.

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The files are those of WinForms-NT's templates/content/item-inheritedform (dotnet new winforms-nt-inheritedform), with Visual Studio's parameters. -->
+<VSTemplate Version="3.0.0" Type="Item" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>WinForms NT Inherited Form</Name>
+    <Description>A form that inherits from another form of the project, its references or its packages, chosen in the Inheritance Picker.</Description>
+    <Icon>icon.png</Icon>
+    <TemplateID>IceTeaGroup.WinFormsNT.InheritedForm.CSharp</TemplateID>
+    <ProjectType>CSharp</ProjectType>
+    <SortOrder>20</SortOrder>
+    <DefaultName>Form.cs</DefaultName>
+    <ProvideDefaultName>true</ProvideDefaultName>
+  </TemplateData>
+  <TemplateContent>
+    <CustomParameters>
+      <CustomParameter Name="$baseclasskind$" Value="form" />
+    </CustomParameters>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.cs" OpenInEditor="true">Form.cs</ProjectItem>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.Designer.cs">Form.Designer.cs</ProjectItem>
+    <ProjectItem ReplaceParameters="true" TargetFileName="$fileinputname$.resx">Form.resx</ProjectItem>
+  </TemplateContent>
+  <WizardExtension>
+    <Assembly>WinFormsNT.Designer.VisualStudio, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null</Assembly>
+    <FullClassName>WinFormsNT.Designer.VisualStudio.InheritedItemWizard</FullClassName>
+  </WizardExtension>
+</VSTemplate>

@@ -11,13 +11,19 @@ The template pack (IceTeaGroup.WinForms-NT.Templates, the dotnet new templates) 
 ProjectTemplates/, with Templates.pkgdef, which points Visual Studio's template engine at it: the templates then show in
 New Project and Add New Item without dotnet new install. Without a pack the VSIX has no templates (--require-templates
 refuses that).
+
+vsix/ItemTemplates/ has the extension's own item templates, Inherited Form and Inherited User Control, whose wizard
+(InheritedItemWizard) asks for the base class. Visual Studio finds them by a template manifest (.vstman), which the
+VSSDK's build writes on Windows (VsixUtil createTemplateManifests); this script writes the same.
 """
 import argparse
 import glob
 import hashlib
 import json
 import os
+import re
 import subprocess
+import xml.etree.ElementTree as ET
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +47,42 @@ def templates_pkgdef(version):
     return ("; The dotnet new templates of IceTeaGroup.WinForms-NT.Templates, bundled in ProjectTemplates (pack-vsix.py writes this file).\r\n"
             f"[$RootKey$\\TemplateEngine\\Templates\\{TEMPLATES}\\{version}]\r\n"
             '"InstalledPath"="$PackageFolder$\\ProjectTemplates"\r\n')
+
+
+ITEM_TEMPLATES = os.path.join(HERE, "vsix", "ItemTemplates")
+VSTEMPLATE = "http://schemas.microsoft.com/developer/vstemplate/2005"
+VSTEMPLATE_MANIFEST = "http://schemas.microsoft.com/developer/vstemplatemanifest/2015"
+TEMPLATE_MANIFEST = "ItemTemplates/templateManifest0.1033.vstman"
+
+
+def part_name(path):
+    """A file's name in the VSIX: a part name of the package format, in which a space is %20 (the installer writes the space)."""
+    return path.replace(" ", "%20")
+
+
+def item_template_files():
+    """(path in the VSIX, file on disk) of the extension's own item templates."""
+    for root, folders, names in os.walk(ITEM_TEMPLATES):
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.join(root, name)
+            yield part_name("ItemTemplates/" + os.path.relpath(path, ITEM_TEMPLATES).replace(os.sep, "/")), path
+
+
+def item_templates_manifest():
+    """The .vstman of the item templates: each one's folder, file and TemplateData."""
+    lines = [f'<VSTemplateManifest Version="1.0" Locale="1033" xmlns="{VSTEMPLATE_MANIFEST}">']
+    for name, path in item_template_files():
+        if not name.endswith(".vstemplate"):
+            continue
+        folder = os.path.relpath(os.path.dirname(path), ITEM_TEMPLATES).replace(os.sep, "\\")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        kind = ET.fromstring(text.encode("utf-8")).get("Type")
+        data = re.search(r"<TemplateData>.*?</TemplateData>", text, re.DOTALL)[0].replace("<TemplateData>", f'<TemplateData xmlns="{VSTEMPLATE}">', 1)
+        lines += [f'  <VSTemplateContainer TemplateType="{kind}">', f"    <RelativePathOnDisk>{folder}</RelativePathOnDisk>",
+                  f"    <TemplateFileName>{os.path.basename(name)}</TemplateFileName>", f"    <VSTemplateHeader>{data}</VSTemplateHeader>", "  </VSTemplateContainer>"]
+    return "\n".join(lines + ["</VSTemplateManifest>", ""])
 
 
 def pkgdef():
@@ -70,6 +112,7 @@ def files(args):
         yield name, os.path.join(webview, "lib", "net462", name)
     for arch in ("win-x64", "win-arm64"):
         yield f"runtimes/{arch}/native/WebView2Loader.dll", os.path.join(webview, "runtimes", arch, "native", "WebView2Loader.dll")
+    yield from item_template_files()
     for root, _, names in os.walk(args.server):
         for name in names:
             if "." not in name:
@@ -92,7 +135,7 @@ def main():
     entries = list(files(args))
     with open(os.path.join(HERE, "vsix", "extension.vsixmanifest"), encoding="utf-8") as f:
         manifest = f.read().replace("$version$", args.version)
-    generated = {"WinFormsNT.Designer.VisualStudio.pkgdef": pkgdef()}
+    generated = {"WinFormsNT.Designer.VisualStudio.pkgdef": pkgdef(), TEMPLATE_MANIFEST: item_templates_manifest()}
     pack = template_pack(args.templates)
     if pack:
         pack_version, pack_path = pack

@@ -33,7 +33,7 @@ export const optionsDelay = 750;
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
   const output = vscode.window.createOutputChannel("WinForms NT Designer");
   // The template pack: installed when missing or older, and the New Project and New Item commands.
-  registerTemplates(context, output, () => findDotNet() ?? "dotnet");
+  registerTemplates(context, output, () => findDotNet() ?? "dotnet", () => servers!);
   // The .NET SDK and a C# extension (the extension cannot bring them), the debug targets, and F5 in a designer.
   const debuggingHost: DebuggingHost = { dotnet: () => findDotNet() ?? "dotnet", log: (line) => output.appendLine(line), viewType, commandPrefix: "winformsNT", displayName: "WinForms NT Designer" };
   void checkRequirements(context, debuggingHost);

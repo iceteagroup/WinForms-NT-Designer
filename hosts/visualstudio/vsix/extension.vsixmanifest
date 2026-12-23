@@ -25,5 +25,7 @@
   <Assets>
     <Asset Type="Microsoft.VisualStudio.VsPackage" d:Source="File" Path="WinFormsNT.Designer.VisualStudio.pkgdef" />
     <Asset Type="Microsoft.VisualStudio.MefComponent" d:Source="File" Path="WinFormsNT.Designer.VisualStudio.dll" />
+    <Asset Type="Microsoft.VisualStudio.ItemTemplate" d:Source="File" Path="ItemTemplates" />
+    <Asset Type="Microsoft.VisualStudio.Assembly" d:Source="File" Path="WinFormsNT.Designer.VisualStudio.dll" AssemblyName="WinFormsNT.Designer.VisualStudio, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null" />
   </Assets>
 </PackageManifest>
