@@ -60,7 +60,8 @@ System.Windows.Forms / PresentationFramework").
   collectible `AssemblyLoadContext`, one generation per build (`ProjectSystem/ProjectLoadContext.cs`). WinForms-NT,
   System.Drawing.Managed and the framework resolve to the server's copies so a user control *is* a
   `System.Windows.Forms.Control` of the designer; the project's WinForms-NT version comes from its restore
-  (`ProjectSystem/ProjectPackages.cs`). After a rebuild a new context is loaded and the documents reload.
+  (`ProjectSystem/ProjectPackages.cs`). A reference that the build does not copy to the output (`Private` false) is
+  loaded from a copy of the referenced file. After a rebuild a new context is loaded and the documents reload.
 - **Contrast with WPF and MAUI:** those designers split the work in two processes, see section 12.
 
 ## 4. Loading a form

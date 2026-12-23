@@ -25,6 +25,12 @@ public sealed record ProjectOutputs(string ProjectPath, string AssemblyName, str
     public IReadOnlyList<string> GlobalUsings { get; init; } = [];
 
     /// <summary>
+    ///  The assemblies the project references that the build does not copy to its output (<c>Private</c> false, "Copy
+    ///  Local" off) and those they need, full paths: where a type is looked for that is in neither the output nor a package.
+    /// </summary>
+    public IReadOnlyList<string> UncopiedReferences { get; init; } = [];
+
+    /// <summary>
     ///  The project's <c>RootNamespace</c>: a VB project's files do not write it, and the classes they declare
     ///  are in it. Null when the evaluation has none.
     /// </summary>
@@ -190,23 +196,21 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
     {
         // A project with several targets is evaluated for the chosen one: its outer build has no TargetPath.
         string? target = await FrameworkAsync(cancellationToken).ConfigureAwait(false);
-        List<string> arguments = ["msbuild", ProjectPath, "-nologo", $"-p:Configuration={Configuration}",
+        List<string> arguments = ["-nologo", $"-p:Configuration={Configuration}",
             "-getProperty:AssemblyName", "-getProperty:TargetPath", "-getProperty:TargetDir",
             "-getProperty:ProjectDepsFilePath", "-getProperty:NuGetPackageRoot", "-getItem:Using", "-getItem:Compile",
-            "-getProperty:RootNamespace", "-getProperty:LangVersion", "-getItem:Import"];
+            "-getProperty:RootNamespace", "-getProperty:LangVersion", "-getItem:Import",
+            "-getItem:ReferencePath", "-getItem:ReferenceDependencyPaths"];
         if (target is not null)
         {
             arguments.Add($"-p:TargetFramework={target}");
         }
 
-        CliResult result = await DotNetCli.RunAsync(arguments, Path.GetDirectoryName(ProjectPath)!, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false);
-        if (result.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"Could not evaluate {ProjectPath} (exit code {result.ExitCode}).");
-        }
-
-        string json = result.Output[result.Output.IndexOf('{', StringComparison.Ordinal)..];
-        JsonElement document = JsonDocument.Parse(json).RootElement;
+        // The references' paths come from MSBuild's own resolution, a target (it builds nothing). When it fails (the
+        // project is not restored), the evaluation alone still gives the rest.
+        JsonElement document = await QueryAsync([.. arguments, "-t:ResolveAssemblyReferences", "-p:BuildProjectReferences=false"], cancellationToken).ConfigureAwait(false)
+            ?? await QueryAsync(arguments, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"Could not evaluate {ProjectPath}.");
         JsonElement properties = document.GetProperty("Properties");
         string Get(string name) => properties.TryGetProperty(name, out JsonElement value) ? value.GetString() ?? "" : "";
         string? Optional(string name) => Get(name) is { Length: > 0 } value ? value : null;
@@ -214,10 +218,69 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
         {
             GlobalUsings = GlobalUsings(document),
             CompileItems = CompileItems(document),
+            UncopiedReferences = UncopiedReferences(document),
             // Explicitly empty is no namespace; the SDK gives the project's name otherwise (review of PR 61).
             RootNamespace = properties.TryGetProperty("RootNamespace", out JsonElement rootNamespace) ? rootNamespace.GetString() ?? "" : null,
             LangVersion = Optional("LangVersion"),
         };
+    }
+
+    /// <summary>
+    ///  Runs <c>dotnet msbuild</c> with -getProperty and -getItem arguments and reads its result; null when it fails. The
+    ///  result goes to a file: a target's warnings are written among the output's lines.
+    /// </summary>
+    private async Task<JsonElement?> QueryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"winforms-nt-designer-{Guid.NewGuid():N}.json");
+        try
+        {
+            CliResult result = await DotNetCli.RunAsync(["msbuild", ProjectPath, .. arguments, $"-getResultOutputFile:{file}"],
+                Path.GetDirectoryName(ProjectPath)!, TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false);
+            if (result.ExitCode != 0 || !File.Exists(file))
+            {
+                return null;
+            }
+
+            using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false));
+            return document.RootElement.Clone();
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>
+    ///  The full paths of the resolved references (<c>ReferencePath</c>, then <c>ReferenceDependencyPaths</c>, what they
+    ///  need) that are not copied to the output, without the framework's.
+    /// </summary>
+    public static List<string> UncopiedReferences(JsonElement evaluation)
+    {
+        List<string> files = [];
+        if (!evaluation.TryGetProperty("Items", out JsonElement items))
+        {
+            return files;
+        }
+
+        foreach (string name in (string[])["ReferencePath", "ReferenceDependencyPaths"])
+        {
+            if (!items.TryGetProperty(name, out JsonElement list) || list.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (JsonElement item in list.EnumerateArray())
+            {
+                string Metadata(string key) => item.TryGetProperty(key, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+                if (Metadata("FullPath") is { Length: > 0 } full && Metadata("FrameworkReferenceName").Length == 0
+                    && !string.Equals(Metadata("CopyLocal"), "true", StringComparison.OrdinalIgnoreCase) && !files.Contains(full))
+                {
+                    files.Add(full);
+                }
+            }
+        }
+
+        return files;
     }
 
     /// <summary>The plain namespaces of the evaluation's <c>Using</c> items: no alias, not static.</summary>
