@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Windows.Forms;
 using WinFormsNT.Designer.Core.Platform;
+using WinFormsNT.Designer.Protocol.Messages;
 using WinFormsNT.Designer.Server.Documents;
 
 namespace WinFormsNT.Designer.Server.Tests;
@@ -117,6 +118,31 @@ public sealed class BaseClassTests : FormServerTests
             ok.PerformClick();
             Assert.Equal("Vendor.Shell", dialog.Chosen?.FullName);
             Assert.Equal(DialogResult.OK, dialog.DialogResult);
+        });
+    }
+
+    /// <summary>Each class has its toolbox image; one without, or with one that cannot be read, the generic component's.</summary>
+    [Fact]
+    public async Task ThePicker_ShowsTheToolboxImages()
+    {
+        await UiThread.Current.InvokeAsync(() =>
+        {
+            IReadOnlyList<BaseClass> found = BaseClasses.Find(_server.Project!.Current, BaseClassKind.UserControl);
+            BaseClass[] classes = [.. found, new("Vendor.Broken", "Broken", "Vendor", "NuGet package") { Icon = "data:image/png;base64,AAAA" }];
+            foreach (ThemeKind theme in new[] { ThemeKind.Light, ThemeKind.Dark })
+            {
+                using BaseClassDialog dialog = new(BaseClassKind.UserControl, null, classes, null, theme);
+                ListView list = (ListView)dialog.Controls["classes"]!;
+                Dictionary<string, string> keys = list.Items.Cast<ListViewItem>().ToDictionary(i => i.Text, i => i.ImageKey);
+                Assert.Equal(BaseClassDialog.GenericImage, keys["AddressControl"]);
+                Assert.Equal(BaseClassDialog.GenericImage, keys["Broken"]);
+                Assert.StartsWith("data:image/png;base64,", keys["CustomerAddressControl"], StringComparison.Ordinal);
+                using System.Drawing.Bitmap own = new(list.SmallImageList!.Images[keys["CustomerAddressControl"]]!);
+                using System.Drawing.Bitmap generic = new(list.SmallImageList.Images[BaseClassDialog.GenericImage]!);
+                Assert.Equal(System.Drawing.Color.FromArgb(0x1f, 0x5f, 0xbf).ToArgb(), own.GetPixel(4 * own.Width / 16, own.Height / 2).ToArgb());
+                Assert.Equal((theme == ThemeKind.Light ? System.Drawing.Color.FromArgb(0x1f, 0x5f, 0xbf) : System.Drawing.Color.FromArgb(0x6f, 0xa8, 0xff)).ToArgb(), generic.GetPixel(generic.Width / 2, generic.Height / 2).ToArgb());
+                Assert.Equal(0, generic.GetPixel(0, 0).A);
+            }
         });
     }
 

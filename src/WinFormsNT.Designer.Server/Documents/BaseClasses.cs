@@ -3,6 +3,9 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json.Serialization;
 using System.Windows.Forms;
 using Microsoft.CodeAnalysis.CSharp;
 using WinFormsNT.Designer.ProjectSystem;
@@ -21,7 +24,12 @@ public enum BaseClassKind
 ///  A form or user control a new one can inherit from: <paramref name="FullName"/> as code writes it, its name and
 ///  namespace, and where it comes from (this project, a project reference, a NuGet package).
 /// </summary>
-public sealed record BaseClass(string FullName, string Name, string Namespace, string Origin);
+public sealed record BaseClass(string FullName, string Name, string Namespace, string Origin)
+{
+    /// <summary>Its toolbox image as a data: URI (<see cref="ToolboxIcons"/>), or null; for the picker only, not the hosts' own lists.</summary>
+    [JsonIgnore]
+    public string? Icon { get; init; }
+}
 
 /// <summary>
 ///  The forms and user controls of a project, its project references and its packages (the assemblies the toolbox looks
@@ -44,7 +52,7 @@ internal static class BaseClasses
         Assembly main = context.MainAssembly;
         return [.. context.DesignAssemblies()
             .SelectMany(a => Types(a).Where(t => IsBaseClass(t, kind, ofProject: a == main)))
-            .Select(t => (Own: t.Assembly == main, Class: new BaseClass(t.FullName!, t.Name, t.Namespace ?? "", DocumentHost.OriginOf(t.Assembly, context))))
+            .Select(t => (Own: t.Assembly == main, Class: new BaseClass(t.FullName!, t.Name, t.Namespace ?? "", DocumentHost.OriginOf(t.Assembly, context)) { Icon = ToolboxIcons.For(t) }))
             .OrderByDescending(c => c.Own)
             .ThenBy(c => c.Class.Origin, StringComparer.OrdinalIgnoreCase)
             .ThenBy(c => c.Class.Name, StringComparer.OrdinalIgnoreCase)
@@ -100,11 +108,16 @@ internal static class BaseClasses
 
 /// <summary>
 ///  "Inheritance Picker", as Visual Studio's: the forms or user controls a new item can inherit from, with a box that
-///  filters them by any part of their name, namespace or origin.
+///  filters them by any part of their name, namespace or origin. Each has its toolbox image, or the toolbox's generic
+///  component icon.
 /// </summary>
 internal sealed class BaseClassDialog : Form
 {
+    /// <summary>The key of the generic image in the list's images; the others have their data: URI as key.</summary>
+    internal const string GenericImage = "component";
+
     private readonly IReadOnlyList<BaseClass> _classes;
+    private readonly ImageList _images;
     private readonly ListView _list;
     private readonly TextBox _filter;
     private readonly Button _ok;
@@ -112,7 +125,7 @@ internal sealed class BaseClassDialog : Form
     /// <summary>The class chosen with OK (or a double click), or null.</summary>
     public BaseClass? Chosen { get; private set; }
 
-    public BaseClassDialog(BaseClassKind kind, string? itemName, IReadOnlyList<BaseClass> classes, string? notice)
+    public BaseClassDialog(BaseClassKind kind, string? itemName, IReadOnlyList<BaseClass> classes, string? notice, ThemeKind theme = ThemeKind.Light)
     {
         _classes = classes;
         string what = kind == BaseClassKind.Form ? "form" : "user control";
@@ -146,6 +159,17 @@ internal sealed class BaseClassDialog : Form
             Bounds = new Rectangle(12, 65, 596, said ? 246 : 288),
             Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
         };
+        _images = new ImageList { ColorDepth = ColorDepth.Depth32Bit, ImageSize = LogicalToDeviceUnits(new Size(16, 16)) };
+        _images.Images.Add(GenericImage, GenericIcon(theme, _images.ImageSize));
+        foreach (string icon in classes.Select(c => c.Icon).OfType<string>().Distinct())
+        {
+            if (ToolboxImage(icon, _images.ImageSize) is { } image)
+            {
+                _images.Images.Add(icon, image);
+            }
+        }
+
+        _list.SmallImageList = _images;
         _list.Columns.Add("Name", 170);
         _list.Columns.Add("Namespace", 190);
         _list.Columns.Add("Location", 215);
@@ -179,7 +203,11 @@ internal sealed class BaseClassDialog : Form
         _list.Items.Clear();
         foreach (BaseClass found in _classes.Where(c => c.FullName.Contains(filter, StringComparison.OrdinalIgnoreCase) || c.Origin.Contains(filter, StringComparison.OrdinalIgnoreCase)))
         {
-            _list.Items.Add(new ListViewItem([found.Name, found.Namespace, found.Origin]) { Tag = found });
+            _list.Items.Add(new ListViewItem([found.Name, found.Namespace, found.Origin]) 
+            {
+                Tag = found,
+                ImageKey = found.Icon is { } icon && _images.Images.ContainsKey(icon) ? icon : GenericImage,
+            });
         }
 
         if (_list.Items.Count > 0)
@@ -189,6 +217,55 @@ internal sealed class BaseClassDialog : Form
 
         _list.EndUpdate();
         _ok.Enabled = _list.SelectedItems.Count == 1;
+    }
+
+    /// <summary>
+    ///  The toolbox's generic component icon (the Component shape of shared/web-client/src/icons.ts), in the text and
+    ///  product colors of the client's theme.
+    /// </summary>
+    private static Bitmap GenericIcon(ThemeKind theme, Size size)
+    {
+        (string line, string accent) = theme == ThemeKind.Light ? ("#424242", "#1f5fbf") : ("#c5c5c5", "#6fa8ff");
+        string svg = $"""
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <rect x="3.5" y="3.5" width="9" height="9" fill="none" stroke="{line}"/>
+            <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" stroke="{line}"/>
+            <rect x="6" y="6" width="4" height="4" fill="{accent}"/>
+            </svg>
+            """;
+        return Draw(Encoding.UTF8.GetBytes(svg), size);
+    }
+
+    /// <summary>The image of a toolbox icon's data: URI, or null when it cannot be read.</summary>
+    private static Bitmap? ToolboxImage(string uri, Size size)
+    {
+        try
+        {
+            return Draw(Convert.FromBase64String(uri[(uri.IndexOf(',') + 1)..]), size);
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidOperationException or NotSupportedException or IOException or ExternalException)
+        {
+            return null;
+        }
+    }
+
+    private static Bitmap Draw(byte[] bytes, Size size)
+    {
+        using Image image = Image.FromStream(new MemoryStream(bytes));
+        Bitmap bitmap = new(size.Width, size.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.DrawImage(image, new Rectangle(Point.Empty, size));
+        return bitmap;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _images.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     private void Accept()

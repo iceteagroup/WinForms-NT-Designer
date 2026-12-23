@@ -123,7 +123,7 @@ internal static class BaseClassEndpoints
     private static Task<string?> PickAsync(UiThread ui, BaseClassDialogOptions options, TaskCompletionSource<long> shown, CancellationToken ended)
         => ui.InvokeAsync(() =>
         {
-            using BaseClassDialog dialog = new(options.Kind, options.ItemName, options.Classes, options.Notice);
+            using BaseClassDialog dialog = new(options.Kind, options.ItemName, options.Classes, options.Notice, options.Theme);
             SurfaceTheme.ApplyToEditor(dialog, options.Theme);
             long handle = 0;
             void OnCreated(System.Windows.Forms.Platform.IPlatformWindow window) => handle = handle == 0 ? window.NativeHandle : handle;
