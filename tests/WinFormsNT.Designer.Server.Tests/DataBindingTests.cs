@@ -171,6 +171,51 @@ public sealed class DataBindingTests : FormServerTests
         }
     }
 
+    /// <summary>
+    ///  A binding whose code has formattingEnabled false keeps it when the dialog changes something else (the update mode);
+    ///  a format type needs formatting, so choosing one writes true. A binding with true keeps true.
+    /// </summary>
+    [Theory]
+    [InlineData("false", "updateMode", "false, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged, null, \"\"")]
+    [InlineData("true", "updateMode", "true, System.Windows.Forms.DataSourceUpdateMode.OnPropertyChanged, null, \"\"")]
+    [InlineData("false", "formatType", "true, System.Windows.Forms.DataSourceUpdateMode.OnValidation, null, \"N2\"")]
+    [InlineData("false", "nullValue", "true, System.Windows.Forms.DataSourceUpdateMode.OnValidation, \"-\", \"\"")]
+    public async Task Advanced_KeepsFormattingEnabled(string before, string change, string expected)
+    {
+        string path = Path.Combine(_sample.Directory, "BindingForm.Designer.cs");
+        string code = await File.ReadAllTextAsync(path);
+        const string Name = "\"Text\", this.customerBindingSource, \"Name\", ";
+        Assert.Contains(Name + "true)", code, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(path, code.Replace(Name + "true)", $"{Name}{before})", StringComparison.Ordinal));
+
+        (TestClient client, int documentId, _) = await OpenAsync("BindingForm");
+        await using (client)
+        {
+            await Core.Platform.UiThread.Current.InvokeAsync(() =>
+            {
+                System.Windows.Forms.IBindableComponent box = (System.Windows.Forms.IBindableComponent)_server.Documents.Find(documentId)!.File!.Design!.Find("nameTextBox")!;
+                System.ComponentModel.IComponent source = (System.ComponentModel.IComponent)_server.Documents.Find(documentId)!.File!.Design!.Find("customerBindingSource")!;
+                using Documents.AdvancedBindingDialog dialog = new(box, ["Text"], [("customerBindingSource", source)]);
+                System.Windows.Forms.Control control = dialog.Controls[change]!;
+                switch (change)
+                {
+                    case "updateMode":
+                        ((System.Windows.Forms.ComboBox)control).SelectedItem = "OnPropertyChanged";
+                        break;
+                    case "formatType":
+                        ((System.Windows.Forms.ListBox)control).SelectedItem = "Numeric";
+                        break;
+                    default:
+                        control.Text = "-";
+                        break;
+                }
+
+                Documents.DocumentHost.AdvancedBindingsChange(_server.Documents.Find(documentId)!.File!, "nameTextBox", new Documents.AdvancedBindings(dialog.Changed));
+            });
+            Assert.Contains($"this.nameTextBox.DataBindings.Add(new System.Windows.Forms.Binding({Name}{expected}));", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
     [Theory]
     [InlineData("", 0)]
     [InlineData("N2", 1)]
