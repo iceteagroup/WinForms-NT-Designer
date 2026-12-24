@@ -236,11 +236,8 @@ pointer and keyboard (`input/pointer`, `input/key`), so the editor works in ever
 editor ends with `context.Commit(value)` (one undo step) or `Cancel()`. What the editor's own controls open (a combo
 list) comes as popup surfaces (`shared/web-client/src/propertyeditor.ts`).
 
-In VS Code a dialog is shown in a modal editor (`hosts/vscode/src/editordialogs.ts`): a second page takes the dialog over
-with `document/attach` of its surface. Closing the modal editor cancels the dialog. Where VS Code has no modal editors
-(before 1.110, or `workbench.editor.useModal` is `off`) the dialog is in the designer's page. In every host the form
-refuses edits while a dialog is open on it, and holds the host's reloads until it has ended
-(`Documents/DocumentHost.DialogLock.cs`).
+In every host the form refuses edits while a dialog is open on it, and holds the host's reloads until it has ended
+(`Documents/DocumentHost.DialogLock.cs`). How VS Code shows a dialog is described at the end of this section.
 
 Editor resolution when a property names no `PropertyEditor` (`Documents/EditorCatalog.cs`,
 `DocumentHost.TypeEditors.cs`, `FallbackEditors.cs`): the designer's own editors (images, image lists, data sources,
@@ -248,6 +245,74 @@ list view groups, table styles...), then WinForms-NT's stock `UITypeEditor`s by 
 designer-provided `IWindowsFormsEditorService`. Anchor, Dock and the collection editors are reimplemented on NT. Color,
 font, Anchor/Dock/alignment and Padding are replaced by the browser pickers. Lists of plain objects, arrays of simple
 values and `Nullable<T>` get generic editors.
+
+#### Dialogs in VS Code: the modal editor
+
+A property editor's dialog must block the IDE. VS Code gives an extension no modal loop and no window of its own, and a
+window of another process cannot be made modal over it on every platform (not on Wayland, nor on macOS). Since version
+1.110 VS Code has **modal editors**: an editor in the middle of the window, over a scrim, with nothing behind it usable.
+The designer shows its dialogs in one, on every platform. The code is `hosts/vscode/src/editordialogs.ts` and
+`hosts/vscode/src/modaleditors.ts`. The pattern works for any designer whose dialogs are web content.
+
+**1. A custom editor for the dialogs.** `package.json` contributes a custom editor with a file name pattern of its own
+and `"priority": "option"`. The extension registers a `CustomReadonlyEditorProvider` for it with
+`retainContextWhenHidden`. There is no file: the document is a URI of a made-up scheme that names the open dialog.
+
+```json
+{ "viewType": "winformsNT.editorDialog", "displayName": "WinForms NT Editor Dialog",
+  "selector": [{ "filenamePattern": "*.winformsnt-dialog" }], "priority": "option" }
+```
+
+VS Code's caption shows the panel's title and, beside it, the URI's folder. The URI is therefore
+`winformsnt-dialog:<component>/<property>.winformsnt-dialog?<designer>#<dialog>`, and `panel.title` is the property.
+
+**2. Opening it.** The public `vscode.openWith` does not pass a modal editor's options, so the extension runs the
+command behind it. `-4` is VS Code's `MODAL_GROUP`:
+
+```ts
+vscode.commands.executeCommand("_workbench.openWith", uri, viewType, [-4, { modal: { size: { width, height } } }]);
+```
+
+The command is internal to VS Code and may change. A dialog that did not open (an error, or no panel afterwards) is shown
+in the designer's page instead.
+
+**3. The size.** `size` is the whole modal editor: the content, 33 pixels of caption and a line of 1 pixel around it. VS
+Code shows none smaller than 400 x 300. An open modal editor takes no other size, only `modal: { maximized: true }`,
+and `false` for back. A dialog that can be resized gets at least 600 x 480, because what it opens over itself (a color
+list, the Font dialog) cannot be drawn outside the modal editor; when that does not fit, the page asks for the whole
+window (`editorDialogRoom`).
+
+**4. The content.** The modal editor's webview loads a second page of the designer server, which takes the open dialog
+over from the designer's page (`document/attach` of its surface). The dialog itself goes on: it was not started again.
+VS Code's caption is the only one: the page cuts off the dialog's own (`Content`, its client area). A dialog that can be
+resized is laid out in the size of the page (`viewport/set` with `Fill`), so its controls must be anchored or docked. A
+fixed one, such as a message box, stays in the middle. The page puts the focus in the dialog whenever it gets it.
+
+**5. Closing.** A modal editor closes by its X or by a click outside. An extension cannot refuse that, so both are the
+dialog's **Cancel** (`onDidDispose` of a panel that is still listed as open). When the dialog ends by itself
+(OK, Cancel, or Escape, which the dialog's page handles: it closes an open list first), the extension first takes it off that list and then disposes the panel. Closing or reloading the
+designer closes its dialogs too.
+
+**6. The button that docks it.** VS Code's caption has a button that moves a modal editor to a tab, which would let the
+window be used under the dialog. `onDidChangeViewState` with another `viewColumn` tells it. The extension opens a **new**
+modal editor on a new URI, and disposes the tab after that. Moving the same editor back does not work: its webview then
+gets no keys.
+
+**7. Where there are none.** Before VS Code 1.110, or with `workbench.editor.useModal` set to `off`, the dialog is shown
+in the designer's page (`modalEditorsAvailable`). `engines.vscode` need not be raised.
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `editorDialog` (`editorId`, `width`, `height`, `component`, `property`, `resizable`) | page to extension | show this dialog |
+| `editorDialogClosed` (`editorId`) | page to extension | it has ended: close the modal editor |
+| `editorDialogRoom` (`needed`) | dialog's page to extension | the whole window, or back |
+| `editorDialog` (`editorId`, `action`: `show` or `cancel`) | extension to page | show it in the page; or the user closed it |
+
+The designer's page gives its dialogs away only when it was opened with `dialogs=host`. Visual Studio and Rider do not
+pass it: there the dialog is a window of the system, owned by the IDE's (`NativeDialogOwner` in both hosts).
+
+The theme is the IDE's, light or dark, given to the page from `vscode.window.activeColorTheme`. The dialogs are drawn in
+the designer's own light and dark themes (`Documents/SurfaceTheme.cs`), not in the form's.
 
 ### 9.5 Design-time services
 
