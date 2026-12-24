@@ -28,7 +28,8 @@ public sealed class FidelityTests(Corpus corpus)
             foreach (DesignerStatement statement in design.Code.Statements.Where(s => s.Kind == StatementKind.Assign))
             {
                 // References to components and values read from the resources are not values the writer produces.
-                if (!design.AssignedValues.TryGetValue(statement.Index, out object? value) || value is IComponent || ReadsResources(statement.Value!))
+                // Nor are decimals the same tokens: Visual Studio writes the parts, the designer the simplest constructor.
+                if (!design.AssignedValues.TryGetValue(statement.Index, out object? value) || value is IComponent or decimal || ReadsResources(statement.Value!))
                 {
                     continue;
                 }

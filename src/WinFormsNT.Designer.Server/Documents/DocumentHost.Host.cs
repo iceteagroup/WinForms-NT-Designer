@@ -58,6 +58,8 @@ public sealed partial class DocumentHost
         {
             throw ReadOnly(reason);
         }
+
+        RefuseWhileDialogOpen(document);
     }
 
     /// <summary>Refuses a request that edits (<see cref="s_editingMethods"/>) a read-only document of this session, or one it is a view of.</summary>

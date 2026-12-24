@@ -67,7 +67,7 @@ public sealed partial class DocumentHost : IDisposable
         }
 
         session.Handle<DocumentRef, object>(RpcMethods.DocumentSave, SaveAsync);
-        session.Handle<DocumentReloadParams, object>(RpcMethods.DocumentReload, (p, c) => EditAsync(p!.DocumentId, f => f.Replace(p.Path, p.Text), c, fromHost: true));
+        session.Handle<DocumentReloadParams, object>(RpcMethods.DocumentReload, (p, c) => ReloadFromHostAsync(p!, c));
         session.Handle<DocumentRef, DocumentSourceResult>(RpcMethods.DocumentSource, async (p, c) =>
         {
             (_, DesignerFile file) = Editable(p!.DocumentId);
@@ -442,11 +442,18 @@ public sealed partial class DocumentHost : IDisposable
 
         foreach (int id in documents)
         {
-            if (Find(id) is not { } entry)
+            if (!HoldProjectReload(id))
             {
-                continue;
+                await ReloadProjectDocumentAsync(id, context).ConfigureAwait(false);
             }
+        }
+    }
 
+    /// <summary>Rebuilds one document's root on <paramref name="context"/> and tells the client.</summary>
+    private async Task ReloadProjectDocumentAsync(int id, ProjectLoadContext? context)
+    {
+        if (Find(id) is { } entry)
+        {
             // One at a time with the session's edits: an edit's reload and notifications and this reload's are each sent
             // whole, in the order they happened, never interleaved. This is the session's edit gate, not a gate around
             // the load: what holds it (an edit: its reload on the UI thread and its notifications) never waits
@@ -681,6 +688,11 @@ public sealed partial class DocumentHost : IDisposable
     private ValueTask<DocumentAttachResult?> AttachAsync(DocumentRef? parameters, CancellationToken cancellationToken)
     {
         int id = parameters!.DocumentId;
+        if (_registry.IsEditor(id) && _registry.Owner(id) == _session)
+        {
+            return AttachEditorAsync(id, RpcSession.RoutedFrom ?? _session);
+        }
+
         DesignDocument document = _registry.Find(id) ?? throw NotOpen(id);
         if (_registry.Owner(id) is not { } owner || owner == _session)
         {
@@ -701,11 +713,22 @@ public sealed partial class DocumentHost : IDisposable
     /// <summary>Requests of an attached view go to the document's owner; the ones that drive frames or input are refused.</summary>
     private RpcSession? RouteToOwner(string method, System.Text.Json.JsonElement? parameters)
     {
-        if (method is RpcMethods.DocumentAttach
-            || parameters is not { ValueKind: System.Text.Json.JsonValueKind.Object } p
+        if (parameters is not { ValueKind: System.Text.Json.JsonValueKind.Object } p
             || !p.TryGetProperty("documentId", out System.Text.Json.JsonElement idElement) || !idElement.TryGetInt32(out int id))
         {
             return null;
+        }
+
+        if (method is RpcMethods.DocumentAttach)
+        {
+            // An editor's surface is handed over by the session that holds it.
+            return _registry.IsEditor(id) && _registry.Owner(id) is { } holder && holder != _session ? holder : null;
+        }
+
+        // Nor is anything changed while an editor's dialog is open on the document.
+        if (s_editingMethods.Contains(method) && _registry.Find(id) is { } edited)
+        {
+            RefuseWhileDialogOpen(edited);
         }
 
         // An edit of a read-only document is refused here, before anything of it runs (a drag session, an editor).
@@ -885,6 +908,10 @@ public sealed partial class DocumentHost : IDisposable
                 // What the page can show of the editor and around it: its drop-downs and tooltips are placed in it.
                 document.VisibleArea = visible;
                 UseVisibleArea(document);
+                if (p.Fill == true && document.IsDialog && visible is { } fill)
+                {
+                    FillPage(document, fill.Size);
+                }
             }
 
             bool changed = document.Window.Scale != scale;

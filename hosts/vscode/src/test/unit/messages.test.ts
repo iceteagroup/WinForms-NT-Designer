@@ -23,13 +23,13 @@ const fixtures = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "..",
 const typeOf = (fixture: Fixture): string => (fixture.message as { type: string }).type;
 
 /** The client's messages this host handles. */
-const handled = ["ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "toolDrop", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "viewReady", "restart", "nativeDialog", "saveRequested"];
+const handled = ["ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "toolDrop", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "viewReady", "restart", "editorDialog", "editorDialogClosed", "editorDialogRoom", "saveRequested"];
 
 /**
  * The client's messages this host has no use for: ignored, as a type it does not know. toolDrag: only Rider's toolbox
  * sends it; VS Code's toolbox says where its HTML drag was let go (toolDrop).
  */
-const ignored = ["commandStates", "dirtyChanged", "noticeCleared", "nativeDialogClosed", "toolDrag"];
+const ignored = ["commandStates", "dirtyChanged", "noticeCleared", "nativeDialog", "nativeDialogClosed", "toolDrag"];
 
 /**
  * The messages the extension itself never sends: the theme is the wrapper pages' (pages.ts), read from the webview;
@@ -60,7 +60,7 @@ describe("the bridge's fixtures", () => {
     const valid = fixtures.fromHost.filter((f) => f.valid);
     assert.ok(valid.length > 0);
     for (const fixture of valid) {
-      const m = fixture.message as { type: string; path: string; text: string; commandId: string; itemId: string | null; screenX: number; screenY: number; gridSize?: number; snapToGrid?: boolean; modernCode?: boolean; building: boolean; readOnly: boolean; reason?: string };
+      const m = fixture.message as { type: string; path: string; text: string; commandId: string; itemId: string | null; screenX: number; screenY: number; editorId: number; action: "show" | "cancel"; gridSize?: number; snapToGrid?: boolean; modernCode?: boolean; building: boolean; readOnly: boolean; reason?: string };
       if (notSent.includes(m.type)) {
         continue;
       }
@@ -74,6 +74,7 @@ describe("the bridge's fixtures", () => {
         : m.type === "cancelBuild" ? fromHost.cancelBuild()
         : m.type === "tool" ? fromHost.tool(m.itemId)
         : m.type === "addTool" ? fromHost.addTool(m.itemId!)
+        : m.type === "editorDialog" ? fromHost.editorDialog(m.editorId, m.action)
         : m.type === "toolDrop" ? fromHost.toolDrop(m.itemId!, m.screenX, m.screenY)
         : m.type === "buildState" ? fromHost.buildState(m.building)
         : m.type === "readOnly" ? fromHost.readOnly(m.readOnly, m.reason)

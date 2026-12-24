@@ -398,6 +398,36 @@ export class EditorPopup {
   /** Called when such a dialog has ended: an IDE that blocked its own window lets it go. */
   onNativeDialogClosed: ((handle: number) => void) | null = null;
 
+  /**
+   * Set where the host shows the dialogs (a modal editor of VS Code's): called with each one instead of showing it
+   * here. The host's page attaches to the editor; <see cref="showHere"/> takes back one the host could not show.
+   */
+  onHostDialog: ((dialog: { editorId: number; width: number; height: number; component: string; property: string; resizable: boolean }) => void) | null = null;
+
+  /** Called when a dialog the host shows has ended, however it did. */
+  onHostDialogClosed: ((editorId: number) => void) | null = null;
+
+  /** Whether the open editor is shown by the host. */
+  private atHost = false;
+
+  /**
+   * A page that shows one dialog and nothing else (a host's modal editor, which has a caption): the dialog is shown
+   * without its own caption and border, in the middle of the page, which has its color (styles.css).
+   */
+  alone = false;
+  /** The part of the open editor's surface that is shown when it is alone: its form's client area. */
+  private content: DesignRect | null = null;
+  /** The size of the open editor without its caption and border, for a host that shows it in a frame of its own. */
+  private contentSize: { width: number; height: number } | null = null;
+  private resizable = false;
+
+  /**
+   * Called when what the open editor shows over itself (a dialog of its own, a list) begins or ends to need more room
+   * than the page has.
+   */
+  onNeedsRoom: ((needed: boolean) => void) | null = null;
+  private needsRoom = false;
+
   private painter: FramePainter | null = null;
   private readonly canvas: HTMLCanvasElement;
   /** The open editor's popups (a combo box's list): canvases in the popup's element, over the editor's canvas. */
@@ -429,7 +459,7 @@ export class EditorPopup {
         void this.setViewport(shown, this.size).then(
           () => {
             if (this.documentId === shown) {
-              this.setShape(serverShape(this.toldAsDialog));
+              this.shapeKnown(serverShape(this.toldAsDialog));
             }
           },
           () => undefined,
@@ -444,7 +474,7 @@ export class EditorPopup {
       return false;
     }
 
-    await this.client.request("viewport/set", { documentId: editorDocumentId, zoom: 1, dpr: this.dpr, scrollX: 0, scrollY: 0, width: size.width, height: size.height, visibleArea: this.visibleArea() });
+    await this.client.request("viewport/set", { documentId: editorDocumentId, zoom: 1, dpr: this.dpr, scrollX: 0, scrollY: 0, width: size.width, height: size.height, visibleArea: this.visibleArea(), ...(this.alone ? { fill: true } : {}) });
     return true;
   }
 
@@ -490,6 +520,7 @@ export class EditorPopup {
           this.wheelSteps.reset();
           // For tests and tools: the editor's popups as the server sent them.
           element.dataset["popups"] = JSON.stringify(p.popups);
+          this.measureRoom(p.popups.map((popup) => popup.bounds));
         }
       }),
       // The parts of the open editor's surface that move it (a dialog's caption), told once it is shown.
@@ -498,7 +529,8 @@ export class EditorPopup {
           // The server says so for a dialog only (also one nothing moves): the shape is its word.
           this.toldAsDialog = true;
           this.setShape(serverShape(true));
-          this.moves = moveRegions(p.adorners);
+          // Alone in a host's frame, that frame is what moves it.
+          this.moves = this.alone ? [] : moveRegions(p.adorners);
           // For tests and tools: where the editor is dragged by.
           element.dataset["moves"] = JSON.stringify(this.moves);
         }
@@ -585,7 +617,13 @@ export class EditorPopup {
         this.release();
       }
     };
-    const resized = () => void this.sendViewport();
+    const resized = () => {
+      if (this.alone && this.documentId !== null) {
+        this.center();
+      }
+
+      void this.sendViewport();
+    };
     document.addEventListener("pointerdown", pressElsewhere, true);
     document.addEventListener("pointerup", releasedElsewhere, true);
     document.addEventListener("keydown", escapeElsewhere, true);
@@ -839,7 +877,7 @@ export class EditorPopup {
     this.subscriptions.push(
       this.client.on("editor/shown", (p) => {
         if (p.documentId === this.designedId && p.editorDocumentId !== this.documentId) {
-          void this.cancel().then(() => this.show(p.editorDocumentId, p.size, p.componentId, p.property, null, "dialog"));
+          void this.cancel().then(() => this.show(p.editorDocumentId, p.size, p.componentId, p.property, null, "dialog", false, p.content, p.resizable));
         }
       }),
     );
@@ -892,7 +930,7 @@ export class EditorPopup {
           return;
         }
 
-        const { editorDocumentId, size, native, nativeHandle } = await this.client.request("property/openEditor", {
+        const { editorDocumentId, size, content, resizable, native, nativeHandle } = await this.client.request("property/openEditor", {
           documentId: this.designedId,
           componentIds: [...componentIds],
           name: property,
@@ -920,7 +958,7 @@ export class EditorPopup {
           return;
         }
 
-        await this.show(editorDocumentId, size, componentId, property, at, editorShape(kind));
+        await this.show(editorDocumentId, size, componentId, property, at, editorShape(kind), false, content, resizable);
       } finally {
         if (this.pending === pending) {
           this.pending = null;
@@ -931,8 +969,83 @@ export class EditorPopup {
     await opened;
   }
 
+  /** Shows an editor another page opened (the page of a host's modal editor), attached to already. */
+  async adopt(editor: { editorDocumentId: number; size: { width: number; height: number }; componentId: string; property: string; content?: DesignRect }): Promise<void> {
+    if (this.alone) {
+      this.content = editor.content ?? null;
+    }
+
+    await this.show(editor.editorDocumentId, editor.size, editor.componentId, editor.property, null, "dialog", true);
+  }
+
+  /** Takes back a dialog the host could not show: it is shown here. */
+  async showHere(editorId: number): Promise<void> {
+    if (this.documentId !== editorId || !this.atHost) {
+      return;
+    }
+
+    const { editor } = await this.client.request("document/attach", { documentId: editorId });
+    if (editor && this.documentId === editorId) {
+      this.atHost = false;
+      await this.adopt(editor);
+    }
+  }
+
+  /** The host's own frame around the dialog was closed (its X, a click outside it): the dialog is cancelled. */
+  async cancelAtHost(editorId: number): Promise<void> {
+    if (this.documentId === editorId && this.atHost) {
+      await this.cancel();
+    }
+  }
+
+  /** Whether popups at <c>bounds</c> (on the editor's surface) have room in the page; tells when that changes. */
+  private measureRoom(bounds: readonly { x: number; y: number; width: number; height: number }[]): void {
+    if (this.onNeedsRoom === null) {
+      return;
+    }
+
+    // Once there is more room it is kept while anything is open: what fits only in the larger page would not here.
+    const area = this.visibleArea();
+    const needed = bounds.length > 0
+      && (this.needsRoom || bounds.some((b) => b.x < area.x || b.y < area.y || b.x + b.width > area.x + area.width || b.y + b.height > area.y + area.height));
+    if (needed !== this.needsRoom) {
+      this.needsRoom = needed;
+      this.onNeedsRoom(needed);
+    }
+  }
+
+  /** Puts the open editor in the middle of the page (its top left corner in it when it is larger). A dialog is cut to its
+   *  client area, with the bottom corners round: its window's line around it is round there, inside that area. */
+  private center(): void {
+    const shown = this.content ?? { x: 0, y: 0, ...this.size };
+    this.canvas.style.clipPath = this.content
+      ? `inset(${shown.y}px ${this.size.width - shown.x - shown.width}px ${this.size.height - shown.y - shown.height}px ${shown.x}px round 0 0 10px 10px)`
+      : "";
+    this.place({ x: Math.max(0, (window.innerWidth - shown.width) / 2) - shown.x, y: Math.max(0, (window.innerHeight - shown.height) / 2) - shown.y });
+  }
+
+  /** What the editor is, by the server's word: a dialog goes to the host that shows them, anything else shows here. */
+  private shapeKnown(shape: EditorShape): void {
+    this.setShape(shape);
+    if (this.documentId === null || this.element.style.visibility !== "hidden") {
+      return;
+    }
+
+    if (shape === "dialog" && this.onHostDialog) {
+      this.atHost = true;
+      this.element.hidden = true;
+      this.element.style.visibility = "";
+      this.onHostDialog({ editorId: this.documentId, width: Math.ceil((this.contentSize ?? this.size).width), height: Math.ceil((this.contentSize ?? this.size).height), component: this.component ?? "", property: this.property ?? "", resizable: this.resizable });
+    } else {
+      this.element.style.visibility = "";
+      this.canvas.focus();
+    }
+  }
+
   /** Shows an open editor: at <c>at</c>, or centered (null). <c>shape</c>: what it is taken for until the server says. */
-  private async show(editorDocumentId: number, size: { width: number; height: number }, componentId: string, property: string, at: { x: number; y: number } | null, shape: EditorShape): Promise<void> {
+  private async show(editorDocumentId: number, size: { width: number; height: number }, componentId: string, property: string, at: { x: number; y: number } | null, shape: EditorShape, here = false, content?: DesignRect, resizable = false): Promise<void> {
+    this.contentSize = content ?? null;
+    this.resizable = resizable;
     this.documentId = editorDocumentId;
     this.applied.reset();
     this.component = componentId;
@@ -950,6 +1063,10 @@ export class EditorPopup {
     // The page's border around a drop-down counts too (styles.css); a dialog has none of the page's.
     const outer = editorOuterSize(size, shape);
     this.place(fitPopup(at ?? { x: (window.innerWidth - outer.width) / 2, y: (window.innerHeight - outer.height) / 2 }, outer, { width: window.innerWidth, height: window.innerHeight }));
+    if (this.alone) {
+      this.center();
+    }
+
     this.element.dataset["documentId"] = String(editorDocumentId);
     this.element.dataset["component"] = componentId;
     this.element.dataset["property"] = property;
@@ -957,11 +1074,18 @@ export class EditorPopup {
     this.element.setAttribute("aria-label", editorLabel(property));
     this.canvas.setAttribute("aria-label", editorLabel(property));
     this.element.hidden = false;
+    // Not seen until it is known to be shown here: a dialog may go to the host.
+    this.element.style.visibility = this.onHostDialog && !here ? "hidden" : "";
     // The keyboard is the editor's from the moment it shows: what is typed while the viewport is set is not lost.
     this.canvas.focus();
     // The server tells a dialog before it answers: an editor it said nothing of is a drop-down, whatever its kind.
-    if ((await this.setViewport(editorDocumentId, size)) && this.documentId === editorDocumentId) {
-      this.setShape(serverShape(this.toldAsDialog));
+    if (await this.setViewport(editorDocumentId, size)) {
+      if (this.documentId === editorDocumentId) {
+        this.shapeKnown(serverShape(this.toldAsDialog));
+      }
+    } else if (shape === "dialog" && this.documentId === editorDocumentId) {
+      // The page is hidden (a tool window opened the dialog): the host shows it all the same.
+      this.shapeKnown(shape);
     }
   }
 
@@ -1027,6 +1151,18 @@ export class EditorPopup {
     }
 
     this.moving = null;
+    if (this.alone) {
+      if (this.content) {
+        // The caption and border keep their sizes: the client area takes the difference.
+        this.content = { ...this.content, width: this.content.width + size.width - this.size.width, height: this.content.height + size.height - this.size.height };
+      }
+
+      this.sizeCanvas(size);
+      this.center();
+      await this.setViewport(editorDocumentId, size).catch(() => undefined);
+      return;
+    }
+
     const was = { x: pixels(this.element.style.left), y: pixels(this.element.style.top) };
     this.sizeCanvas(size);
     // A dialog that now has the design area's size was maximized (the server gives it that size): it covers that
@@ -1097,7 +1233,15 @@ export class EditorPopup {
   }
 
   private hide(): void {
+    const atHost = this.atHost ? this.documentId : null;
+    this.atHost = false;
+    this.needsRoom = false;
+    this.element.style.visibility = "";
     this.documentId = null;
+    if (atHost !== null) {
+      this.onHostDialogClosed?.(atHost);
+    }
+
     this.component = null;
     this.property = null;
     this.painter = null;

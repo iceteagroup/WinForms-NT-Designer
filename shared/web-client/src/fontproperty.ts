@@ -4,13 +4,13 @@
 // The font editor (fonteditor.ts) for a Font property whose editor is winforms-nt's stock FontEditor (the server marks
 // it, PropertyItem.webEditor "font"): the same popup as in the WPF and MAUI designers, in place of the classic Font
 // dialog. It reads the font from the row's parts (Font.Name, Font.Size, Font.Unit, Font.Bold...) and writes each change
-// as the font's text through its converter ("Segoe UI, 12pt, style=Bold, Italic"), one property/set and one undo step;
-// the designer writes that to Designer.cs as new System.Drawing.Font(...).
+// to the part it changes (Font.Size), one property/set and one undo step: the server's converter makes the new font and
+// says how Designer.cs writes it.
 
 import type { PropertyItem } from "../../protocol-ts/src/protocol.generated";
 import { fontEditor, type FontValue } from "./fonteditor";
 
-/** The units FontConverter reads after a size, by GraphicsUnit name. */
+/** The units as the editor shows them, by GraphicsUnit name. */
 const UNITS: Readonly<Record<string, string>> = { Point: "pt", Pixel: "px", Inch: "in", Millimeter: "mm", Document: "doc", World: "world", Display: "display" };
 
 /** CSS pixels per unit, for the preview at 96 DPI. */
@@ -34,11 +34,16 @@ export function readFont(item: PropertyItem): { value: FontValue; unit: string }
   };
 }
 
-/** The font as FontConverter reads it with the invariant culture: "Segoe UI, 12pt, style=Bold, Italic". */
-export function fontText(value: FontValue, unit: string): string {
-  const style = [value.weight >= 700 ? "Bold" : "", value.italic ? "Italic" : "", value.underline ? "Underline" : "", value.strike ? "Strikeout" : ""].filter(Boolean);
-  const size = String(Math.round(value.size * 100) / 100);
-  return `${value.family}, ${size}${unit}${style.length > 0 ? `, style=${style.join(", ")}` : ""}`;
+/**
+ * The parts of the font that a change of the editor changed, by the names of the row's parts: the server sets each one
+ * through the font's converter, which keeps the others (the weight, the letter spacing, the character set...).
+ */
+export function changedParts(before: FontValue, after: FontValue): [name: string, value: string | boolean][] {
+  const parts = (v: FontValue): Record<string, string | boolean> => ({
+    Name: v.family, Size: String(Math.round(v.size * 100) / 100), Bold: v.weight >= 700, Italic: v.italic, Underline: v.underline, Strikeout: v.strike,
+  });
+  const old = parts(before);
+  return Object.entries(parts(after)).filter(([name, value]) => old[name] !== value);
 }
 
 /** The families the row offers: its Name part's standard values (the machine's fonts). */
@@ -63,7 +68,7 @@ export function closeFontEditor(): void {
  * grid redraws after each change; Escape, a click elsewhere or the row's button again closes it. False when the row
  * shows no single font (several components with different fonts): the caller opens the server's editor instead.
  */
-export function openFontEditor(item: PropertyItem, at: { x: number; y: number }, write: (text: string) => void, reset: () => void, sample?: string): boolean {
+export function openFontEditor(item: PropertyItem, at: { x: number; y: number }, write: (part: string, value: string | boolean) => void, reset: () => void, sample?: string): boolean {
   const font = readFont(item);
   if (!font) {
     return false;
@@ -78,7 +83,16 @@ export function openFontEditor(item: PropertyItem, at: { x: number; y: number },
     pxPerUnit: PIXELS[font.unit] ?? 1,
     ...(sample !== undefined ? { sample } : {}),
     // Back at the font it opened with: a font that was not set (the parent's) is reset, not written.
-    apply: (value) => (item.isDefault && fontText(value, font.unit) === fontText(font.value, font.unit) ? reset() : write(fontText(value, font.unit))),
+    apply: (value, before) => {
+      if (item.isDefault && changedParts(font.value, value).length === 0) {
+        reset();
+        return;
+      }
+
+      for (const [part, partValue] of changedParts(before, value)) {
+        write(part, partValue);
+      }
+    },
     close: () => close(),
   });
   popup.classList.add("font-editor-floating");

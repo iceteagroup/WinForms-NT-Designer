@@ -7,7 +7,7 @@ export const messageFixtures = [
     key: "session/initialize.params",
     file: "messages/session-initialize.params.json",
     value: {
-      "protocolVersion": 26,
+      "protocolVersion": 27,
       "dpr": 1.5,
       "theme": "highContrast",
       "host": "vscode"
@@ -17,7 +17,7 @@ export const messageFixtures = [
     key: "session/initialize.result",
     file: "messages/session-initialize.result.json",
     value: {
-      "protocolVersion": 26,
+      "protocolVersion": 27,
       "serverVersion": "0.1.0",
       "sessionId": "c5b4b7f0a3a54d1b",
       "surfaceBackground": "#f0f0f0"

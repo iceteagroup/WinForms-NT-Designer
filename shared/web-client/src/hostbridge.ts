@@ -105,7 +105,17 @@ export type ToHost =
    * That dialog has ended: a host that cannot watch another process's window (macOS, Linux) and blocked its own
    * window while the dialog was open lets it go. Windows' hosts find the end themselves and may ignore it.
    */
-  | { type: "nativeDialogClosed"; handle: number };
+  | { type: "nativeDialogClosed"; handle: number }
+  /**
+   * An editor's dialog for the host to show in a modal editor of its own (the page was asked for with
+   * <c>dialogs=host</c>): the host opens a page with <c>view=editor</c> and <c>attach</c> the editor's id, about
+   * <c>width</c> by <c>height</c> CSS pixels (a <c>resizable</c> dialog fills more), or answers <c>editorDialog</c> with <c>show</c> when it cannot.
+   */
+  | { type: "editorDialog"; editorId: number; width: number; height: number; component: string; property: string; resizable: boolean }
+  /** That dialog has ended: the host closes its modal editor. */
+  | { type: "editorDialogClosed"; editorId: number }
+  /** The page of that modal editor: what the dialog opened over itself needs more room, or no longer does. */
+  | { type: "editorDialogRoom"; needed: boolean };
 
 /** What the host sends the client. */
 export type FromHost =
@@ -143,7 +153,12 @@ export type FromHost =
   /** The IDE's designer options, the ones that changed (settings/changed); at least one. */
   | { type: "settings"; gridSize?: number; snapToGrid?: boolean; modernCode?: boolean }
   /** The user cancelled, in the IDE, the build the page said can be cancelled (<c>buildProgress</c>). */
-  | { type: "cancelBuild" };
+  | { type: "cancelBuild" }
+  /**
+   * An answer to the page's <c>editorDialog</c>: <c>show</c> it in the page (the host cannot), or <c>cancel</c> it (the
+   * user closed the host's modal editor).
+   */
+  | { type: "editorDialog"; editorId: number; action: "show" | "cancel" };
 
 /** Whether a message from the host is one the client understands. */
 export function isFromHost(data: unknown): data is FromHost {
@@ -157,6 +172,7 @@ export function isFromHost(data: unknown): data is FromHost {
     || m["type"] === "save"
     || m["type"] === "active"
     || m["type"] === "cancelBuild"
+    || (m["type"] === "editorDialog" && Number.isInteger(m["editorId"]) && (m["action"] === "show" || m["action"] === "cancel"))
     || (m["type"] === "tool" && (typeof m["itemId"] === "string" || m["itemId"] === null))
     || (m["type"] === "addTool" && typeof m["itemId"] === "string")
     || (m["type"] === "toolDrag" && typeof m["itemId"] === "string"
@@ -315,6 +331,12 @@ export interface HostLink {
   /** That dialog has ended. */
   nativeDialogClosed(handle: number): void;
 
+  /** An editor's dialog for the host to show. */
+  editorDialog(dialog: { editorId: number; width: number; height: number; component: string; property: string; resizable: boolean }): void;
+
+  /** That dialog has ended. */
+  editorDialogClosed(editorId: number): void;
+
   /** Ctrl+S in the designer: the host saves the form's files. */
   requestSave(): void;
 }
@@ -393,6 +415,12 @@ export const hostMessage = {
   nativeDialog: (handle: number): ToHost => ({ type: "nativeDialog", handle }),
   /** That dialog has ended. */
   nativeDialogClosed: (handle: number): ToHost => ({ type: "nativeDialogClosed", handle }),
+  /** An editor's dialog for the host to show. */
+  editorDialog: (dialog: { editorId: number; width: number; height: number; component: string; property: string; resizable: boolean }): ToHost => ({ type: "editorDialog", ...dialog }),
+  /** That dialog has ended. */
+  editorDialogClosed: (editorId: number): ToHost => ({ type: "editorDialogClosed", editorId }),
+  /** The dialog's page needs more room, or no longer does. */
+  editorDialogRoom: (needed: boolean): ToHost => ({ type: "editorDialogRoom", needed }),
   /** A tool window's page listens for the host's messages from now on. */
   viewReady: (): ToHost => ({ type: "viewReady" }),
   /** Ctrl+S in the designer: the host saves the form's files. */
@@ -421,6 +449,7 @@ export function connectHost(
   onCancelBuild?: () => void,
   onToolDrag?: (drag: { itemId: string; phase: "move" | "drop" | "leave"; x?: number; y?: number }) => void,
   onToolDrop?: (itemId: string, screenX: number, screenY: number) => void,
+  onEditorDialog?: (editorId: number, action: "show" | "cancel") => void,
 ): HostLink {
   const send = (message: ToHost) => channel.send(message);
   const sendDiagnostics = (diagnostics: readonly Diagnostic[]) => send({ type: "diagnostics", documentId, diagnostics: diagnostics.map(hostDiagnostic) });
@@ -494,6 +523,9 @@ export function connectHost(
       case "cancelBuild":
         onCancelBuild?.();
         break;
+      case "editorDialog":
+        onEditorDialog?.(message.editorId, message.action);
+        break;
       case "buildState":
         client.notify("project/buildState", { building: message.building });
         break;
@@ -551,6 +583,8 @@ export function connectHost(
     showToolWindow: (panel, toggle) => send(hostMessage.toolWindow(panel, toggle)),
     nativeDialog: (handle) => send(hostMessage.nativeDialog(handle)),
     nativeDialogClosed: (handle) => send(hostMessage.nativeDialogClosed(handle)),
+    editorDialog: (dialog) => send(hostMessage.editorDialog(dialog)),
+    editorDialogClosed: (editorId) => send(hostMessage.editorDialogClosed(editorId)),
     requestSave: () => send(hostMessage.saveRequested()),
   };
 }

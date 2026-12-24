@@ -146,8 +146,112 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>An editor opened for the designer's page: that page shows it.</summary>
-    private Task ShownInOwnerAsync(bool inOwner, int documentId, int editorId, DesignSize size, string componentId, string property)
-        => inOwner ? _session.NotifyAsync(RpcMethods.EditorShown, new EditorShownParams(documentId, editorId, size, componentId, property), CancellationToken.None) : Task.CompletedTask;
+    private Task ShownInOwnerAsync(bool inOwner, int documentId, int editorId, DesignSize size, string componentId, string property, DialogContent? content = null)
+        => inOwner ? _session.NotifyAsync(RpcMethods.EditorShown, new EditorShownParams(documentId, editorId, size, componentId, property) { Content = content?.Client, Resizable = content?.Resizable }, CancellationToken.None) : Task.CompletedTask;
+
+    /// <summary>A dialog's client area in its surface, and whether its user may resize it.</summary>
+    private sealed record DialogContent(DesignRect Client, bool Resizable);
+
+    /// <summary>What a dialog is without its caption and border; null for an editor that is no dialog, or has ended.</summary>
+    private async Task<DialogContent?> DialogContentAsync(DesignDocument editor)
+        => !editor.IsDialog ? null : await _ui.InvokeAsync(() =>
+        {
+            Form form = editor.Form;
+            if (form.IsDisposed)
+            {
+                return null;
+            }
+
+            Point client = form.PointToScreen(Point.Empty);
+            return new DialogContent(new DesignRect(client.X - form.Left, client.Y - form.Top, form.ClientSize.Width, form.ClientSize.Height), IsResizable(form));
+        }).ConfigureAwait(false);
+
+    private static bool IsResizable(Form form) => form.FormBorderStyle is FormBorderStyle.Sizable or FormBorderStyle.SizableToolWindow;
+
+    /// <summary>
+    ///  <c>viewport/set</c> with <c>Fill</c>: a dialog its user may resize gets the client area <paramref name="area"/>
+    ///  (its page's): the page's window is what is resized. The page is told the new size with the dialog's caption
+    ///  (<see cref="AnnounceEditorCaptionAsync"/>). UI thread.
+    /// </summary>
+    private static void FillPage(DesignDocument document, Size area)
+    {
+        Form form = document.Form;
+        if (form.IsDisposed || !IsResizable(form) || area.Width <= 0 || area.Height <= 0)
+        {
+            return;
+        }
+
+        Rectangle bounds = document.Window.Bounds;
+        Size least = form.MinimumSize;
+        Size wanted = new(
+            Math.Max(least.Width, area.Width + bounds.Width - form.ClientSize.Width),
+            Math.Max(least.Height, area.Height + bounds.Height - form.ClientSize.Height));
+        if (wanted != bounds.Size)
+        {
+            document.Window.Resize(new Rectangle(bounds.Location, wanted));
+            UiThread.DoEvents();
+        }
+    }
+
+    /// <summary>
+    ///  <c>document/attach</c> of an editor's surface: <paramref name="viewer"/> shows it from here on, or this session
+    ///  again. The editor goes on as it is; its frames start with a full one once the viewer has set its viewport.
+    /// </summary>
+    private async ValueTask<DocumentAttachResult?> AttachEditorAsync(int editorId, RpcSession viewer)
+    {
+        DesignDocument editor = EditorSurface(editorId);
+        IRpcPeer peer = viewer.Peer ?? throw NotOpen(editorId);
+
+        // Its popups' streams go to who showed it: they end, and the popups are announced to the viewer as new ones.
+        await ClosePopupsAsync(editor).ConfigureAwait(false);
+        Streaming.FrameStreamer streamer = new((uint)editorId, editor.Pixels, peer, _options.FrameCompression, _logger, viewer.Page);
+        streamer.Acknowledged += t => FrameAcknowledged?.Invoke(t);
+        Streaming.FrameStreamer? before = null;
+        int documentId = 0;
+        lock (_open)
+        {
+            if (_open.TryGetValue(editorId, out var entry) && _editors.TryGetValue(editorId, out documentId))
+            {
+                before = entry.Streamer;
+                _open[editorId] = (editor, streamer);
+                _registry.RemoveEditorView(editorId);
+                _viewers.Remove(editorId);
+                if (viewer != _session)
+                {
+                    _viewers[editorId] = viewer;
+                    _registry.AddEditorView(editorId, _session, viewer, streamer.Acknowledge);
+                }
+            }
+        }
+
+        if (before is null)
+        {
+            // It ended meanwhile.
+            streamer.Dispose();
+            throw NotOpen(editorId);
+        }
+
+        before.Dispose();
+        if (await _ui.InvokeAsync(() => SyncPopups(editor, tooltips: true)).ConfigureAwait(false) is { } popups)
+        {
+            await AnnouncePopupsAsync(editor, popups).ConfigureAwait(false);
+        }
+
+        _logger.LogInformation("Editor {DocumentId} is shown by session {SessionId}.", editorId, viewer.SessionId);
+
+        DialogContent? content = await DialogContentAsync(editor).ConfigureAwait(false);
+
+        // "editor:<component>.<property>".
+        string[] edited = editor.Path["editor:".Length..].Split('.', 2);
+        return new DocumentAttachResult(editor.Path, [])
+        {
+            Editor = new EditorShownParams(documentId, editorId, new DesignSize(editor.RootBounds.Width, editor.RootBounds.Height), edited[0], edited.ElementAtOrDefault(1) ?? string.Empty)
+            {
+                Content = content?.Client,
+                Resizable = content?.Resizable,
+            },
+        };
+    }
 
     /// <summary>Ends an editor: closes its surface, writes a committed value (one transaction), tells the client.</summary>
     private async Task EndEditorAsync(int editorId, int documentId, string componentId, PropertyDescriptor property, object? value, bool committed)
@@ -182,6 +286,13 @@ public sealed partial class DocumentHost
         if (entry is { } open)
         {
             await CloseEntryAsync(open).ConfigureAwait(false);
+        }
+
+        // What came from outside while its dialog was open goes first: the value is written into the text as it is now.
+        if (!await ReleaseHeldAsync(documentId, componentId).ConfigureAwait(false) && committed)
+        {
+            committed = false;
+            await ReportAsync(documentId, [new Diagnostic(DiagnosticSeverity.Warning, DesignUi.Code, $"{componentId} was removed outside the designer while its {property.Name} editor was open: nothing was written.")]).ConfigureAwait(false);
         }
 
         // The document became read-only while the editor was open (a debug session began): its value is not written.
@@ -255,6 +366,14 @@ public sealed partial class DocumentHost
             else if (value is BindingChoice binding)
             {
                 await EditAsync(documentId, f => BindingChange(f, componentId, binding, f.Design?.Find(componentId) is IBindableComponent c ? c.DataBindings[binding.Property] : null), CancellationToken.None).ConfigureAwait(false);
+            }
+            else if (value is DataSourceChoice.AddNew or NewDataSource)
+            {
+                // Told first: the page takes the closed editor away, and what follows opens a dialog or takes a build.
+                await _session.NotifyAsync(RpcMethods.EditorClosed, new EditorClosedParams(documentId, editorId, value is NewDataSource), CancellationToken.None).ConfigureAwait(false);
+                // Not on the UI thread, where this may still be: the wizard's dialog runs its loop there.
+                await Task.Run(() => value is NewDataSource added ? AddDataSourceAsync(documentId, componentId, property, added) : OpenDataSourceWizardAsync(documentId, componentId)).ConfigureAwait(false);
+                return;
             }
             else if (value is DataSourceChoice source)
             {

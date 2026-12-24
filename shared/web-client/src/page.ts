@@ -12,6 +12,8 @@ export interface PageParameters {
   open: string | null;
   /** A panel shown alone, as a view attached to a document another page opened (<c>view</c> and <c>attach</c>). */
   view: { panel: ViewPanel; documentId: number } | null;
+  /** Whether the host shows the editors' dialogs in a modal editor of its own (<c>dialogs=host</c>). */
+  hostDialogs: boolean;
   /** Whether the designer page hides its own toolbox, properties and outline (<c>panels=hidden</c>): the host shows them as tool windows. */
   panelsHidden: boolean;
   /** The IDE's theme (light or dark), which Auto follows in a host's webview (VS Code); null elsewhere. */
@@ -26,8 +28,11 @@ export interface PageParameters {
   hostStatus: boolean;
 }
 
-/** The panels a page can show alone, attached to a document (an IDE's tool window). */
-export type ViewPanel = "properties" | "outline" | "toolbox";
+/**
+ * What a page can show alone, attached to a document: a panel (an IDE's tool window), or an editor's dialog (an IDE's
+ * modal editor; the document is then the editor's surface).
+ */
+export type ViewPanel = "properties" | "outline" | "toolbox" | "editor";
 
 export function readPageParameters(href: string): PageParameters {
   const url = new URL(href);
@@ -38,6 +43,7 @@ export function readPageParameters(href: string): PageParameters {
     host: hosts.find((h) => h === host) ?? "standalone",
     open: url.searchParams.get("open"),
     view: panelOf(url.searchParams.get("view"), url.searchParams.get("attach")),
+    hostDialogs: url.searchParams.get("dialogs") === "host",
     panelsHidden: url.searchParams.get("panels") === "hidden",
     hostTheme: url.searchParams.get("theme") === "light" ? "light" : url.searchParams.get("theme") === "dark" ? "dark" : null,
     language: url.searchParams.get("lang"),
@@ -46,7 +52,7 @@ export function readPageParameters(href: string): PageParameters {
 }
 
 function panelOf(view: string | null, attach: string | null): PageParameters["view"] {
-  return (view === "properties" || view === "outline" || view === "toolbox") && /^\d+$/.test(attach ?? "") ? { panel: view, documentId: Number(attach) } : null;
+  return (view === "properties" || view === "outline" || view === "toolbox" || view === "editor") && /^\d+$/.test(attach ?? "") ? { panel: view, documentId: Number(attach) } : null;
 }
 
 export function preferredTheme(matches: (query: string) => boolean): ThemeKind {

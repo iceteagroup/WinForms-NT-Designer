@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The designer's helper for OpenAPI descriptions. As the database helper (Tool/Database), it is built on the user's
+    computer the first time a description is read, with NSwag from the user's NuGet sources.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(ToolFramework)</TargetFramework>
+    <AssemblyName>OpenApi</AssemblyName>
+    <RootNamespace>WinFormsNT.Designer.OpenApiTool</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NSwag.CodeGeneration.CSharp" Version="$(NSwagVersion)" />
+    <PackageReference Include="NSwag.Core.Yaml" Version="$(NSwagVersion)" />
+    <!-- NSwag's own is a version with a known vulnerability (GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+</Project>

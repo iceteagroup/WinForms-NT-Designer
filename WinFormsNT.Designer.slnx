@@ -5,6 +5,7 @@
     <Project Path="src/WinFormsNT.Designer.Serialization/WinFormsNT.Designer.Serialization.csproj" />
     <Project Path="src/WinFormsNT.Designer.McpLauncher/WinFormsNT.Designer.McpLauncher.csproj" />
     <Project Path="src/WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
+    <Project Path="src/WinFormsNT.Designer.DataSources/WinFormsNT.Designer.DataSources.csproj" />
     <Project Path="src/WinFormsNT.Designer.Extensibility/WinFormsNT.Designer.Extensibility.csproj" />
     <Project Path="src/WinFormsNT.Designer.Extensibility.Analyzers/WinFormsNT.Designer.Extensibility.Analyzers.csproj" />
     <Project Path="src/WinFormsNT.Designer.Designers/WinFormsNT.Designer.Designers.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="tests/WinFormsNT.Designer.Protocol.Tests/WinFormsNT.Designer.Protocol.Tests.csproj" />
     <Project Path="tests/WinFormsNT.Designer.Core.Tests/WinFormsNT.Designer.Core.Tests.csproj" />
     <Project Path="tests/WinFormsNT.Designer.ProjectSystem.Tests/WinFormsNT.Designer.ProjectSystem.Tests.csproj" />
+    <Project Path="tests/WinFormsNT.Designer.DataSources.Tests/WinFormsNT.Designer.DataSources.Tests.csproj" />
     <Project Path="tests/WinFormsNT.Designer.Serialization.Tests/WinFormsNT.Designer.Serialization.Tests.csproj" />
     <Project Path="tests/WinFormsNT.Designer.Server.Tests/WinFormsNT.Designer.Server.Tests.csproj" />
     <Project Path="tests/WinFormsNT.Designer.Architecture.Tests/WinFormsNT.Designer.Architecture.Tests.csproj" />

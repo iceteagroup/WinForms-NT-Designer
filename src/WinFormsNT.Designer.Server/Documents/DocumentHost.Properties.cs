@@ -287,21 +287,6 @@ public sealed partial class DocumentHost
             }
         }
 
-        // A font is shown by the family the code asks for (Segoe UI), not the one it is drawn with here (Selawik), as it
-        // is written.
-        for (int i = 0; i < descriptors.Length; i++)
-        {
-            if (values[i] is System.Drawing.Font)
-            {
-                texts[i] = DesignFonts.WithRequestedFamily(values[i], texts[i]);
-            }
-            else if (owners[i] is System.Drawing.Font owner && descriptors[i].Name == nameof(System.Drawing.Font.Name))
-            {
-                texts[i] = DesignFonts.RequestedFamily(owner);
-                values[i] = texts[i];
-            }
-        }
-
         bool mixed = texts.Distinct(StringComparer.Ordinal).Count() > 1;
         ITypeDescriptorContext context = Context(design, components[0], property);
         TypeConverter converter = property.Converter;
@@ -346,7 +331,7 @@ public sealed partial class DocumentHost
                     {
                         // The parts of the value shown: the code's for a shadowed property (the form's Location), else the live one's.
                         object?[] subOwners = [.. descriptors.Select((d, i) => shadowed[i] || unset[i] ? values[i] : d.GetValue(owners[i]!))];
-                        PropertyDescriptor[] subDescriptors = [.. subOwners.Select(o => o is null ? null : TypeDescriptor.GetProperties(o)[sub.Name] ?? sub).OfType<PropertyDescriptor>()];
+                        PropertyDescriptor[] subDescriptors = [.. subOwners.Select(o => o is null ? null : converter.GetProperties(context, o, [BrowsableAttribute.Yes])?[sub.Name] ?? sub).OfType<PropertyDescriptor>()];
                         if (subDescriptors.Length == components.Length && Item(design, components, subDescriptors, $"{path}.{sub.Name}", subOwners) is { } child)
                         {
                             children.Add(child with { DisplayName = sub.DisplayName, Category = "", IsReadOnly = child.IsReadOnly && !(madeFromParts && sub.IsReadOnly) });
@@ -864,7 +849,7 @@ public sealed partial class DocumentHost
                     if (c.Property.Attributes[typeof(LocalizableAttribute)] is LocalizableAttribute { IsLocalizable: true } && ResxKeyOf(file, name, c.Property.Name) is { } key)
                     {
                         // The text also of a value at its default: a culture's file says it when its parents say otherwise.
-                        string? text = value is null ? null : DesignFonts.WithRequestedFamily(value, c.Property.Converter.ConvertToInvariantString(value));
+                        string? text = value is null ? null : c.Property.Converter.ConvertToInvariantString(value);
                         return (name, c.Property.Name, (string?)null, new DesignerFile.LocalizedValue($"{key}.{c.Property.Name}", value is string ? null : ResxData.TypeName(c.Property.PropertyType), text, IsDefault: !serialized, Reset: reset));
                     }
 
@@ -1106,53 +1091,21 @@ public sealed partial class DocumentHost
     /// <summary>The parent's value with one sub-property changed.</summary>
     private static object? WithSubValue(LoadedDesign design, IComponent component, PropertyDescriptor parent, object owner, PropertyDescriptor sub, object? value)
     {
-        // A font keeps the family the source names: its Name is the family found on this machine (a substitute when the
-        // requested one is not installed), and the converter builds the new font from it, which would change the family
-        // in the source when only the size changes.
-        if (owner is System.Drawing.Font font && sub.Name != nameof(System.Drawing.Font.Name))
-        {
-            object? Sub(string name) => name == sub.Name ? value : TypeDescriptor.GetProperties(font)[name]?.GetValue(font);
-            // The family the file names (the loader's value of the assignment); the live font may have been rebuilt
-            // since, from the family found on this machine (winforms-nt scales fonts with the surface).
-            string family = (SourceValue(design, component, parent.Name) as System.Drawing.Font)?.OriginalFontName ?? DesignFonts.RequestedFamily(font);
-            return new System.Drawing.Font(
-                family,
-                System.Convert.ToSingle(Sub(nameof(font.Size)), CultureInfo.InvariantCulture),
-                Style(),
-                (System.Drawing.GraphicsUnit)(Sub(nameof(font.Unit)) ?? font.Unit),
-                System.Convert.ToByte(Sub(nameof(font.GdiCharSet)) ?? font.GdiCharSet, CultureInfo.InvariantCulture),
-                (bool)(Sub(nameof(font.GdiVerticalFont)) ?? font.GdiVerticalFont));
-
-            // The style from its flags (Bold, Italic...) or as a whole.
-            System.Drawing.FontStyle Style()
-            {
-                if (sub.Name == nameof(font.Style))
-                {
-                    return (System.Drawing.FontStyle)value!;
-                }
-
-                System.Drawing.FontStyle style = font.Style;
-                foreach ((string name, System.Drawing.FontStyle flag) in new[] { ("Bold", System.Drawing.FontStyle.Bold), ("Italic", System.Drawing.FontStyle.Italic), ("Underline", System.Drawing.FontStyle.Underline), ("Strikeout", System.Drawing.FontStyle.Strikeout) })
-                {
-                    if (sub.Name == name)
-                    {
-                        style = (bool)value! ? style | flag : style & ~flag;
-                    }
-                }
-
-                return style;
-            }
-        }
-
         ITypeDescriptorContext context = Context(design, component, parent);
         if (parent.Converter.GetCreateInstanceSupported(context))
         {
+            PropertyDescriptorCollection parts = parent.Converter.GetProperties(context, owner) ?? TypeDescriptor.GetProperties(owner);
+            if (parts[sub.Name] is null)
+            {
+                // The converter makes the value from its own properties: it would leave this one out.
+                throw new RpcException(RpcErrorCodes.InvalidParams, $"{parent.Name}.{sub.Name} is read-only.");
+            }
+
             Hashtable values = [];
-            foreach (PropertyDescriptor p in parent.Converter.GetProperties(context, owner) ?? TypeDescriptor.GetProperties(owner))
+            foreach (PropertyDescriptor p in parts)
             {
                 values[p.Name] = p.Name == sub.Name ? value : p.GetValue(owner);
             }
-
 
             return parent.Converter.CreateInstance(context, values);
         }
@@ -1165,14 +1118,6 @@ public sealed partial class DocumentHost
         // A struct is changed in a boxed copy; a class in place (the parent is set again, so the change is recorded).
         sub.SetValue(owner, value);
         return owner;
-    }
-
-    /// <summary>What the designer file assigns to a component's property, as the loader evaluated it; null when it assigns nothing.</summary>
-    private static object? SourceValue(LoadedDesign design, IComponent component, string property)
-    {
-        string name = component == design.Root ? "this" : DesignGeometry.Name(design, component) ?? "";
-        DesignerStatement? statement = design.Code.Statements.LastOrDefault(s => s.Kind == StatementKind.Assign && s.Component == name && s.Member == property);
-        return statement is not null && design.AssignedValues.TryGetValue(statement.Index, out object? value) ? value : null;
     }
 
     /// <summary>A value from the client: text read by the property's converter, or JSON of the property's type.</summary>
@@ -1193,10 +1138,44 @@ public sealed partial class DocumentHost
                 return referenced;
             }
 
-            return property.Converter.ConvertFromString(Context(design, component, property), CultureInfo.InvariantCulture, value.GetString()!);
+            object? read = property.Converter.ConvertFromString(Context(design, component, property), CultureInfo.InvariantCulture, value.GetString()!);
+
+            // A ReferenceConverter answers null for a name it does not know, as it does for "(none)": that would clear
+            // the reference and look like a change that worked. It answers a component of any type for a name it knows.
+            if (IsReference(property) && !property.PropertyType.IsInstanceOfType(read) && value.GetString()!.Trim() is { Length: > 0 } unknown && !unknown.Equals("(none)", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new RpcException(RpcErrorCodes.InvalidParams, $"{unknown} is not a component of the form that {property.Name} can take.");
+            }
+
+            return read;
         }
 
         return value.Deserialize(property.PropertyType);
+    }
+
+    /// <summary>Whether a property's value is another component, given by its name.</summary>
+    private static bool IsReference(PropertyDescriptor property)
+        => typeof(IComponent).IsAssignableFrom(property.PropertyType) || property.Converter is ReferenceConverter;
+
+    /// <summary>
+    ///  Whether the property <paramref name="name"/> (or path: <c>Panel1.ContextMenuStrip</c>) of a component is a
+    ///  reference to another one; false when there is no such component or property. UI thread.
+    /// </summary>
+    internal static bool IsReference(LoadedDesign design, string component, string name)
+    {
+        object? owner = design.Find(component);
+        PropertyDescriptor? property = null;
+        foreach (string part in name.Split('.'))
+        {
+            owner = property is null ? owner : property.GetValue(owner);
+            property = owner is null ? null : TypeDescriptor.GetProperties(owner)[part];
+            if (property is null)
+            {
+                return false;
+            }
+        }
+
+        return property is not null && IsReference(property);
     }
 
     private static ITypeDescriptorContext Context(LoadedDesign design, IComponent component, PropertyDescriptor property)

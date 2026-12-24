@@ -28,6 +28,9 @@ public sealed class DocumentRegistry
     /// <summary>Records an editor opened from a view: its input comes from the view, its frames go to it.</summary>
     public void AddEditorView(int editorId, RpcSession host, RpcSession viewer, Action<uint> acknowledge) => _editorViews[editorId] = (host, viewer, acknowledge);
 
+    /// <summary>Whether a document is an editor's surface.</summary>
+    public bool IsEditor(int id) => Find(id)?.Path.StartsWith("editor:", StringComparison.Ordinal) == true;
+
     /// <summary>A surface shown in a view is gone (a popup of an editor; an editor's own entry goes with <see cref="Remove"/>).</summary>
     public void RemoveEditorView(int editorId) => _editorViews.TryRemove(editorId, out _);
 

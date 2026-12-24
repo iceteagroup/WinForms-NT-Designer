@@ -149,11 +149,7 @@ export function logFile(value: unknown, checks: PathChecks = machine): { path: s
 }
 
 /** The server's command line after the program: the dll and its options. The session token is never among them. */
-/**
- * nativeDialogs: the server runs on the user's desktop (a local workspace, not Remote, WSL or a container), so editor
- * dialogs open as windows of the system (--dialogs native).
- */
-export function startArguments(options: StartOptions, project: string, parentPid: number, nativeDialogs = false): string[] {
+export function startArguments(options: StartOptions, project: string, parentPid: number): string[] {
   return [
     options.dll,
     "--host",
@@ -166,7 +162,6 @@ export function startArguments(options: StartOptions, project: string, parentPid
     options.configuration,
     "--parent-pid",
     String(parentPid),
-    ...(nativeDialogs ? ["--dialogs", "native"] : []),
     ...(options.mcp ? ["--mcp"] : []),
     ...(options.logLevel !== defaultLogLevel ? ["--log-level", options.logLevel] : []),
     ...(options.logFile !== null ? ["--log", options.logFile] : []),

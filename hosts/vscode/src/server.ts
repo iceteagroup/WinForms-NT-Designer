@@ -293,8 +293,6 @@ export class ServerManager {
     private readonly startTimeout: () => unknown = () => 60,
     /** The log level and file of a start (the settings logLevel and logFile, already checked: options.ts). */
     private readonly logging: () => Logging = () => defaultLogging,
-    /** Whether the servers run on the user's desktop: editor dialogs as windows of the system. */
-    private readonly nativeDialogs: () => boolean = () => false,
   ) {}
 
   /** dispose was called: nothing is started any more. */
@@ -459,7 +457,7 @@ export class ServerManager {
 
     const token = randomBytes(24).toString("hex");
     const spawned = performance.now();
-    const child = spawn(this.command, startArguments(start.options, project, process.pid, this.nativeDialogs()), {
+    const child = spawn(this.command, startArguments(start.options, project, process.pid), {
       env: { ...process.env, [tokenVariable]: token },
       stdio: ["ignore", "pipe", "pipe"],
       // Its own process group where there are groups: killTree stops the group. (On Windows it would get a console.)

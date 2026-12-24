@@ -216,10 +216,6 @@ public class TableLayoutPanelDesigner : ParentControlDesigner
 /// </summary>
 public sealed class TableLayoutPanelActions(TableLayoutPanel table) : DesignerActionList(table)
 {
-    /// <inheritdoc/>
-    /// <remarks>A new table shows its smart tag: rows and columns are what it needs first.</remarks>
-    public override bool AutoShow => true;
-
     /// <summary>The columns' styles (the "…" opens the Column and Row Styles dialog, on the columns).</summary>
     public object ColumnStyles => table.ColumnStyles;
 

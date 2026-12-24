@@ -101,20 +101,31 @@ public class JsonShapeTests
             ProtocolJson.Deserialize<ViewportSetParams>("""{"documentId":1,"zoom":1,"dpr":1,"scrollX":0,"scrollY":0,"width":1,"height":1,"visibleArea":{"x":-312,"y":-180.5,"width":1280,"height":720}}""").VisibleArea);
     }
 
-    /// <summary>Version 26: a form's code file beside the file its design is in; its addition is optional.</summary>
+    /// <summary>Version 27: a form's code file beside the file its design is in; its addition is optional.</summary>
     [Fact]
-    public void Version26_IsTheVersion_AndItsMemberIsOptional()
+    public void Version27_IsTheVersion_AndItsMemberIsOptional()
     {
-        Assert.Equal(26, ProtocolInfo.Version);
+        Assert.Equal(27, ProtocolInfo.Version);
         DocumentSourceResult source = ProtocolJson.Deserialize<DocumentSourceResult>("""{"path":"F.Designer.cs","text":""}""");
         Assert.Null(source.CodePath);
         Assert.Equal("""{"path":"F.Designer.cs","text":""}""", ProtocolJson.Serialize(source));
         Assert.Equal("""{"path":"F.Designer.xaml","text":"","codePath":"F.cs"}""", ProtocolJson.Serialize(new DocumentSourceResult("F.Designer.xaml", "") { CodePath = "F.cs" }));
     }
 
+    /// <summary>Version 26: an editor shown by another page; its additions are optional.</summary>
+    [Fact]
+    public void Version26_MembersAreOptional()
+    {
+        // A version 25 viewport still reads, and does not ask a dialog to fill the page.
+        const string Viewport = """{"documentId":1,"zoom":1,"dpr":1,"scrollX":0,"scrollY":0,"width":1,"height":1}""";
+        Assert.Null(ProtocolJson.Deserialize<ViewportSetParams>(Viewport).Fill);
+        Assert.Equal(Viewport, ProtocolJson.Serialize(new ViewportSetParams(1, 1, 1, 0, 0, 1, 1)));
+        Assert.True(ProtocolJson.Deserialize<ViewportSetParams>(Viewport.Replace("}", ",\"fill\":true}", StringComparison.Ordinal)).Fill);
+    }
+
     /// <summary>Version 25: the outline's eye and padlock; its additions are optional.</summary>
     [Fact]
-    public void Version25_ItsMembersAreOptional()
+    public void Version25_MembersAreOptional()
     {
         // A version 24 node still reads, without the flags, and is written as before.
         OutlineResult outline = ProtocolJson.Deserialize<OutlineResult>("""{"root":{"id":"button1","typeName":"B","children":[],"acceptsChildren":false},"tray":[]}""");

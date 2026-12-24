@@ -7,10 +7,10 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { currentText, DocumentFollower } from "./bridge";
+import type { EditorDialogs } from "./editordialogs";
 import { problems, problemSource, ProblemStore, type Problem } from "./diagnostics";
 import type { HostState } from "./hoststate";
 import { fromHost, type HostDiagnostic } from "./messages";
-import { ownNativeDialog } from "./nativedialog";
 import { designerPage, statusPage } from "./pages";
 import { projectFile } from "./paths";
 import { SelectionStatus } from "./selectionstatus";
@@ -282,6 +282,7 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
     private readonly problems: DesignerProblems,
     private readonly statusBar: DesignerStatusBar,
     private readonly buildBar: DesignerBuildBar,
+    private readonly dialogs: EditorDialogs,
     /** The extension's folder, for the tab's icon. */
     private readonly extensionUri?: vscode.Uri,
   ) {}
@@ -327,7 +328,9 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
         const base = external.toString(true).replace(/\/?$/, "/");
         const panels = toolWindowsEnabled() ? "&panels=hidden" : "";
         // The designer in VS Code's display language.
-        const url = `${base}?open=${encodeURIComponent(file)}&host=vscode&status=host&theme=${theme}${panels}&lang=${encodeURIComponent(vscode.env.language)}#token=${server.token}`;
+        const url = `${base}?open=${encodeURIComponent(file)}&host=vscode&status=host&theme=${theme}${panels}&dialogs=host&lang=${encodeURIComponent(vscode.env.language)}#token=${server.token}`;
+        // A new page: the dialogs of the last one are gone.
+        this.dialogs.closed(view);
         view.base = base;
         view.token = server.token;
         panel.webview.html = designerPage(url, external.toString(true));
@@ -359,9 +362,11 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
           } else {
             await vscode.commands.executeCommand(`winformsNT.${message.panel}.focus`);
           }
-        } else if (message.type === "nativeDialog") {
-          // An editor's dialog as a window of the system: modal over VS Code.
-          ownNativeDialog(message.handle, this.log);
+        } else if (message.type === "editorDialog") {
+          // An editor's dialog in a modal editor of VS Code's.
+          await this.dialogs.show(view, message);
+        } else if (message.type === "editorDialogClosed") {
+          this.dialogs.closed(view, message.editorId);
         } else if (message.type === "saveRequested") {
           // Ctrl+S in the designer: the form's documents are saved, as VS Code's Save would.
           await follower.saveForm();
@@ -413,6 +418,7 @@ export class DesignerEditorProvider implements vscode.CustomTextEditorProvider {
     panel.webview.onDidReceiveMessage((message: unknown) => session.message(message));
     panel.onDidDispose(() => {
       session.dispose();
+      this.dialogs.closed(view);
       panels.delete(session);
       exits.dispose();
       restarts.dispose();

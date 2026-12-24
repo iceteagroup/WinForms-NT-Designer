@@ -55,7 +55,7 @@ public partial class NoNativeDependencyTests
     {
         string[] forbidden = ["PresentationFramework", "PresentationCore", "WindowsBase", "System.Windows.Forms.Primitives", "Accessibility"];
         string[] designer = ["WinFormsNT.Designer.Protocol", "WinFormsNT.Designer.Core", "WinFormsNT.Designer.Serialization",
-            "WinFormsNT.Designer.ProjectSystem", "WinFormsNT.Designer.Extensibility", "WinFormsNT.Designer.Designers", "winforms-nt-designer"];
+            "WinFormsNT.Designer.ProjectSystem", "WinFormsNT.Designer.DataSources", "WinFormsNT.Designer.Extensibility", "WinFormsNT.Designer.Designers", "winforms-nt-designer"];
 
         foreach (string name in designer)
         {

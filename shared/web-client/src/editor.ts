@@ -1386,12 +1386,12 @@ export class DocumentEditor {
       this.setTool(null);
       this.onPlaced?.();
       this.smartTags?.close();
+      this.pendingActions = null;
+      const add = ++this.adds;
       void this.client
         .request("component/add", { documentId: this.documentId, toolboxItemId: item, bounds: { ...inside, width: 0, height: 0 }, parentId: primary })
         .then(
-          (added) => {
-            this.overlay.dataset["added"] = added.componentId;
-          },
+          (added) => this.onAdded(added, add),
           () => this.place(item, at, at),
         )
         .finally(() => this.repaint());
@@ -1430,6 +1430,15 @@ export class DocumentEditor {
     void this.smartTags.open(id, glyphBox(glyph, this.view));
   }
 
+  /** A toolbox item was added (the <c>add</c>-th add): its smart tag opens at once (protocol 19: showActions). */
+  private onAdded(result: { componentId: string; showActions?: boolean }, add: number): void {
+    this.overlay.dataset["added"] = result.componentId;
+    if (add === this.adds) {
+      this.pendingActions = result.showActions && this.selection.ids.includes(result.componentId) ? result.componentId : null;
+      this.showPendingActions();
+    }
+  }
+
   private place(item: string, start: Point, end: Point): void {
     const box = boxBetween(start, end);
     const dragged = box.width * this.view.zoom >= dragStartDistance && box.height * this.view.zoom >= dragStartDistance;
@@ -1446,14 +1455,7 @@ export class DocumentEditor {
         const parent = hit.componentId ?? this.root;
         return this.client.request("component/add", { documentId: this.documentId, toolboxItemId: item, bounds, parentId: parent });
       })
-      .then((added) => {
-        this.overlay.dataset["added"] = added.componentId;
-        // Its smart tag asks to be shown at once (protocol 19: an action list with AutoShow).
-        if (add === this.adds) {
-          this.pendingActions = added.showActions && this.selection.ids.includes(added.componentId) ? added.componentId : null;
-          this.showPendingActions();
-        }
-      })
+      .then((added) => this.onAdded(added, add))
       .finally(() => this.repaint());
   }
 

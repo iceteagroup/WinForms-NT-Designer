@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const ProtocolInfo = {
-  version: 26,
+  version: 27,
   webSocketPath: "/ws",
   tokenQueryParameter: "token",
 } as const;
@@ -153,6 +153,22 @@ export interface DocumentAttachResult {
   primarySelection?: string;
   language?: string;
   readOnlyReason?: string;
+  editor?: EditorShownParams;
+}
+
+export interface EditorShownParams {
+  documentId: number;
+  editorDocumentId: number;
+  size: DesignSize;
+  componentId: string;
+  property: string;
+  content?: DesignRect;
+  resizable?: boolean;
+}
+
+export interface DesignSize {
+  width: number;
+  height: number;
 }
 
 export interface DocumentReloadParams {
@@ -180,6 +196,7 @@ export interface ViewportSetParams {
   width: number;
   height: number;
   visibleArea?: DesignRect;
+  fill?: boolean;
 }
 
 export interface PointerInputParams {
@@ -284,11 +301,6 @@ export interface DragConstraints {
   locked: boolean;
   resizeHandles: string[];
   maxSize?: DesignSize;
-}
-
-export interface DesignSize {
-  width: number;
-  height: number;
 }
 
 export interface DragPreview {
@@ -397,6 +409,8 @@ export interface PropertyOpenEditorResult {
   size: DesignSize;
   native: boolean;
   nativeHandle?: number;
+  content?: DesignRect;
+  resizable?: boolean;
 }
 
 export interface ComponentRef {
@@ -727,14 +741,6 @@ export interface EditorClosedParams {
   documentId: number;
   editorDocumentId: number;
   committed: boolean;
-}
-
-export interface EditorShownParams {
-  documentId: number;
-  editorDocumentId: number;
-  size: DesignSize;
-  componentId: string;
-  property: string;
 }
 
 export interface OutlineChangedParams {

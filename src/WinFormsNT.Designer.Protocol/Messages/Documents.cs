@@ -40,6 +40,12 @@ public sealed record DocumentAttachResult(string Path, IReadOnlyList<string> Sel
 
     /// <summary>Why the document cannot be edited now (protocol version 19); absent means it is editable.</summary>
     public string? ReadOnlyReason { get; init; }
+
+    /// <summary>
+    ///  The document is an open editor's surface (protocol version 26): the view shows it from here on, in place of the
+    ///  page that did (its frames, popups and input). The session that holds the editor takes it back the same way.
+    /// </summary>
+    public EditorShownParams? Editor { get; init; }
 }
 
 /// <summary>
@@ -72,6 +78,12 @@ public sealed record ViewportSetParams(int DocumentId, double Zoom, double Dpr, 
     ///  screen of that size: a list with no room below opens upwards. Absent: no limit.
     /// </summary>
     public DesignRect? VisibleArea { get; init; }
+
+    /// <summary>
+    ///  For a dialog that is all its page shows (protocol version 26): one its user may resize gets the page's size as
+    ///  its client area, told with <c>surface/sizeChanged</c>.
+    /// </summary>
+    public bool? Fill { get; init; }
 }
 
 /// <summary>A replacement of the UTF-16 range [<see cref="Start"/>, <see cref="End"/>) of a file.</summary>

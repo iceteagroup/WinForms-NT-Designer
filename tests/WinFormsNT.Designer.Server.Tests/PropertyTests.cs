@@ -137,6 +137,25 @@ public sealed class PropertyTests : FormServerTests
         }
     }
 
+    /// <summary>The weight, letter spacing and line height of a font: empty while unset, and kept when another part changes.</summary>
+    [Fact]
+    public async Task TheTextSettingsOfAFont_AreEditedThroughItsConverter()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("ColorsForm");
+        await using (client)
+        {
+            JsonElement font = Property(await ListAsync(client, documentId, "titleLabel"), "Font");
+            JsonElement weight = font.GetProperty("children").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Font.Weight");
+            Assert.False(weight.GetProperty("isReadOnly").GetBoolean());
+            Assert.True(string.IsNullOrEmpty(weight.GetProperty("valueText").GetString()));
+
+            await SetAsync(client, documentId, "Font.Weight", "600", "titleLabel");
+            await SetAsync(client, documentId, "Font.LetterSpacing", "0.5", "titleLabel");
+            await SetAsync(client, documentId, "Font.Size", "12", "titleLabel");
+            Assert.Contains("this.titleLabel.Font = new System.Drawing.Font(\"Segoe UI\", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)), false, 600, 0.5F, 0F);", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
     private static async Task<string> RefusedAsync(TestClient client, string method, object parameters)
     {
         JsonElement response = await client.RequestAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 9000 + Random.Shared.Next(1000), method, @params = parameters }));
@@ -612,14 +631,30 @@ public sealed class PropertyTests : FormServerTests
             JsonElement opened = await CallAsync(client, "property/openEditor", new { documentId, componentIds = new[] { "titleLabel" }, name = "Font" });
             int editorId = opened.GetProperty("editorDocumentId").GetInt32();
 
-            // The dialog (its window: the client starts at 8, 31): Bold, the third item of the style list (234, 50, items of
-            // 15), then OK at the bottom right (276, 306, 75 x 23).
+            // The dialog's Bold in its style list, then its OK: found in the dialog, not by place (its fields differ
+            // between versions of winforms-nt).
+            static IEnumerable<System.Windows.Forms.Control> Inside(System.Windows.Forms.Control parent)
+                => parent.Controls.Cast<System.Windows.Forms.Control>().SelectMany(c => Inside(c).Prepend(c));
+            System.Drawing.Point[] presses = await Core.Platform.UiThread.Current.InvokeAsync(() =>
+            {
+                System.Windows.Forms.Form dialog = _server.Documents.Find(editorId)!.Form;
+                System.Windows.Forms.ListBox styles = Inside(dialog).OfType<System.Windows.Forms.ListBox>().Single(l => l.Visible && l.FindStringExact("Bold") >= 0);
+                System.Windows.Forms.Control ok = (System.Windows.Forms.Control)dialog.AcceptButton!;
+                System.Drawing.Rectangle bold = styles.GetItemRectangle(styles.FindStringExact("Bold"));
+                System.Drawing.Point InDialog(System.Windows.Forms.Control control, int x, int y)
+                {
+                    System.Drawing.Point at = control.PointToScreen(new System.Drawing.Point(x, y));
+                    return new System.Drawing.Point(at.X - dialog.Left, at.Y - dialog.Top);
+                }
+
+                return new[] { InDialog(styles, 20, bold.Top + (bold.Height / 2)), InDialog(ok, ok.Width / 2, ok.Height / 2) };
+            });
             object modifiers = new { ctrl = false, shift = false, alt = false, meta = false };
-            foreach ((int x, int y) in new[] { (298, 120), (321, 348) })
+            foreach (System.Drawing.Point at in presses)
             {
                 foreach (string kind in new[] { "down", "up" })
                 {
-                    await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x, y }, button = "left", modifiers, clickCount = 1 });
+                    await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x = at.X, y = at.Y }, button = "left", modifiers, clickCount = 1 });
                 }
             }
 

@@ -2022,6 +2022,24 @@ body[data-view="toolbox"] #outline {
   display: none;
 }
 
+/* An editor's dialog alone (an IDE's modal editor): the page around it has the dialog's own color, Control of
+   src/WinFormsNT.Designer.Server/Themes/designer-light.json and designer-dark.json. */
+body[data-view="editor"] {
+  background: #f8f8f8;
+}
+
+:root[data-theme="dark"] body[data-view="editor"] {
+  background: #1f1f1f;
+}
+
+body[data-view="editor"] #notice {
+  position: fixed;
+}
+
+body[data-view="editor"] #editor-popup {
+  filter: none;
+}
+
 body[data-view="toolbox"] #toolbox {
   flex: 1;
   width: auto;
@@ -2095,20 +2113,26 @@ body[data-view] #outline {
   right: 2px;
 }
 
+/* The smart tag's panel: the colors and the shape of the page's menus. */
 #smart-tag {
   position: absolute;
   z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
   min-width: 180px;
-  /* Two columns: the items' names, and their fields lined up after the longest name. */
+  max-width: 100%;
+  /* Two columns: the items' names, and their fields and check boxes lined up after the longest name. */
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 6px;
+  grid-template-columns: auto minmax(200px, 1fr);
+  gap: 4px 12px;
   align-items: center;
   padding: 8px 10px;
-  background: var(--bar);
-  color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  background: var(--p-menu-bg);
+  color: var(--p-menu-text);
+  border: 1px solid var(--p-menu-border);
+  border-radius: calc(2 * var(--p-ctl-radius));
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+  font-size: var(--p-font-size);
 }
 
 #smart-tag[hidden],
@@ -2116,9 +2140,22 @@ body[data-view] #outline {
   display: none;
 }
 
+/* The "…" of a field, as in the property grid. */
 #smart-tag .smart-editor {
-  padding: 0 6px;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--p-combo-border);
+  border-radius: var(--p-ctl-radius);
+  background: var(--p-combo-bg);
+  color: var(--p-combo-glyph);
   font: inherit;
+  cursor: default;
+}
+
+#smart-tag .smart-editor:hover {
+  background: var(--p-tb-hover-bg);
 }
 
 /* An editor's popup has no frame of the page's. A drop-down editor: a line around it and a shadow, as a
@@ -2146,24 +2183,31 @@ body[data-view] #outline {
 }
 
 #smart-tag .smart-title {
-  font-weight: 700;
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--p-separator);
+}
+
+#smart-tag .smart-separator {
+  height: 1px;
+  margin: 2px 0;
+  background: var(--p-separator);
 }
 
 #smart-tag .smart-header {
   font-weight: 600;
-  margin-bottom: 4px;
 }
 
 #smart-tag .smart-method button {
   border: 0;
   padding: 0;
   background: none;
-  color: var(--accent);
+  color: var(--p-link);
   font: inherit;
   cursor: pointer;
+}
+
+#smart-tag .smart-method button:hover {
   text-decoration: underline;
 }
 
@@ -2173,19 +2217,15 @@ body[data-view] #outline {
 }
 
 #smart-tag > .smart-property,
-#smart-tag > .smart-property > label:not(.smart-check) {
+#smart-tag > .smart-property > label {
   display: contents;
 }
 
-#smart-tag .smart-check,
 #smart-tag .smart-value {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
-}
-
-#smart-tag .smart-check {
-  grid-column: 1 / -1;
+  min-height: 24px;
 }
 
 #smart-tag .smart-name {
@@ -2194,14 +2234,54 @@ body[data-view] #outline {
 
 /* The fields fill their column, so their right edges line up too ("…" after them). */
 #smart-tag .smart-value > select,
-#smart-tag .smart-value > input {
+#smart-tag .smart-value > input:not([type]) {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
+  height: 24px;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid var(--p-input-border);
+  border-radius: var(--p-ctl-radius);
+  outline: none;
+  background-color: var(--p-input-bg);
+  color: var(--p-input-text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+#smart-tag .smart-value > select {
+  appearance: none;
+  padding-right: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23909090' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 12px 12px;
+}
+
+#smart-tag .smart-value > select:focus,
+#smart-tag .smart-value > input:not([type]):focus {
+  border-color: var(--p-input-focus-border);
+}
+
+/* A check box's row is as high as a line of text, not as a field. */
+#smart-tag .smart-value:has(> input[type="checkbox"]) {
+  min-height: 20px;
+}
+
+#smart-tag .smart-value > input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--p-accent);
+}
+
+#smart-tag .smart-value > input[type="checkbox"]:focus-visible,
+#smart-tag button:focus-visible {
+  outline: 1px solid var(--p-input-focus-border);
+  outline-offset: 1px;
 }
 
 #smart-tag .smart-error {
   max-width: 260px;
-  margin-top: 4px;
   color: var(--error);
 }
 

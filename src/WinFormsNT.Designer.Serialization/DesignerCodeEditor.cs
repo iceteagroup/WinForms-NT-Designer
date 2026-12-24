@@ -1838,18 +1838,37 @@ public sealed partial class DesignerCodeEditor
 
     /// <summary>
     ///  The code of a <c>Binding</c>, as Visual Studio writes it: <c>new System.Windows.Forms.Binding("Text", source, "Member", true)</c>,
-    ///  with the update mode, null value and format string when any is not the default (OnValidation, none, none).
+    ///  with the update mode, null value, format string and format provider when any is not the default (OnValidation,
+    ///  none, none, none), and an object initializer for what the constructors do not take.
     /// </summary>
-    public static string BindingCode(string property, string sourceCode, string member, bool formattingEnabled = true, string? updateMode = null, string? nullValueCode = null, string? formatString = null)
+    public static string BindingCode(string property, string sourceCode, string member, bool formattingEnabled = true, string? updateMode = null, string? nullValueCode = null, string? formatString = null,
+        string? formatInfoCode = null, string? controlUpdateMode = null, string? dataSourceNullValueCode = null)
     {
-        string head = $"new System.Windows.Forms.Binding({CodeValueWriter.Write(property)}, {sourceCode}, {CodeValueWriter.Write(member)}, {(formattingEnabled ? "true" : "false")}";
-        if ((updateMode is null || updateMode == "OnValidation") && nullValueCode is null && string.IsNullOrEmpty(formatString))
+        string code = $"new System.Windows.Forms.Binding({CodeValueWriter.Write(property)}, {sourceCode}, {CodeValueWriter.Write(member)}, {(formattingEnabled ? "true" : "false")}";
+        if ((updateMode is not null && updateMode != "OnValidation") || nullValueCode is not null || !string.IsNullOrEmpty(formatString) || formatInfoCode is not null)
         {
-            return head + ")";
+            code += $", System.Windows.Forms.DataSourceUpdateMode.{updateMode ?? "OnValidation"}, {nullValueCode ?? "null"}, {CodeValueWriter.Write(formatString ?? "")}";
+            code += formatInfoCode is null ? "" : $", {formatInfoCode}";
         }
 
-        return $"{head}, System.Windows.Forms.DataSourceUpdateMode.{updateMode ?? "OnValidation"}, {nullValueCode ?? "null"}, {CodeValueWriter.Write(formatString ?? "")})";
+        List<string> properties = [];
+        if (controlUpdateMode is not null && controlUpdateMode != "OnPropertyChanged")
+        {
+            properties.Add($"ControlUpdateMode = System.Windows.Forms.ControlUpdateMode.{controlUpdateMode}");
+        }
+
+        if (dataSourceNullValueCode is not null)
+        {
+            properties.Add($"DataSourceNullValue = {dataSourceNullValueCode}");
+        }
+
+        return code + (properties.Count == 0 ? ")" : $") {{ {string.Join(", ", properties)} }}");
     }
+
+    /// <summary>The code of a binding's format provider (the last argument of the longest constructor), or null.</summary>
+    public string? BindingFormatInfoCode(string component, string property)
+        => BindingStatement(component, property)?.Node is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: BaseObjectCreationExpressionSyntax { ArgumentList.Arguments: { Count: 8 } arguments } }] } }
+            && !arguments[7].Expression.IsKind(SyntaxKind.NullLiteralExpression) ? arguments[7].Expression.ToString() : null;
 
     /// <summary>
     ///  Puts a control in a cell of a table layout panel, as Visual Studio writes it: <c>Controls.Add(this.x, column, row)</c>.

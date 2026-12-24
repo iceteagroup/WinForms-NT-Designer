@@ -548,6 +548,13 @@ async function openDocument(
     popup.showsOwnedDialogs();
     popup.onNativeDialog = (handle) => hostLink?.nativeDialog(handle);
     popup.onNativeDialogClosed = (handle) => hostLink?.nativeDialogClosed(handle);
+    if (readPageParameters(location.href).hostDialogs) {
+      const shown = popup;
+      popup.onHostDialog = (dialog) => hostLink?.editorDialog(dialog);
+      popup.onHostDialogClosed = (editorId) => hostLink?.editorDialogClosed(editorId);
+      hostDialogAction = (editorId, action) => void (action === "show" ? shown.showHere(editorId) : shown.cancelAtHost(editorId)).catch((e: unknown) => notices.error(e));
+    }
+
     editor.smartTags = new SmartTagPanel(element("smart-tag"), client, documentId, popup);
   }
   if (editor) {
@@ -1108,6 +1115,9 @@ function showLoading(path: string): HTMLElement {
 /** The IDE host, when the client runs in one (it opens files in its own editor). */
 let hostLink: HostLink | null = null;
 
+/** What the host answers to an editor's dialog it was given to show (<c>dialogs=host</c>). */
+let hostDialogAction: ((editorId: number, action: "show" | "cancel") => void) | null = null;
+
 /** The designer page's toolbox (a toolbox tool window's choice arms it). */
 let toolboxPanel: ToolboxPanel | null = null;
 
@@ -1313,11 +1323,58 @@ function panelToggle(id: string, panel: HTMLElement): void {
 }
 
 /**
+ * An editor's dialog alone in the page (an IDE's modal editor): this page shows the open editor in place of the
+ * designer's page, which goes on holding it.
+ */
+async function attachEditor(client: RpcClient, editorId: number, dpr: number, send: ((message: ToHost) => void) | null): Promise<void> {
+  document.body.dataset["view"] = "editor";
+  const { editor } = await client.request("document/attach", { documentId: editorId });
+  if (!editor) {
+    throw new Error(`Document ${editorId} is not an editor.`);
+  }
+
+  // The designed document's notifications too: the editor's end is one of them.
+  await client.request("document/attach", { documentId: editor.documentId });
+  const popupElement = element("editor-popup");
+  document.body.append(popupElement);
+  const popup = new EditorPopup(popupElement, client, editor.documentId, dpr);
+  popup.alone = true;
+  popup.onNeedsRoom = (needed) => send?.(hostMessage.editorDialogRoom(needed));
+  const visibility = new PageVisibility(document, () => void client.request("viewport/set", hiddenViewport(editorId, dpr)).catch(() => undefined));
+  popup.follow(visibility);
+  visibility.start();
+  client.onFrame = (data) => paintEditorFrame(client, popup, editor.documentId, data);
+  // The keyboard is the dialog's whenever the page has it.
+  const focus = () => popupElement.querySelector("canvas")?.focus();
+  window.addEventListener("focus", focus);
+  await popup.adopt(editor);
+  focus();
+  setStatus("ready", `${editor.property} of ${editor.componentId}`);
+}
+
+/** Paints a frame of the open editor or of what it opened over itself, and acknowledges it. */
+function paintEditorFrame(client: RpcClient, popup: EditorPopup, documentId: number, data: ArrayBuffer): void {
+  const header = decodeFrame(data);
+  const ofPopup = popup.paintPopup(data, header);
+  if (ofPopup) {
+    client.notify("frame/ack", { documentId: ofPopup.documentId, seq: ofPopup.frameSeq });
+    return;
+  }
+
+  if (routeFrame(header, documentId, popup.documentId) === "editor") {
+    const painted = popup.paint(data, header);
+    if (painted) {
+      client.notify("frame/ack", { documentId: painted.documentId, seq: painted.frameSeq });
+    }
+  }
+}
+
+/**
  * A panel alone in the page, attached to a document another page (or the IDE's editor) opened: an IDE's tool window.
  * The property grid opens editors here (their frames come to this page); the toolbox's choice goes to the designer
  * through the host (<c>send</c>), which passes it on.
  */
-async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: number, dpr: number, send: ((message: ToHost) => void) | null): Promise<void> {
+async function attachPanel(client: RpcClient, panel: Exclude<ViewPanel, "editor">, documentId: number, dpr: number, send: ((message: ToHost) => void) | null): Promise<void> {
   document.body.dataset["view"] = panel;
   const attached = await client.request("document/attach", { documentId });
   // A tool window's page says whether it is shown too: it has no surface, so its viewport says only that
@@ -1402,22 +1459,7 @@ async function attachPanel(client: RpcClient, panel: ViewPanel, documentId: numb
   popup.dialogsInOwner = document.body.dataset["host"] !== undefined;
   popup.onNativeDialog = (handle) => send?.({ type: "nativeDialog", handle });
   popup.onNativeDialogClosed = (handle) => send?.({ type: "nativeDialogClosed", handle });
-  client.onFrame = (data) => {
-    // A popup of the open editor (a combo box's list over a drop-down editor).
-    const header = decodeFrame(data);
-    const ofPopup = popup.paintPopup(data, header);
-    if (ofPopup) {
-      client.notify("frame/ack", { documentId: ofPopup.documentId, seq: ofPopup.frameSeq });
-      return;
-    }
-
-    if (routeFrame(header, documentId, popup.documentId) === "editor") {
-      const painted = popup.paint(data, header);
-      if (painted) {
-        client.notify("frame/ack", { documentId: painted.documentId, seq: painted.frameSeq });
-      }
-    }
-  };
+  client.onFrame = (data) => paintEditorFrame(client, popup, documentId, data);
   const grid = new PropertyPanel(host, client, documentId, popup);
   grid.onError = propertyError;
   grid.onShowCode = (result) => {
@@ -1451,7 +1493,8 @@ async function main(): Promise<void> {
   if (host !== "standalone") {
     document.body.dataset["host"] = host;
     // VS Code's keys (F1, Ctrl+Shift+P, Ctrl+P...) from the designer and its views, which VS Code does not hear itself.
-    if (host === "vscode" && window.parent !== window) {
+    // Not from an editor's dialog: its modal editor would take them for itself.
+    if (host === "vscode" && window.parent !== window && view?.panel !== "editor") {
       forwardKeysToVsCode(window, window.parent);
     }
 
@@ -1664,7 +1707,7 @@ async function main(): Promise<void> {
       };
       // The host's theme arrived while the session started.
       followTheme();
-      await attachPanel(session.client, view.panel, view.documentId, dpr, toHost);
+      await (view.panel === "editor" ? attachEditor(session.client, view.documentId, dpr, toHost) : attachPanel(session.client, view.panel, view.documentId, dpr, toHost));
       return;
     }
 
@@ -1784,7 +1827,7 @@ async function main(): Promise<void> {
           hostToolDrag(window, { itemId, phase: "drop", x: at.x, y: at.y });
         }
       });
-      hostLink = connectHost(session.client, opened.documentId, entryFirst(parentWindowChannel(window, window.parent)), opened.chooseTool, opened.addTool, () => opened.editor?.onDefaultAction?.(), followHostTheme, opened.hostStart, () => builds?.cancelOwn(), undefined, toolDrop);
+      hostLink = connectHost(session.client, opened.documentId, entryFirst(parentWindowChannel(window, window.parent)), opened.chooseTool, opened.addTool, () => opened.editor?.onDefaultAction?.(), followHostTheme, opened.hostStart, () => builds?.cancelOwn(), undefined, toolDrop, (editorId, action) => hostDialogAction?.(editorId, action));
     } else if (opened && host === "rider") {
       hostLink = connectHost(session.client, opened.documentId, entryFirst(jcefChannel(window)), opened.chooseTool, opened.addTool, () => opened.editor?.onDefaultAction?.(), followHostTheme, opened.hostStart, () => builds?.cancelOwn(), (drag) => hostToolDrag(window, drag));
     } else if (opened && host === "vs") {

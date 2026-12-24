@@ -350,7 +350,7 @@ public sealed class ToolboxTests : FormServerTests
         }
     }
 
-    /// <summary>New combo and list boxes format their items; neither asks for its smart tag (nor does a button).</summary>
+    /// <summary>New combo and list boxes format their items; they show their smart tags, a button has none.</summary>
     [Fact]
     public async Task NewComboAndListBoxes_FormatTheirItems()
     {
@@ -358,12 +358,13 @@ public sealed class ToolboxTests : FormServerTests
         await using (client)
         {
             JsonElement combo = await AddAsync(client, documentId, "ComboBox", root);
-            Assert.False(ShowsActions(combo));
-            Assert.False(combo.TryGetProperty("showActions", out _));
+            Assert.True(ShowsActions(combo));
             await AssertGoldenAsync("Add_ComboBox", documentId);
 
-            await AddAsync(client, documentId, "ListBox", root, 40, 70);
+            Assert.True(ShowsActions(await AddAsync(client, documentId, "ListBox", root, 40, 70)));
             await AddAsync(client, documentId, "CheckedListBox", root, 40, 100);
+            JsonElement button = await AddAsync(client, documentId, "Button", root, 40, 130);
+            Assert.False(button.TryGetProperty("showActions", out _));
             Assert.Contains("this.listBox1.FormattingEnabled = true;", Text(documentId), StringComparison.Ordinal);
             Assert.Contains("this.checkedListBox1.FormattingEnabled = true;", Text(documentId), StringComparison.Ordinal);
         }

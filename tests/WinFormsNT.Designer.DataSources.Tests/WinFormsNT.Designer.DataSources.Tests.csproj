@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Tests.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/WinFormsNT.Designer.DataSources/WinFormsNT.Designer.DataSources.csproj" />
+    <None Include="../Shared/northwind.db" Link="northwind.db" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

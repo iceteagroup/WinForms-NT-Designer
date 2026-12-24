@@ -1315,7 +1315,7 @@ test("Font opens the font editor the NT designers share; each change is written 
   await font.locator("button.property-editor").click();
   await expect(editor).toHaveCount(0);
   let source = await save(page, "TimerForm");
-  expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point);`);
+  expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));`);
 
   // Escape puts back the font it opened with.
   await font.locator("button.property-editor").click();
@@ -1325,7 +1325,7 @@ test("Font opens the font editor the NT designers share; each change is written 
   await expect(page.locator(".font-editor")).toHaveCount(0);
   await expect(font.locator(".property-value input").first()).toHaveValue(new RegExp(`^${family}, 12pt, style=Bold, Italic$`));
   source = await save(page, "TimerForm");
-  expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point);`);
+  expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));`);
 });
 
 test("the Layout block edits Location, Size, AutoSize, Dock, Anchor, Margin and Padding in place; Show all lists their rows too", async ({ page }) => {

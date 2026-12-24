@@ -68,6 +68,11 @@ controls; it is reloaded with the project after each build.
   items; property items name properties of the list, method items its public methods. They change the component with
   `SetProperty` (through its property descriptor), and the designer writes the changes to the source as one undoable
   step.
+- `[DesignerActionList]` on a property of the control: the property is in the smart tag, with the editor and the values
+  the grid gives it, in a group per category. No design assembly is needed: the attribute is
+  `System.Windows.Forms.Design.DesignerActionListAttribute` of WinForms-NT (from the preview after 1.0.0-preview.22). The
+  designer finds it by its name, so a library that builds against an older version can declare its own. A property that
+  is not browsable, or that one of the designer's lists already shows, is left out.
 - `ParentControlDesigner` (containers): `DesignPadding`, `CanParent`. `DocumentDesigner` for roots.
 
 - `ControlDesigner.Adorners`: things the designer paints over its control (a badge, a hint). Each `Adorner` gives its
@@ -204,9 +209,9 @@ as WFD6001 like any other failure of a designer).
   wins, so a priority never makes another line unreachable. The host's own lines: edges Medium; margins, padding
   and the form's snap lines High; the built-in designers give their text baselines High. A control placed by a flow
   or table layout panel is given no lines to snap to.
-- **Smart tags**: `DesignerActionList.AutoShow` (false by default) opens the smart tag when the component is added from
-  the toolbox: override it in a list whose actions a new component needs first (the built-in tab control and table
-  layout panel do).
+- **Smart tags**: the smart tag opens by itself when the component is added from the toolbox (not when it is pasted).
+  `DesignerActionList.AutoShow` is true by default: override it with false in a list that does not ask for it. The
+  smart tag opens when any of the component's lists that has items asks for it.
 - **The selection** (a service, not a type of this API): the designer offers
   `System.ComponentModel.Design.ISelectionService` through `GetService`, so a designer can follow the selection
   (`SelectionChanged`, raised before the selection's glyphs and adorners are built) and select what it creates
@@ -224,9 +229,9 @@ as WFD6001 like any other failure of a designer).
     `Controls`; `RulerDesigner`: items added with `AddItem`; `StubDesigner`: a request that cannot be written;
   - `MarkerDesigner`: a caption typed in place and a "Type Here" entry that adds a control.
 
-  The sample has no drop slots and no `AutoShow`; the built-in designers do
+  The sample has no drop slots; the built-in designers do
   (`src/WinFormsNT.Designer.Designers`, written on this API only): the flow and table layout panels offer slots,
-  the tab control's and the table's action lists open by themselves, the split container, the list view and the
+  the split container, the list view and the
   tree view declare adorners that are always offered (the splitter, the columns' edges in the header, the nodes'
   expand buttons), the table its lines and track menus, the strips their "Type Here" entries.
 
@@ -353,7 +358,7 @@ Tab, Shift+Tab, Up and Down. `Host` and `Selection` are `GetService(typeof(IDesi
 - **`DesignerActionUIService`**: `ShowUI`, `HideUI` and `Refresh`, as Visual Studio's service. The page lists a smart
   tag again after every change made from it, so `Refresh` has nothing to do, and whether the panel is open is the
   page's own state: `ShowUI` and `HideUI` are accepted and change nothing. A new component's smart tag opens by itself
-  when one of its lists says `AutoShow`.
+  unless its lists refuse (`AutoShow`).
 
 ## Design-time services
 
@@ -403,7 +408,7 @@ own types need no design assembly for them:
 | The property | Its editor | What is written |
 |---|---|---|
 | A list (not an array) of plain objects with a public parameterless constructor, whether it can be set or not (not a list the control leaves null) | The collection editor | Each item as a local of `InitializeComponent`, see below. Mark a read-only list `[DesignerSerializationVisibility(Content)]`. |
-| An array of numbers, strings, dates or enumeration values (not of bytes or characters) | A drop-down, a value per line (Ctrl+Enter accepts; a date is `yyyy-MM-dd`, with ` HH:mm:ss` when it has a time) | `this.sampler1.Ticks = new int[] {10, 20, 35};` |
+| An array of numbers, strings, dates or enumeration values (not of bytes or characters) | A drop-down, a value per line (Ctrl+Enter accepts), as the type's converter writes and reads it | `this.sampler1.Ticks = new int[] {10, 20, 35};` |
 | An `object` whose converter reads no text | The same drop-down | The string typed: `this.sampler1.Payload = "first";` |
 | A `Nullable<T>` whose `T` has an editor | That editor under a "(none)" row | The value; "(none)" as any value set in the grid (no statement when that is the default, else `= null`) |
 

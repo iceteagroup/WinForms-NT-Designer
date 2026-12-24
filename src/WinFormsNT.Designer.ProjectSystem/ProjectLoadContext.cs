@@ -15,6 +15,8 @@ namespace WinFormsNT.Designer.ProjectSystem;
 ///   <item>The project's own output is copied to a shadow folder first and loaded from there: the IDE can rebuild
 ///   while the designer has the old generation loaded (no locked files).</item>
 ///   <item>Package dependencies are found through the project's deps.json in the NuGet package folder.</item>
+///   <item>A reference in neither place (<c>Private</c> false, "Copy Local" off) is loaded from a copy of the file the
+///   build referenced, made in the shadow folder when it is first needed.</item>
 ///  </list>
 /// </summary>
 public sealed class ProjectLoadContext : AssemblyLoadContext
@@ -175,9 +177,35 @@ public sealed class ProjectLoadContext : AssemblyLoadContext
             return LoadFromAssemblyPath(local);
         }
 
-        return name.Name is not null && _packageAssets.TryGetValue(name.Name, out string? asset) && File.Exists(asset)
-            ? LoadFromAssemblyPath(asset)
-            : null;
+        if (name.Name is not null && _packageAssets.TryGetValue(name.Name, out string? asset) && File.Exists(asset))
+        {
+            return LoadFromAssemblyPath(asset);
+        }
+
+        return LoadUncopiedReference(name, local);
+    }
+
+    /// <summary>
+    ///  Loads a reference that the build does not copy to the output, from a copy at <paramref name="local"/>: the IDE
+    ///  can rebuild it meanwhile. Null when there is none, or it cannot be loaded (a package's reference assembly).
+    /// </summary>
+    private Assembly? LoadUncopiedReference(AssemblyName name, string local)
+    {
+        string? file = Outputs.UncopiedReferences.FirstOrDefault(r => string.Equals(Path.GetFileNameWithoutExtension(r), name.Name, StringComparison.OrdinalIgnoreCase));
+        if (file is null || !File.Exists(file))
+        {
+            return null;
+        }
+
+        try
+        {
+            File.Copy(file, local, overwrite: true);
+            return LoadFromAssemblyPath(local);
+        }
+        catch (Exception ex) when (ex is BadImageFormatException or FileLoadException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Maps assembly names to package files: targets[runtime][library].runtime assets under libraries[library].path.</summary>

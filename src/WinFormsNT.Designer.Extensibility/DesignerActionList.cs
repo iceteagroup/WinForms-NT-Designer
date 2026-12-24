@@ -23,10 +23,10 @@ public abstract class DesignerActionList
     public IComponent Component { get; }
 
     /// <summary>
-    ///  Whether the smart tag opens by itself when the component is added from the toolbox (API level 2; false by
-    ///  default). The panel opens when any of the component's lists says so.
+    ///  Whether the smart tag opens by itself when the component is added from the toolbox (API level 2; true by
+    ///  default). The panel opens when any of the component's lists that has items says so.
     /// </summary>
-    public virtual bool AutoShow => false;
+    public virtual bool AutoShow => true;
 
     /// <summary>The items, in the order they are shown.</summary>
     /// <returns>Headers, text, property and method items.</returns>

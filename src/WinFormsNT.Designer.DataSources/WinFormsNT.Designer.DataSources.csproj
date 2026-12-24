@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The data source wizard without its user interface: databases, the classes and files generated for a data source,
+    and the changes to the user's project. No database driver is referenced or shipped: Tool/ holds the source of the
+    helpers that use one, built on the user's computer when first needed (DataToolHost).
+  -->
+  <ItemGroup>
+    <Compile Remove="Tool/**" />
+    <None Remove="Tool/**" />
+    <EmbeddedResource Include="Tool/**/*.cs;Tool/**/*.csproj" Exclude="Tool/**/bin/**;Tool/**/obj/**" LogicalName="Tool/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WinFormsNT.Designer.DataSources.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
+    <ProjectReference Include="../WinFormsNT.Designer.Serialization/WinFormsNT.Designer.Serialization.csproj" />
+  </ItemGroup>
+</Project>

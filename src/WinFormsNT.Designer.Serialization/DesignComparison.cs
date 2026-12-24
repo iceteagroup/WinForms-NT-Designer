@@ -205,7 +205,7 @@ public static class DesignComparison
         // The character set of a font has no effect.
         if (a is System.Drawing.Font fontA && b is System.Drawing.Font fontB)
         {
-            return DesignFonts.RequestedFamily(fontA) == DesignFonts.RequestedFamily(fontB) && fontA.Size == fontB.Size && fontA.Unit == fontB.Unit && fontA.Style == fontB.Style;
+            return CodeValueWriter.SameFont(fontA, fontB);
         }
 
         try

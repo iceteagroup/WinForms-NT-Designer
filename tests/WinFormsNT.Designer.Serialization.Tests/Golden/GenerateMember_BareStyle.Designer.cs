@@ -83,7 +83,7 @@ namespace Corpus
             0,
             0,
             0});
-            countUpDown.Minimum = new decimal(new int[] {1, 0, 0, 0});
+            countUpDown.Minimum = new decimal(1);
             countUpDown.Name = "countUpDown";
             countUpDown.Size = new System.Drawing.Size(80, 23);
             countUpDown.TabIndex = 3;

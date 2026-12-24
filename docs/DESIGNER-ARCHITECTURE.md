@@ -5,7 +5,7 @@ model, and notes where the WPF-NT and MAUI-NT designers differ. Every statement 
 (paths are relative to this repository unless they name another one). The vendor-facing reference stays
 [EXTENDING.md](EXTENDING.md); this document is the "how it works" companion and should not duplicate its API tables.
 
-Checked against `main` at `1b6e05f` (December 2026), protocol version 25
+Checked against `main` at `1b6e05f` (December 2026), protocol version 26
 (`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`). The design-time services (section 9.5) and API level 4 closed
 the service gaps and are on `main` since `1b6e05f`.
 
@@ -42,6 +42,7 @@ System.Windows.Forms / PresentationFramework").
 | `src/WinFormsNT.Designer.Core` | `Platform/DesignPlatform.cs` (the headless WinForms-NT platform), `Rendering/SurfacePixels.cs` (a window's RGBA pixels and dirty rectangles). |
 | `src/WinFormsNT.Designer.Serialization` | Reading and writing `InitializeComponent` in C# and Visual Basic, `.resx`, project resources and settings. |
 | `src/WinFormsNT.Designer.ProjectSystem` | Building the user's project and loading it in a collectible `AssemblyLoadContext` (`ProjectLoadContext.cs`). |
+| `src/WinFormsNT.Designer.DataSources` | The data source wizard without its dialogs: databases, REST services, generated classes, changes to the project's files. `Tool/` is the source of the helpers. |
 | `src/WinFormsNT.Designer.Protocol` | The wire contract: `JsonRpc/RpcMethods.cs`, `Messages/*.cs`, `Frames/FrameFormat.cs`. TypeScript types are generated from it (`tools/ProtocolGen`). |
 | `src/WinFormsNT.Designer.Extensibility` | The public API for vendors (namespace `WinFormsNT.Design`), shipped as `IceTeaGroup.WinForms-NT.Designer.Extensibility`. |
 | `src/WinFormsNT.Designer.Extensibility.Analyzers` | The Roslyn analyzer (WFDA001 to WFDA006) packed into that package. |
@@ -60,7 +61,8 @@ System.Windows.Forms / PresentationFramework").
   collectible `AssemblyLoadContext`, one generation per build (`ProjectSystem/ProjectLoadContext.cs`). WinForms-NT,
   System.Drawing.Managed and the framework resolve to the server's copies so a user control *is* a
   `System.Windows.Forms.Control` of the designer; the project's WinForms-NT version comes from its restore
-  (`ProjectSystem/ProjectPackages.cs`). After a rebuild a new context is loaded and the documents reload.
+  (`ProjectSystem/ProjectPackages.cs`). A reference that the build does not copy to the output (`Private` false) is
+  loaded from a copy of the referenced file. After a rebuild a new context is loaded and the documents reload.
 - **Contrast with WPF and MAUI:** those designers split the work in two processes, see section 12.
 
 ## 4. Loading a form
@@ -211,7 +213,7 @@ mouse events, a designer **returns data** that the server sends and the client a
 | `Adorners` | Paint-only overlays drawn on the server glyph layer. |
 | `InputAdorners` (level 2) | `DragAdorner`, `ClickAdorner`, `TextAdorner`, with cursor, look, scope, tooltip and menu. Their callbacks run on the server as one recorded change. |
 | `GetDropSlots` / `OnDrop` (level 2) | Places offered to a dragged component and how a non-control is placed. |
-| `ActionLists` | Smart-tag items (`DesignerActionList`), with `AutoShow`. |
+| `ActionLists` | Smart-tag items (`DesignerActionList`). The smart tag opens when the component is dropped from the toolbox, unless `AutoShow` says no. A property marked with `[DesignerActionList]` is added without a designer. |
 | `InitializeNewComponent` | Default values, `AddChild`, `AddItem` for toolbox drops. |
 | `GetHitTest` | Whether a click goes to the control itself. |
 | `CanParent` / `CanBeParentedTo`, `DesignPadding` | Containment rules. |
@@ -244,12 +246,102 @@ pointer and keyboard (`input/pointer`, `input/key`), so the editor works in ever
 editor ends with `context.Commit(value)` (one undo step) or `Cancel()`. What the editor's own controls open (a combo
 list) comes as popup surfaces (`shared/web-client/src/propertyeditor.ts`).
 
+In every host the form refuses edits while a dialog is open on it, and holds the host's reloads until it has ended
+(`Documents/DocumentHost.DialogLock.cs`). How VS Code shows a dialog is described at the end of this section.
+
 Editor resolution when a property names no `PropertyEditor` (`Documents/EditorCatalog.cs`,
 `DocumentHost.TypeEditors.cs`, `FallbackEditors.cs`): the designer's own editors (images, image lists, data sources,
 list view groups, table styles...), then WinForms-NT's stock `UITypeEditor`s by name, run on the server against a
 designer-provided `IWindowsFormsEditorService`. Anchor, Dock and the collection editors are reimplemented on NT. Color,
 font, Anchor/Dock/alignment and Padding are replaced by the browser pickers. Lists of plain objects, arrays of simple
 values and `Nullable<T>` get generic editors.
+
+#### The data source wizard
+
+"Add New Data Source..." of a DataSource list opens the wizard (`Documents/DataSourceWizard/`,
+`DocumentHost.DataSourceWizard.cs`). What it generates is in `WinFormsNT.Designer.DataSources`:
+
+- **No database driver is in the designer.** `DataToolHost.cs` builds a small helper from `Tool/Database` on the user's
+  computer the first time a kind of database is used, with the driver from the user's NuGet sources, and keeps it in the
+  user's cache folder. Each request is a process of its own: JSON on its standard input and output. The connection
+  string is only ever on that input, never an argument, a file or a log.
+- **Planned, then written.** A source is a `DataSourcePlan`: every file with its text before and after. The last page
+  shows it; Finish writes all of it or nothing (`DataSourcePlan.Write`). Then the project is built, and the binding, the
+  `BindingSource` and the loading code are one undo step of the form.
+- **Passwords stay out of the project.** `App.config` has the connection string without the password, which goes to the
+  project's .NET user secrets (`ConnectionFiles.cs`).
+- **REST services.** `ServiceAddress.cs` finds and reads the OpenAPI description, `Tool/OpenApi` (NSwag) makes the client
+  from it, and `RestSource.cs` picks the operations a control can show: a GET that answers with objects and needs no
+  argument without a default. A service without a description gets its classes from an answer (`SampleClasses.cs`). The
+  address goes to `App.config`; a token or key goes to the user secrets, and never to the helper.
+
+#### Dialogs in VS Code: the modal editor
+
+A property editor's dialog must block the IDE. VS Code gives an extension no modal loop and no window of its own, and a
+window of another process cannot be made modal over it on every platform (not on Wayland, nor on macOS). Since version
+1.110 VS Code has **modal editors**: an editor in the middle of the window, over a scrim, with nothing behind it usable.
+The designer shows its dialogs in one, on every platform. The code is `hosts/vscode/src/editordialogs.ts` and
+`hosts/vscode/src/modaleditors.ts`. The pattern works for any designer whose dialogs are web content.
+
+**1. A custom editor for the dialogs.** `package.json` contributes a custom editor with a file name pattern of its own
+and `"priority": "option"`. The extension registers a `CustomReadonlyEditorProvider` for it with
+`retainContextWhenHidden`. There is no file: the document is a URI of a made-up scheme that names the open dialog.
+
+```json
+{ "viewType": "winformsNT.editorDialog", "displayName": "WinForms NT Editor Dialog",
+  "selector": [{ "filenamePattern": "*.winformsnt-dialog" }], "priority": "option" }
+```
+
+VS Code's caption shows the panel's title and, beside it, the URI's folder. The URI is therefore
+`winformsnt-dialog:<component>/<property>.winformsnt-dialog?<designer>#<dialog>`, and `panel.title` is the property.
+
+**2. Opening it.** The public `vscode.openWith` does not pass a modal editor's options, so the extension runs the
+command behind it. `-4` is VS Code's `MODAL_GROUP`:
+
+```ts
+vscode.commands.executeCommand("_workbench.openWith", uri, viewType, [-4, { modal: { size: { width, height } } }]);
+```
+
+The command is internal to VS Code and may change. A dialog that did not open (an error, or no panel afterwards) is shown
+in the designer's page instead.
+
+**3. The size.** `size` is the whole modal editor: the content, 33 pixels of caption and a line of 1 pixel around it. VS
+Code shows none smaller than 400 x 300. An open modal editor takes no other size, only `modal: { maximized: true }`,
+and `false` for back. A dialog that can be resized gets at least 600 x 480, because what it opens over itself (a color
+list, the Font dialog) cannot be drawn outside the modal editor; when that does not fit, the page asks for the whole
+window (`editorDialogRoom`).
+
+**4. The content.** The modal editor's webview loads a second page of the designer server, which takes the open dialog
+over from the designer's page (`document/attach` of its surface). The dialog itself goes on: it was not started again.
+VS Code's caption is the only one: the page cuts off the dialog's own (`Content`, its client area). A dialog that can be
+resized is laid out in the size of the page (`viewport/set` with `Fill`), so its controls must be anchored or docked. A
+fixed one, such as a message box, stays in the middle. The page puts the focus in the dialog whenever it gets it.
+
+**5. Closing.** A modal editor closes by its X or by a click outside. An extension cannot refuse that, so both are the
+dialog's **Cancel** (`onDidDispose` of a panel that is still listed as open). When the dialog ends by itself
+(OK, Cancel, or Escape, which the dialog's page handles: it closes an open list first), the extension first takes it off that list and then disposes the panel. Closing or reloading the
+designer closes its dialogs too.
+
+**6. The button that docks it.** VS Code's caption has a button that moves a modal editor to a tab, which would let the
+window be used under the dialog. `onDidChangeViewState` with another `viewColumn` tells it. The extension opens a **new**
+modal editor on a new URI, and disposes the tab after that. Moving the same editor back does not work: its webview then
+gets no keys.
+
+**7. Where there are none.** Before VS Code 1.110, or with `workbench.editor.useModal` set to `off`, the dialog is shown
+in the designer's page (`modalEditorsAvailable`). `engines.vscode` need not be raised.
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `editorDialog` (`editorId`, `width`, `height`, `component`, `property`, `resizable`) | page to extension | show this dialog |
+| `editorDialogClosed` (`editorId`) | page to extension | it has ended: close the modal editor |
+| `editorDialogRoom` (`needed`) | dialog's page to extension | the whole window, or back |
+| `editorDialog` (`editorId`, `action`: `show` or `cancel`) | extension to page | show it in the page; or the user closed it |
+
+The designer's page gives its dialogs away only when it was opened with `dialogs=host`. Visual Studio and Rider do not
+pass it: there the dialog is a window of the system, owned by the IDE's (`NativeDialogOwner` in both hosts).
+
+The theme is the IDE's, light or dark, given to the page from `vscode.window.activeColorTheme`. The dialogs are drawn in
+the designer's own light and dark themes (`Documents/SurfaceTheme.cs`), not in the form's.
 
 ### 9.5 Design-time services
 

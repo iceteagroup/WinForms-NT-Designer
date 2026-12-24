@@ -128,6 +128,27 @@ public sealed class XamlEditTests(Corpus corpus)
     [Fact]
     public Task Nothing() => Check(_ => { }, "");
 
+    /// <summary>A font's text settings are in its attribute.</summary>
+    [Fact]
+    public async Task SetProperty_AFontWithAllThatIsSet()
+    {
+        (string code, string xaml) = await EditAsync(e => e.SetProperty("okButton", "Font",
+            "new System.Drawing.Font(\"Courier New\", 9F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(1)), false, 600, 0.5F, 0F)"));
+        Assert.Matches("Font=\"Courier New, 9pt, style=Italic, [^\"]*600[^\"]*0\\.5\"", xaml);
+        Assert.Equal(Code, code);
+    }
+
+    /// <summary>What the XAML of a binding does not say in the designer leaves the binding in code, after the Load call.</summary>
+    [Fact]
+    public async Task SetBinding_WithAControlUpdateMode_IsCode()
+    {
+        const string Binding = "new System.Windows.Forms.Binding(\"Text\", this.list, \"Text\", true) { ControlUpdateMode = System.Windows.Forms.ControlUpdateMode.Never }";
+        (string code, string xaml) = await EditAsync(e => e.SetBinding("okButton", "Tag", Binding.Replace("\"Text\", this", "\"Tag\", this", StringComparison.Ordinal)));
+        Assert.Equal(Design, xaml);
+        Assert.Contains("ControlUpdateMode = System.Windows.Forms.ControlUpdateMode.Never", code, StringComparison.Ordinal);
+        Assert.True(code.IndexOf("XamlLoader.Load", StringComparison.Ordinal) < code.IndexOf("ControlUpdateMode", StringComparison.Ordinal));
+    }
+
     [Fact]
     public Task SetProperty_ChangesTheAttribute() => Check(e => e.SetProperty("okButton", "Text", "\"Save \\\"all\\\"\""),
         """

@@ -216,8 +216,9 @@ internal sealed class TableStylesDialog : Form
         _cells = [.. table.Controls.Cast<Control>().Select(c => TableTracks.CellOf(table, c)).Where(c => c is not null).Select(c => c!.Value)];
 
         Text = "Column and Row Styles";
+        FormBorderStyle = FormBorderStyle.Sizable;
         ClientSize = new Size(612, 383);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MinimumSize = Size;
         MinimizeBox = false;
         MaximizeBox = false;
         ShowIcon = false;
@@ -226,12 +227,13 @@ internal sealed class TableStylesDialog : Form
 
         // The left side: what is shown, the tracks, and the buttons that add and remove them.
         Label show = new() { Text = "&Show:", Name = "showLabel", Bounds = new Rectangle(12, 16, 42, 17) };
-        _axis = new ComboBox { Name = "axis", Bounds = new Rectangle(54, 12, 275, 23), DropDownStyle = ComboBoxStyle.DropDownList };
+        _axis = new ComboBox { Name = "axis", Bounds = new Rectangle(54, 12, 275, 23), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DropDownStyle = ComboBoxStyle.DropDownList };
         _axis.Items.AddRange(["Columns", "Rows"]);
         _list = new ListView
         {
             Name = "tracks",
             Bounds = new Rectangle(12, 41, 317, 269),
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
             View = View.Details,
             FullRowSelect = true,
             HideSelection = false,
@@ -241,12 +243,19 @@ internal sealed class TableStylesDialog : Form
         _list.Columns.Add("Member", 105);
         _list.Columns.Add("Size Type", 105);
         _list.Columns.Add("Value", 103);
-        _add = new Button { Text = "&Add", Name = "add", Bounds = new Rectangle(12, 316, 75, 23) };
-        _delete = new Button { Text = "&Delete", Name = "delete", Bounds = new Rectangle(93, 316, 75, 23) };
-        _insert = new Button { Text = "&Insert", Name = "insert", Bounds = new Rectangle(174, 316, 75, 23) };
+        _list.ClientSizeChanged += (_, _) =>
+        {
+            // The columns share the list's width, as they do at first.
+            int third = (_list.ClientSize.Width + 2) / 3;
+            _list.Columns[0].Width = _list.Columns[1].Width = third;
+            _list.Columns[2].Width = _list.ClientSize.Width - (2 * third);
+        };
+        _add = new Button { Text = "&Add", Name = "add", Bounds = new Rectangle(12, 316, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        _delete = new Button { Text = "&Delete", Name = "delete", Bounds = new Rectangle(93, 316, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        _insert = new Button { Text = "&Insert", Name = "insert", Bounds = new Rectangle(174, 316, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
 
         // The right side: the size type of the selected tracks.
-        _sizeType = new GroupBox { Text = "Size Type", Name = "sizeType", Bounds = new Rectangle(338, 12, 262, 108) };
+        _sizeType = new HeaderGroup { Text = "Size Type", Name = "sizeType", Bounds = new Rectangle(338, 12, 262, 108), Anchor = AnchorStyles.Top | AnchorStyles.Right };
         _absolute = new RadioButton { Text = "A&bsolute", Name = "absolute", Bounds = new Rectangle(9, 24, 76, 21) };
         _pixels = new NumericUpDown { Name = "pixels", Bounds = new Rectangle(88, 23, 118, 23), Maximum = 99999, TextAlign = HorizontalAlignment.Right };
         Label pixels = new() { Text = "pixels", Name = "pixelsLabel", Bounds = new Rectangle(212, 26, 44, 17) };
@@ -258,24 +267,26 @@ internal sealed class TableStylesDialog : Form
 
         // The hints, each with its mark; under them, what a deletion takes with it.
         _mark = InfoMark();
-        PictureBox mark1 = new() { Name = "mark1", Image = _mark, Bounds = new Rectangle(341, 132, 16, 16), TabStop = false };
+        PictureBox mark1 = new() { Name = "mark1", Image = _mark, Bounds = new Rectangle(341, 132, 16, 16), Anchor = AnchorStyles.Top | AnchorStyles.Right, TabStop = false };
         Label hint1 = new()
         {
             Name = "hint1",
             Text = "Column and row spanning: a control covers several cells when its ColumnSpan and RowSpan properties say so.",
             Bounds = new Rectangle(363, 130, 237, 50),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
         };
-        PictureBox mark2 = new() { Name = "mark2", Image = _mark, Bounds = new Rectangle(341, 190, 16, 16), TabStop = false };
+        PictureBox mark2 = new() { Name = "mark2", Image = _mark, Bounds = new Rectangle(341, 190, 16, 16), Anchor = AnchorStyles.Top | AnchorStyles.Right, TabStop = false };
         Label hint2 = new()
         {
             Name = "hint2",
             Text = "Alignment and stretching: a control's Anchor and Dock properties place it in its cell and stretch it.",
             Bounds = new Rectangle(363, 188, 237, 50),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
         };
-        _going = new Label { Name = "going", Bounds = new Rectangle(341, 246, 259, 64), ForeColor = Color.Firebrick };
+        _going = new Label { Name = "going", Bounds = new Rectangle(341, 246, 259, 64), Anchor = AnchorStyles.Top | AnchorStyles.Right, ForeColor = Color.Firebrick };
 
-        Button ok = new() { Text = "OK", Name = "ok", DialogResult = DialogResult.OK, Bounds = new Rectangle(444, 348, 75, 23) };
-        Button cancel = new() { Text = "Cancel", Name = "cancel", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(525, 348, 75, 23) };
+        Button ok = new() { Text = "OK", Name = "ok", DialogResult = DialogResult.OK, Bounds = new Rectangle(444, 348, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+        Button cancel = new() { Text = "Cancel", Name = "cancel", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(525, 348, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
         Controls.AddRange([show, _axis, _list, _add, _delete, _insert, _sizeType, mark1, hint1, mark2, hint2, _going, ok, cancel]);
         AcceptButton = ok;
         CancelButton = cancel;
@@ -620,5 +631,17 @@ internal sealed class TableStylesDialog : Form
         g.FillRectangle(Brushes.White, 7, 3, 2, 2);
         g.FillRectangle(Brushes.White, 7, 7, 2, 6);
         return mark;
+    }
+}
+
+/// <summary>A group of controls under its caption and a thin line, without a group box's frame.</summary>
+internal sealed class HeaderGroup : GroupBox
+{
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Size text = TextRenderer.MeasureText(e.Graphics, Text, Font, Size, TextFormatFlags.NoPadding);
+        TextRenderer.DrawText(e.Graphics, Text, Font, Point.Empty, ForeColor, TextFormatFlags.NoPadding);
+        using SolidBrush line = new(Color.FromArgb(70, ForeColor));
+        e.Graphics.FillRectangle(line, text.Width + 8, (text.Height / 2) + 1, Math.Max(0, Width - text.Width - 8), 1);
     }
 }

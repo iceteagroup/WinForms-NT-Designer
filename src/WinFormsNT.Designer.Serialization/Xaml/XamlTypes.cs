@@ -214,12 +214,6 @@ internal sealed class XamlTypes(TypeResolver resolver, Assembly? project, Type r
         {
             text = value.ToString();
         }
-        else if (value is Font font)
-        {
-            // The character set has no text (and no effect in winforms-nt).
-            text = string.Create(CultureInfo.InvariantCulture, $"{DesignFonts.RequestedFamily(font)}, {font.Size}{s_units.GetValueOrDefault(font.Unit) ?? throw new NotSupportedException($"No text says a font in {font.Unit}.")}")
-                + (font.Style == FontStyle.Regular ? "" : $", style={font.Style}");
-        }
         else
         {
             TypeConverter converter = Converter(property, valueType);
@@ -245,12 +239,6 @@ internal sealed class XamlTypes(TypeResolver resolver, Assembly? project, Type r
         throw new NotSupportedException($"No text says the value of the {value.GetType().Name}.");
     }
 
-    private static readonly Dictionary<GraphicsUnit, string> s_units = new()
-    {
-        [GraphicsUnit.Point] = "pt", [GraphicsUnit.Pixel] = "px", [GraphicsUnit.Inch] = "in", [GraphicsUnit.Millimeter] = "mm",
-        [GraphicsUnit.Document] = "doc", [GraphicsUnit.World] = "world",
-    };
-
     /// <summary>Whether two values are written as the same code.</summary>
     private static bool Same(object a, object b)
     {
@@ -261,7 +249,7 @@ internal sealed class XamlTypes(TypeResolver resolver, Assembly? project, Type r
 
         if (a is Font x && b is Font y)
         {
-            return DesignFonts.RequestedFamily(x) == DesignFonts.RequestedFamily(y) && x.Size == y.Size && x.Unit == y.Unit && x.Style == y.Style;
+            return CodeValueWriter.SameFont(x, y);
         }
 
         try
