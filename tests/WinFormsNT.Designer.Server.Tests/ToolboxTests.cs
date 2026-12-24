@@ -350,7 +350,7 @@ public sealed class ToolboxTests : FormServerTests
         }
     }
 
-    /// <summary>New combo and list boxes format their items; they show their smart tags, a button has none.</summary>
+    /// <summary>New combo and list boxes format their items; they show their smart tags, a property grid has none.</summary>
     [Fact]
     public async Task NewComboAndListBoxes_FormatTheirItems()
     {
@@ -363,8 +363,8 @@ public sealed class ToolboxTests : FormServerTests
 
             Assert.True(ShowsActions(await AddAsync(client, documentId, "ListBox", root, 40, 70)));
             await AddAsync(client, documentId, "CheckedListBox", root, 40, 100);
-            JsonElement button = await AddAsync(client, documentId, "Button", root, 40, 130);
-            Assert.False(button.TryGetProperty("showActions", out _));
+            JsonElement grid = await AddAsync(client, documentId, "PropertyGrid", root, 40, 130);
+            Assert.False(grid.TryGetProperty("showActions", out _));
             Assert.Contains("this.listBox1.FormattingEnabled = true;", Text(documentId), StringComparison.Ordinal);
             Assert.Contains("this.checkedListBox1.FormattingEnabled = true;", Text(documentId), StringComparison.Ordinal);
         }

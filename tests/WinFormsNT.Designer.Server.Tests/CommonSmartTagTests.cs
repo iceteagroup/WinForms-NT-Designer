@@ -179,12 +179,13 @@ public sealed class CommonSmartTagTests : FormServerTests
         {
             foreach (string container in new[] { "optionsGroup", "previewPanel" })
             {
-                // One item, after the container's Dock: Dock in Parent Container when it does not fill its parent, else Undock.
+                // One item, after the container's Dock: Dock in Parent Container when it does not fill its parent, else Undock
+                // (and a group box's Text, which winforms-nt marks with [DesignerActionList] after 1.0.0-preview.22).
                 string before = Text(documentId);
                 bool filled = before.Contains($"this.{container}.Dock = System.Windows.Forms.DockStyle.Fill;", StringComparison.Ordinal);
                 JsonElement[] items = await ItemsAsync(client, documentId, container);
                 string item = filled ? "Undock in Parent Container" : "Dock in Parent Container";
-                Assert.Equal([item], Names(items));
+                Assert.Equal([item], Names(items).Where(n => n != "Text"));
                 await CallAsync(client, "action/invoke", new { documentId, componentId = container, actionId = Id(items, item) });
                 Assert.Equal(!filled, Text(documentId).Contains($"this.{container}.Dock = System.Windows.Forms.DockStyle.Fill;", StringComparison.Ordinal));
                 await CallAsync(client, "undo", new { documentId });

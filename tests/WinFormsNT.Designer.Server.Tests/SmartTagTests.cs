@@ -14,11 +14,15 @@ public sealed class SmartTagTests : FormServerTests
     [Fact]
     public async Task ASmartTag_IsShownOnlyForComponentsWithActions()
     {
-        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        (TestClient client, int documentId, string root) = await OpenAsync("LoginForm");
         await using (client)
         {
             Assert.Contains(await SelectAsync(client, documentId, "userTextBox"), g => g.GetProperty("kind").GetString() == "smartTag");
-            Assert.DoesNotContain(await SelectAsync(client, documentId, "userLabel"), g => g.GetProperty("kind").GetString() == "smartTag");
+            // A property grid has no actions: no designer's, and no property marked with [DesignerActionList].
+            await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.PropertyGrid", bounds = new { x = 40, y = 40, width = 0, height = 0 }, parentId = root });
+            JsonElement[] glyphs = Glyphs(client.Notifications.Last(n => n.GetProperty("method").GetString() == "glyphs/update"));
+            Assert.Contains(glyphs, g => g.GetProperty("id").GetString() == "propertyGrid1:border");
+            Assert.DoesNotContain(glyphs, g => g.GetProperty("kind").GetString() == "smartTag");
         }
     }
 
@@ -29,7 +33,7 @@ public sealed class SmartTagTests : FormServerTests
         await using (client)
         {
             string original = Text(documentId);
-            JsonElement item = Assert.Single((await CallAsync(client, "action/list", new { documentId, componentId = "userTextBox" })).GetProperty("items").EnumerateArray());
+            JsonElement item = Assert.Single((await CallAsync(client, "action/list", new { documentId, componentId = "userTextBox" })).GetProperty("items").EnumerateArray(), i => i.GetProperty("displayName").GetString() == "MultiLine");
             Assert.Equal("property", item.GetProperty("kind").GetString());
             JsonElement property = item.GetProperty("property");
             Assert.Equal("False", property.GetProperty("valueText").GetString());
