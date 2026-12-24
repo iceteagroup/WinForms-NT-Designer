@@ -102,7 +102,7 @@ test("a combo box's smart tag shows Data source, whose … opens the DataSource 
   await expect(grid).toHaveValue("");
 });
 
-test("a control dropped from the toolbox shows its smart tag at once; a button has none; a paste shows none", async ({ page }) => {
+test("a control dropped from the toolbox shows its smart tag at once; a property grid has none; a paste shows none", async ({ page }) => {
   const url = new URL(server.url);
   url.search = "?open=LayoutForm.cs";
   await page.goto(url.toString());
@@ -121,11 +121,11 @@ test("a control dropped from the toolbox shows its smart tag at once; a button h
   await expect(panel).toHaveAttribute("data-component", "tabControl1");
   await expect(panel).toContainText("Add Tab");
 
-  // A button has no smart tag: the panel of the tab control closes and none opens.
-  await page.locator('#toolbox button[data-item="System.Windows.Forms.Button"]').click();
+  // A property grid has no smart tag: the panel of the tab control closes and none opens.
+  await page.locator('#toolbox button[data-item="System.Windows.Forms.PropertyGrid"]').click();
   await page.mouse.click(box.x + 250, box.y + 50);
-  await expect(overlay).toHaveAttribute("data-added", "button1");
-  await expect(overlay).toHaveAttribute("data-selection", "button1");
+  await expect(overlay).toHaveAttribute("data-added", "propertyGrid1");
+  await expect(overlay).toHaveAttribute("data-selection", "propertyGrid1");
   await expect(panel).toBeHidden();
 
   // A combo box shows its own; Escape closes it, and its copy, pasted, does not show one.
