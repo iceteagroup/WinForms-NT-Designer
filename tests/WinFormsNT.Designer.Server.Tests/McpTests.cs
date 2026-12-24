@@ -400,6 +400,46 @@ public sealed class McpTests : FormServerTests
         }
     }
 
+    /// <summary>A property that names another component: by its name or an earlier add's $ref; a name that is not one is refused, never taken as none.</summary>
+    [Fact]
+    public async Task Apply_AReference_TakesANameOrARef_AndRefusesAnUnknownName()
+    {
+        (TestClient owner, int documentId, _) = await OpenAsync("LoginForm");
+        await using (owner)
+        await using (McpClient client = await ConnectAsync())
+        {
+            static Dictionary<string, object?> Set(string element, string property, string value)
+                => new() { ["operations"] = new object[] { new { op = "set", element, values = new Dictionary<string, string?> { [property] = value } } } };
+
+            // $refs in values: an interface's property (AcceptButton) and a component's (ContextMenuStrip), in a set and in an add.
+            await CallJsonAsync(client, "winforms_apply", new()
+            {
+                ["operations"] = new object[]
+                {
+                    new { op = "add", type = "ContextMenuStrip", @ref = "menu", values = new Dictionary<string, string?> { ["Name"] = "helpMenu" } },
+                    new { op = "add", type = "Button", @ref = "help", values = new Dictionary<string, string?> { ["Name"] = "helpButton", ["Text"] = "$menu", ["ContextMenuStrip"] = "$menu" } },
+                    new { op = "set", element = "LoginForm", values = new Dictionary<string, string?> { ["AcceptButton"] = "$help" } },
+                },
+            });
+            string text = Text(documentId);
+            Assert.Contains("this.AcceptButton = this.helpButton;", text, StringComparison.Ordinal);
+            Assert.Contains("this.helpButton.ContextMenuStrip = this.helpMenu;", text, StringComparison.Ordinal);
+            Assert.Contains("this.helpButton.Text = \"$menu\";", text, StringComparison.Ordinal);
+
+            // An unknown name, a component of another type, an unknown $ref: refused, the statements stay.
+            Assert.Contains("noSuch is not a component", await CallErrorAsync(client, "winforms_apply", Set("LoginForm", "AcceptButton", "noSuch")), StringComparison.Ordinal);
+            Assert.Contains("userLabel is not a component", await CallErrorAsync(client, "winforms_apply", Set("LoginForm", "AcceptButton", "userLabel")), StringComparison.Ordinal);
+            Assert.Contains("noSuch is not a component", await CallErrorAsync(client, "winforms_apply", Set("helpButton", "ContextMenuStrip", "noSuch")), StringComparison.Ordinal);
+            Assert.Contains("No earlier add has ref", await CallErrorAsync(client, "winforms_apply", Set("LoginForm", "AcceptButton", "$noSuch")), StringComparison.Ordinal);
+            Assert.Contains("noSuch is not a component", await CallErrorAsync(client, "winforms_set_properties", new() { ["element"] = "LoginForm", ["values"] = new Dictionary<string, string?> { ["AcceptButton"] = "noSuch" } }), StringComparison.Ordinal);
+            Assert.Equal(text, Text(documentId));
+
+            // "(none)" still clears it.
+            await CallJsonAsync(client, "winforms_apply", Set("LoginForm", "AcceptButton", "(none)"));
+            Assert.DoesNotContain("this.AcceptButton", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>A tool that edits a document its host holds read-only fails with the reason; the tools that read still answer.</summary>
     [Fact]
     public async Task ATool_ThatEditsAReadOnlyDocument_FailsWithTheReason()

@@ -27,7 +27,7 @@ public sealed partial class DesignerTools
         + "move {elements, parent, index?}, resize {element, width?, height?}, delete {elements}, "
         + "set_event {element, event?, handler?}, command {command, elements?, value?} (alignment, z-order, smart-tag actions; not undo or redo), "
         + "set_tab_order {elements} (the tab order: each control's TabIndex becomes its place among the listed controls of the same parent, from 0). "
-        + "An add with \"ref\": \"ok\" lets later operations name the new control \"$ok\" (in element, elements and parent). "
+        + "An add with \"ref\": \"ok\" lets later operations name the new control \"$ok\" (in element, elements and parent, and in values for a property that names another component, such as AcceptButton). "
         + "When one operation is refused nothing is changed, and the error names it. "
         + "Returns each operation's result and the problems winforms_check finds afterwards.";
 
@@ -111,6 +111,22 @@ public sealed partial class DesignerTools
             return values;
         }
 
+        // "$ref" as the value of a property that names another component (AcceptButton, ContextMenuStrip); any other
+        // property keeps the text as it is ("$5" is a caption).
+        async Task<Dictionary<string, string?>> ValuesOf(string element, Dictionary<string, string?> values)
+        {
+            string[] names = [.. values.Where(v => v.Value?.StartsWith('$') == true).Select(v => v.Key)];
+            if (names.Length > 0)
+            {
+                foreach (string name in await designer.ReadAsync(doc, (_, design) => names.Where(n => DocumentHost.IsReference(design, element, n)).ToArray()).ConfigureAwait(false))
+                {
+                    values[name] = Ref(values[name]!);
+                }
+            }
+
+            return values;
+        }
+
         switch (kind)
         {
             case "add":
@@ -120,7 +136,7 @@ public sealed partial class DesignerTools
                 string element = added["element"]!.GetValue<string>();
                 if (Values() is { Count: > 0 } values)
                 {
-                    JsonNode set = JsonNode.Parse(await SetProperties(element, values, doc).ConfigureAwait(false))!;
+                    JsonNode set = JsonNode.Parse(await SetProperties(element, await ValuesOf(element, values).ConfigureAwait(false), doc).ConfigureAwait(false))!;
                     element = set["element"]!.GetValue<string>();
                     added["element"] = element;
                     added["values"] = set["values"]?.DeepClone();
@@ -139,7 +155,7 @@ public sealed partial class DesignerTools
             case "set":
             {
                 string element = Ref(Need("element"));
-                JsonNode set = JsonNode.Parse(await SetProperties(element, Values() ?? throw new McpDesignerException("\"values\" is missing."), doc).ConfigureAwait(false))!;
+                JsonNode set = JsonNode.Parse(await SetProperties(element, await ValuesOf(element, Values() ?? throw new McpDesignerException("\"values\" is missing.")).ConfigureAwait(false), doc).ConfigureAwait(false))!;
                 string renamed = set["element"]!.GetValue<string>();
                 foreach (string key in refs.Where(r => r.Value == element).Select(r => r.Key).ToList())
                 {

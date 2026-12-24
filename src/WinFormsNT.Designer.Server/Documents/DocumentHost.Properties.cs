@@ -1193,10 +1193,44 @@ public sealed partial class DocumentHost
                 return referenced;
             }
 
-            return property.Converter.ConvertFromString(Context(design, component, property), CultureInfo.InvariantCulture, value.GetString()!);
+            object? read = property.Converter.ConvertFromString(Context(design, component, property), CultureInfo.InvariantCulture, value.GetString()!);
+
+            // A ReferenceConverter answers null for a name it does not know, as it does for "(none)": that would clear
+            // the reference and look like a change that worked. It answers a component of any type for a name it knows.
+            if (IsReference(property) && !property.PropertyType.IsInstanceOfType(read) && value.GetString()!.Trim() is { Length: > 0 } unknown && !unknown.Equals("(none)", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new RpcException(RpcErrorCodes.InvalidParams, $"{unknown} is not a component of the form that {property.Name} can take.");
+            }
+
+            return read;
         }
 
         return value.Deserialize(property.PropertyType);
+    }
+
+    /// <summary>Whether a property's value is another component, given by its name.</summary>
+    private static bool IsReference(PropertyDescriptor property)
+        => typeof(IComponent).IsAssignableFrom(property.PropertyType) || property.Converter is ReferenceConverter;
+
+    /// <summary>
+    ///  Whether the property <paramref name="name"/> (or path: <c>Panel1.ContextMenuStrip</c>) of a component is a
+    ///  reference to another one; false when there is no such component or property. UI thread.
+    /// </summary>
+    internal static bool IsReference(LoadedDesign design, string component, string name)
+    {
+        object? owner = design.Find(component);
+        PropertyDescriptor? property = null;
+        foreach (string part in name.Split('.'))
+        {
+            owner = property is null ? owner : property.GetValue(owner);
+            property = owner is null ? null : TypeDescriptor.GetProperties(owner)[part];
+            if (property is null)
+            {
+                return false;
+            }
+        }
+
+        return property is not null && IsReference(property);
     }
 
     private static ITypeDescriptorContext Context(LoadedDesign design, IComponent component, PropertyDescriptor property)
