@@ -80,6 +80,60 @@ public sealed class ProjectLoadingTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///  A reference with "Copy Local" off (Private false) is in neither the output nor a package: a control derived from
+    ///  one of its types still loads, from a copy, so the referenced file is not locked.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReferenceThatIsNotCopied_Loads(bool projectReference)
+    {
+        using SampleProject vendor = SampleProject.Copy("ThirdPartyControl", Path.Combine("App", "App.csproj"));
+        // Without the vendor's design assembly, which needs the designer's API.
+        string project = string.Join('\n', (await File.ReadAllLinesAsync(vendor.ProjectPath)).Where(l => !l.Contains("Vendor.Gauges.Design.csproj", StringComparison.Ordinal)));
+        const string Reference = "<ProjectReference Include=\"../Vendor.Gauges/Vendor.Gauges.csproj\" />";
+        Assert.Contains(Reference, project, StringComparison.Ordinal);
+        string gauges = Path.Combine(vendor.Directory, "Vendor.Gauges", "bin", "Debug", "net10.0", "Vendor.Gauges.dll");
+        await File.WriteAllTextAsync(vendor.ProjectPath, project.Replace(Reference, projectReference
+            ? "<ProjectReference Include=\"../Vendor.Gauges/Vendor.Gauges.csproj\" Private=\"false\" />"
+            : $"<Reference Include=\"Vendor.Gauges\"><HintPath>{gauges}</HintPath><Private>false</Private></Reference>", StringComparison.Ordinal));
+        if (!projectReference)
+        {
+            BuildOutcome library = await new ProjectBuilder(Path.Combine(vendor.Directory, "Vendor.Gauges", "Vendor.Gauges.csproj")).BuildAsync();
+            Assert.True(library.Succeeded, string.Join("\n", library.Diagnostics.Select(d => d.Message)));
+        }
+
+        BuildOutcome outcome = await new ProjectBuilder(vendor.ProjectPath).BuildAsync();
+        Assert.True(outcome.Succeeded, string.Join("\n", outcome.Diagnostics.Select(d => d.Message)));
+        ProjectOutputs outputs = outcome.Outputs!;
+        Assert.False(File.Exists(Path.Combine(outputs.TargetDirectory, "Vendor.Gauges.dll")));
+
+        ProjectLoadContext context = ProjectLoadContext.Create(1, outputs, _shadow);
+        try
+        {
+            System.Reflection.Assembly? loaded = context.DesignAssemblies().SingleOrDefault(a => a.GetName().Name == "Vendor.Gauges");
+            Assert.NotNull(loaded);
+            Assert.Same(typeof(Control), loaded.GetType("Vendor.Gauges.Dial", throwOnError: true)!.BaseType);
+            Assert.StartsWith(context.ShadowDirectory, loaded.Location, StringComparison.Ordinal);
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+
+    /// <summary>A project that is not restored has no resolved references, but its other outputs are still read.</summary>
+    [Fact]
+    public async Task Evaluate_WithoutARestore_StillGivesTheOutputs()
+    {
+        ProjectOutputs outputs = await new ProjectBuilder(_sample.ProjectPath).EvaluateAsync();
+
+        Assert.Equal("CustomControls", outputs.AssemblyName);
+        Assert.NotEmpty(outputs.CompileItems);
+        Assert.Empty(outputs.UncopiedReferences);
+    }
+
     [Fact]
     public async Task OldGeneration_Unloads_AfterItsControlsWereRendered()
     {
