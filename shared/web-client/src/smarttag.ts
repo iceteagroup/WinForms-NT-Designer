@@ -5,6 +5,7 @@ import type { ActionItem } from "../../protocol-ts/src/protocol.generated";
 import type { RpcClient } from "./rpc";
 import type { Box } from "./glyphs";
 import type { EditorPopup } from "./propertyeditor";
+import { enhanceSelect } from "./selectpopup";
 import { t, valueLabel } from "./i18n";
 
 export class SmartTagPanel {
@@ -64,7 +65,8 @@ export class SmartTagPanel {
 
   /**
    * Keeps the open panel inside its surface: when it would pass the right edge it opens to the left of the
-   * glyph, and when it would pass the bottom it moves up; never past the top-left corner.
+   * glyph, or, without the room there either, at the edge (over as little of the control as it can); when it
+   * would pass the bottom it moves up; never past the top-left corner.
    */
   private keepInside(at: Box): void {
     const area = this.element.offsetParent as HTMLElement | null;
@@ -78,7 +80,8 @@ export class SmartTagPanel {
     const bottom = area.scrollTop + area.clientHeight;
     let left = at.x + at.width + 4;
     if (left + width > right) {
-      left = Math.max(area.scrollLeft, Math.min(at.x - width - 4, right - width));
+      const before = at.x - width - 4;
+      left = before >= area.scrollLeft ? before : Math.max(area.scrollLeft, right - width);
     }
 
     const top = Math.max(area.scrollTop, Math.min(at.y, bottom - height));
@@ -105,7 +108,8 @@ export class SmartTagPanel {
     }
 
     const { items, title } = await this.client.request("action/list", { documentId: this.documentId, componentId });
-    const rows = items.map((item) => this.render(componentId, item));
+    const starts = groupStarts(items);
+    const rows = items.flatMap((item, i) => (starts[i] ? [separator(), this.render(componentId, item)] : [this.render(componentId, item)]));
     if (title) {
       // The panel's title, as Visual Studio's ("Button Tasks").
       const heading = document.createElement("div");
@@ -170,8 +174,8 @@ export class SmartTagPanel {
       }
       case "property": {
         const property = item.property!;
-        // The name in the panel's first column and the field (with its "…") in the second, so the fields line up as in
-        // Visual Studio's panel; a check box keeps its name beside it, across both columns.
+        // The name in the panel's first column and the field (with its "…") or the check box in the second, so they all
+        // line up. (Visual Studio's panel lines up its fields, but has a check box before its name.)
         const label = document.createElement("label");
         const name = document.createElement("span");
         name.className = "smart-name";
@@ -179,13 +183,12 @@ export class SmartTagPanel {
         const field = document.createElement("span");
         field.className = "smart-value";
         if (typeof property.value === "boolean") {
-          label.className = "smart-check";
           const box = document.createElement("input");
           box.type = "checkbox";
           box.checked = property.value;
           box.disabled = property.isReadOnly;
           box.addEventListener("change", () => invoke(box.checked));
-          label.append(box, name);
+          field.append(box);
         } else if (property.standardValues) {
           const select = document.createElement("select");
           select.disabled = property.isReadOnly;
@@ -194,6 +197,7 @@ export class SmartTagPanel {
           }
 
           select.addEventListener("change", () => invoke(select.value));
+          enhanceSelect(select);
           field.append(select);
         } else {
           const input = document.createElement("input");
@@ -210,9 +214,7 @@ export class SmartTagPanel {
           field.append(input);
         }
 
-        if (!label.className) {
-          label.append(name, field);
-        }
+        label.append(name, field);
 
         // A vendor's editor for the property (a streamed surface in a popup, property/openEditor). A read-only item keeps
         // it, as in the grid: a collection the property cannot replace (Edit Items, Edit Columns) is changed in place.
@@ -229,7 +231,7 @@ export class SmartTagPanel {
             const button = more.getBoundingClientRect();
             this.run(editors.open(componentId, property.name, { x: button.left, y: button.bottom + 2 }, property.editor));
           });
-          (label.className ? label : field).append(more);
+          field.append(more);
         }
 
         row.append(label);
@@ -239,4 +241,31 @@ export class SmartTagPanel {
 
     return row;
   }
+}
+
+/**
+ * Which items start a group that a line separates from the one above: the first of another action list, of another
+ * category, or a header. The items after a header are its group's when they name no category.
+ */
+export function groupStarts(items: readonly Pick<ActionItem, "id" | "kind" | "displayName" | "category">[]): boolean[] {
+  let list = "";
+  let category = "";
+  let headed = false;
+  return items.map((item, i) => {
+    const itsList = item.id.slice(0, item.id.indexOf(":"));
+    const header = item.kind === "header";
+    const itsCategory = item.category || (header ? item.displayName : headed && itsList === list ? category : "");
+    const starts = i > 0 && (itsList !== list || itsCategory !== category);
+    list = itsList;
+    category = itsCategory;
+    headed = header || (headed && !starts);
+    return starts;
+  });
+}
+
+function separator(): HTMLElement {
+  const line = document.createElement("div");
+  line.className = "smart-separator";
+  line.setAttribute("role", "separator");
+  return line;
 }

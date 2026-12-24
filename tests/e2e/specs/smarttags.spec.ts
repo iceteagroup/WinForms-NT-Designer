@@ -128,3 +128,38 @@ test("a tab control dropped from the toolbox shows its smart tag at once; a butt
   await expect(overlay).toHaveAttribute("data-selection", "button1");
   await expect(panel).toBeHidden();
 });
+
+test("a grid's smart tag lines up its fields and check boxes after the names, with a line between the groups", async ({ page }) => {
+  const url = new URL(server.url);
+  url.search = "?open=BindingForm.cs";
+  await page.goto(url.toString());
+  const overlay = page.locator("#overlay");
+  await expect(overlay).toHaveAttribute("data-ready", "true", { timeout: 180_000 });
+
+  const outline = page.locator("#outline");
+  if (!(await outline.isVisible())) {
+    await page.locator("#outline-toggle").click();
+  }
+
+  await outline.locator('.outline-node[data-id="customersGrid"]').click();
+  await expect.poll(async () => (await glyphs(page)).some((g) => g.kind === "smartTag" && g.componentId === "customersGrid")).toBe(true);
+  const tag = (await glyphs(page)).find((g) => g.kind === "smartTag" && g.componentId === "customersGrid")!;
+  const box = await designBox(page);
+  await page.mouse.click(box.x + tag.rect.x + 7, box.y + tag.rect.y + 7);
+  const panel = page.locator("#smart-tag");
+  await expect(panel).toBeVisible();
+
+  // Data source, columns, what is enabled, docking.
+  await expect(panel.locator(".smart-separator")).toHaveCount(3);
+  const lefts = await panel.locator(".smart-value > :first-child").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().left)));
+  expect(lefts).toHaveLength(6);
+  expect(new Set(lefts).size).toBe(1);
+  const names = await panel.locator(".smart-name").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().right));
+  expect(Math.max(...names)).toBeLessThan(lefts[0]!);
+  // A collection's field shows its text, whatever the room beside the control.
+  expect((await panel.locator('.smart-property[data-id="0:Columns"] input').boundingBox())!.width).toBeGreaterThan(150);
+
+  // A name is its check box's label.
+  await panel.getByText("Enable column reordering").click();
+  await expect(panel.locator('.smart-property[data-id="0:EnableColumnReordering"] input')).toBeChecked();
+});

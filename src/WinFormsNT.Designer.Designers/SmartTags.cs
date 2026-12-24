@@ -303,13 +303,13 @@ public sealed class DataGridViewActions(DataGridView grid) : DesignerActionList(
     public override IReadOnlyList<DesignerActionItem> GetItems()
         =>
         [
-            new DesignerActionPropertyItem(nameof(DataSource), "Choose Data Source"),
-            new DesignerActionPropertyItem(nameof(Columns), "Edit Columns"),
-            new DesignerActionMethodItem(nameof(AddColumn), "Add Column"),
-            new DesignerActionPropertyItem(nameof(EnableAdding), "Enable adding"),
-            new DesignerActionPropertyItem(nameof(EnableEditing), "Enable editing"),
-            new DesignerActionPropertyItem(nameof(EnableDeleting), "Enable deleting"),
-            new DesignerActionPropertyItem(nameof(EnableColumnReordering), "Enable column reordering"),
+            new DesignerActionPropertyItem(nameof(DataSource), "Choose Data Source") { Category = "Data" },
+            new DesignerActionPropertyItem(nameof(Columns), "Edit Columns") { Category = "Columns" },
+            new DesignerActionMethodItem(nameof(AddColumn), "Add Column") { Category = "Columns" },
+            new DesignerActionPropertyItem(nameof(EnableAdding), "Enable adding") { Category = "Behavior" },
+            new DesignerActionPropertyItem(nameof(EnableEditing), "Enable editing") { Category = "Behavior" },
+            new DesignerActionPropertyItem(nameof(EnableDeleting), "Enable deleting") { Category = "Behavior" },
+            new DesignerActionPropertyItem(nameof(EnableColumnReordering), "Enable column reordering") { Category = "Behavior" },
         ];
 }
 
