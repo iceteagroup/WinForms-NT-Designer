@@ -62,6 +62,34 @@ public sealed record LoadingCode
         Body = [$"{adapter}.Fill({dataSet}.{table});"],
     };
 
+    /// <summary>A list or an object of a service, asked for without holding up the form.</summary>
+    internal static LoadingCode Service(string @namespace, string service, ServiceOperation operation)
+    {
+        string call = $"await {service}.Client.{operation.Name}({operation.Arguments})";
+        return new LoadingCode
+        {
+            Method = "Load" + (operation.Name.StartsWith("Get", StringComparison.Ordinal) ? operation.Name[3..^5] : operation.Name[..^5]),
+            Summary = $"Loads the answer of {operation.Method} {operation.Path}.",
+            IsAsync = true,
+            Usings = ["System", "System.Windows.Forms", @namespace],
+            Body =
+            [
+                "try",
+                "{",
+                operation.ListMember is null ? $"    var data = {call};" : $"    var data = ({call}).{operation.ListMember};",
+                "    if (!IsDisposed)",
+                "    {",
+                $"        {SourcePlaceholder}.DataSource = data;",
+                "    }",
+                "}",
+                "catch (Exception ex) when (!IsDisposed)",
+                "{",
+                "    MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);",
+                "}",
+            ],
+        };
+    }
+
     /// <summary>
     ///  A code file with the method added to a class and called at the end of <paramref name="handler"/>, a method the
     ///  class has. The text around stays as it is.

@@ -42,7 +42,7 @@ System.Windows.Forms / PresentationFramework").
 | `src/WinFormsNT.Designer.Core` | `Platform/DesignPlatform.cs` (the headless WinForms-NT platform), `Rendering/SurfacePixels.cs` (a window's RGBA pixels and dirty rectangles). |
 | `src/WinFormsNT.Designer.Serialization` | Reading and writing `InitializeComponent` in C# and Visual Basic, `.resx`, project resources and settings. |
 | `src/WinFormsNT.Designer.ProjectSystem` | Building the user's project and loading it in a collectible `AssemblyLoadContext` (`ProjectLoadContext.cs`). |
-| `src/WinFormsNT.Designer.DataSources` | The data source wizard without its dialogs: databases, generated classes, changes to the project's files. `Tool/` is the source of the database helper. |
+| `src/WinFormsNT.Designer.DataSources` | The data source wizard without its dialogs: databases, REST services, generated classes, changes to the project's files. `Tool/` is the source of the helpers. |
 | `src/WinFormsNT.Designer.Protocol` | The wire contract: `JsonRpc/RpcMethods.cs`, `Messages/*.cs`, `Frames/FrameFormat.cs`. TypeScript types are generated from it (`tools/ProtocolGen`). |
 | `src/WinFormsNT.Designer.Extensibility` | The public API for vendors (namespace `WinFormsNT.Design`), shipped as `IceTeaGroup.WinForms-NT.Designer.Extensibility`. |
 | `src/WinFormsNT.Designer.Extensibility.Analyzers` | The Roslyn analyzer (WFDA001 to WFDA006) packed into that package. |
@@ -261,6 +261,10 @@ values and `Nullable<T>` get generic editors.
   `BindingSource` and the loading code are one undo step of the form.
 - **Passwords stay out of the project.** `App.config` has the connection string without the password, which goes to the
   project's .NET user secrets (`ConnectionFiles.cs`).
+- **REST services.** `ServiceAddress.cs` finds and reads the OpenAPI description, `Tool/OpenApi` (NSwag) makes the client
+  from it, and `RestSource.cs` picks the operations a control can show: a GET that answers with objects and needs no
+  argument without a default. A service without a description gets its classes from an answer (`SampleClasses.cs`). The
+  address goes to `App.config`; a token or key goes to the user secrets, and never to the helper.
 
 #### Dialogs in VS Code: the modal editor
 

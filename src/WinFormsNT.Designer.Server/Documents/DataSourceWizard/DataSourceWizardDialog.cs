@@ -138,6 +138,7 @@ internal sealed class DataSourceWizardDialog : Form
         _back.Enabled = _visited.Count > 0;
         _next.Text = _page.IsLast ? "&Finish" : "&Next >";
         _next.Enabled = _page.IsComplete;
+        AcceptButton = _page.Accept ?? _next;
     }
 
     /// <summary>The page has what it needs: Enter goes on.</summary>
@@ -159,8 +160,8 @@ internal sealed class DataSourceWizardDialog : Form
         });
     }
 
-    /// <summary>Said over what runs now: a driver is downloaded the first time, which takes a while. Any thread.</summary>
-    public void SayPreparing(DatabaseKind kind)
+    /// <summary>Said over what runs now: a helper is downloaded the first time, which takes a while. Any thread.</summary>
+    public void SayPreparing(string helper)
     {
         if (IsHandleCreated && !IsDisposed)
         {
@@ -168,7 +169,7 @@ internal sealed class DataSourceWizardDialog : Form
             {
                 if (_busy > 0)
                 {
-                    _status.Text = $"Downloading the {kind.Name} driver (first time only)...";
+                    _status.Text = $"Downloading {helper} (first time only)...";
                 }
             });
         }

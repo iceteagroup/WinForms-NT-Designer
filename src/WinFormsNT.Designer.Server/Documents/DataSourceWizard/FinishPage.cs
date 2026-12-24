@@ -123,10 +123,7 @@ internal sealed class FinishPage : WizardPage
             _source.SelectedItem = selected;
             if (_source.SelectedIndex < 0)
             {
-                // customersGrid and customerComboBox are most likely for Customer.
-                string component = Wizard.Context.ComponentName;
-                _source.SelectedIndex = _plan.Sources.Select((x, i) => (Named: component.StartsWith(x.Name[..Math.Max(1, x.Name.Length - 1)], StringComparison.OrdinalIgnoreCase), x.Name.Length, Index: i))
-                    .Where(x => x.Named).OrderByDescending(x => x.Length).Select(x => x.Index).FirstOrDefault();
+                _source.SelectedIndex = NameMatch.Best(Wizard.Context.ComponentName, [.. _plan.Sources.Select(s => s.Name)]);
             }
         }
 
@@ -152,7 +149,7 @@ internal sealed class FinishPage : WizardPage
 
         Say(_plan.Sources.Count == 0 ? "None of the chosen tables becomes a class of its own: they only link others."
             : _plan.Warnings.Count > 0 ? (_plan.Warnings.Count > 1 ? $"{_plan.Warnings.Count} notes on the database. " : "") + string.Join(" ", _plan.Warnings)
-            : _plan.Secret is not null ? "The password goes to your .NET user secrets, not into these files."
+            : _plan.Secret is not null ? $"The {(_plan.Secret.Key.EndsWith(":Password", StringComparison.Ordinal) ? "password" : "token or key")} goes to your .NET user secrets, not into these files."
             : "", problem: _plan.Sources.Count == 0 || _plan.Warnings.Count > 0);
         Wizard.UpdateButtons();
     }

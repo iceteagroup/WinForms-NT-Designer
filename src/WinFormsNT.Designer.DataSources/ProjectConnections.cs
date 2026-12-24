@@ -22,7 +22,7 @@ public static class ProjectConnections
         List<NamedConnection> connections = [];
         try
         {
-            string? path = Directory.EnumerateFiles(project.Directory).FirstOrDefault(f => string.Equals(Path.GetFileName(f), "App.config", StringComparison.OrdinalIgnoreCase));
+            string? path = AppConfigFile.PathIn(project);
             if (path is null)
             {
                 return connections;

@@ -34,7 +34,7 @@ public sealed partial class DocumentHost
         int major = version.Success ? int.Parse(version.Groups[1].Value, CultureInfo.InvariantCulture) : Environment.Version.Major;
         TargetProject target = new(project.ProjectPath, outputs.RootNamespace ?? ProjectResources.RootNamespace(directory), major, string.Equals(outputs.Nullable, "enable", StringComparison.OrdinalIgnoreCase));
         _dataTools ??= new DataToolHost(Path.Combine(Path.GetDirectoryName(ProjectHost.ShadowBase())!, "data-tools"));
-        return new DataSourceWizardEditor(new DataSourceWizardContext(componentId, ProjectDataSourceTypes(), ProjectDataSets(), target, new DatabaseClient(_dataTools, major, directory), CanLoad(file), _session.Client!.Theme == ThemeKind.Dark));
+        return new DataSourceWizardEditor(new DataSourceWizardContext(componentId, ProjectDataSourceTypes(), ProjectDataSets(), target, new DatabaseClient(_dataTools, major, directory), new RestSource(_dataTools, major, directory), CanLoad(file), _session.Client!.Theme == ThemeKind.Dark));
     }
 
     /// <summary>Whether loading code can be added to the form: a C# code file, and a Load event.</summary>

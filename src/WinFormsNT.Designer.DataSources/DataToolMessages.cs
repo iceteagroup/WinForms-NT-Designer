@@ -87,3 +87,18 @@ public sealed record DatabaseForeignKey
     public string? ParentSchema { get; init; }
     public IReadOnlyList<string> ParentColumns { get; init; } = [];
 }
+
+/// <summary>A request to the OpenAPI helper (Tool/OpenApi/Program.cs has the same names).</summary>
+internal sealed record OpenApiRequest(string Document, string ClassName, string Namespace);
+
+internal sealed record OpenApiResponse
+{
+    public string? Error { get; init; }
+    public string? Title { get; init; }
+    public List<string>? Servers { get; init; }
+    public List<OpenApiOperation>? Operations { get; init; }
+    public string? Code { get; init; }
+}
+
+/// <summary>An operation of a description: its method on the client, and what the description says of it.</summary>
+internal sealed record OpenApiOperation(string Name, string Method, string Path, string? Summary, List<string?> Required);

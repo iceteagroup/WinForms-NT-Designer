@@ -50,7 +50,7 @@ internal sealed class TablesPage : WizardPage
 
         DatabaseClient client = Wizard.Context.Client;
         using IDisposable busy = Wizard.Busy("Reading the tables...");
-        client.Preparing = () => Wizard.SayPreparing(Connection.Connection.Kind);
+        client.Preparing = () => Wizard.SayPreparing($"the {Connection.Connection.Kind.Name} driver");
         try
         {
             _tables = await client.TablesAsync(Connection.Connection, cancellationToken);

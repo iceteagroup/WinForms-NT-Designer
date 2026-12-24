@@ -58,51 +58,10 @@ internal sealed class ConnectionFiles
 
     /// <summary>App.config with the connection string (replaced when it has one of that name).</summary>
     public PlannedFile AppConfig()
-    {
-        // The project's own spelling of the name, where it has the file.
-        string path = Directory.EnumerateFiles(_project.Directory).FirstOrDefault(f => string.Equals(Path.GetFileName(f), "App.config", StringComparison.OrdinalIgnoreCase))
-            ?? Path.Combine(_project.Directory, "App.config");
-        PlannedFile file = PlannedFile.Read(path);
-        string value = _connection.ForProject(CopiedToOutput is null ? null : $"|DataDirectory|{CopiedToOutput}");
-        XElement add = new("add", new XAttribute("name", _name), new XAttribute("connectionString", value), new XAttribute("providerName", _connection.Kind.DriverPackage));
-        if (string.IsNullOrWhiteSpace(file.Before))
-        {
-            return file with { After = $"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <connectionStrings>\n    {add}\n  </connectionStrings>\n</configuration>\n" };
-        }
-
-        XDocument document;
-        try
-        {
-            document = XDocument.Parse(file.Before, LoadOptions.PreserveWhitespace);
-        }
-        catch (System.Xml.XmlException ex)
-        {
-            throw new DataSourceException($"App.config cannot be read: {ex.Message}", ex);
-        }
-
-        XElement? strings = document.Root!.Element("connectionStrings");
-        if (strings is null)
-        {
-            string text = file.Before;
-            string section = $"  <connectionStrings>\n    {add}\n  </connectionStrings>\n";
-            return file with { After = TargetProject.InsertAtEnd(text, section, path) };
-        }
-
-        if (strings.Elements("add").FirstOrDefault(e => (string?)e.Attribute("name") == _name) is { } existing)
-        {
-            existing.SetAttributeValue("connectionString", value);
-            existing.SetAttributeValue("providerName", _connection.Kind.DriverPackage);
-        }
-        else
-        {
-            strings.Add(new XText("  "), add, new XText("\n  "));
-        }
-
-        string declaration = document.Declaration is { } d ? d + "\n" : "";
-        string newLine = file.Before.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        string after = declaration + document.ToString(SaveOptions.DisableFormatting).TrimStart();
-        return file with { After = after.ReplaceLineEndings(newLine) + (file.Before.EndsWith('\n') && !after.EndsWith('\n') ? newLine : "") };
-    }
+        => AppConfigFile.With(_project, "connectionStrings", new XElement("add",
+            new XAttribute("name", _name),
+            new XAttribute("connectionString", _connection.ForProject(CopiedToOutput is null ? null : $"|DataDirectory|{CopiedToOutput}")),
+            new XAttribute("providerName", _connection.Kind.DriverPackage)));
 
     /// <summary>The class that gives the app its connection string.</summary>
     public string Class(string @namespace)

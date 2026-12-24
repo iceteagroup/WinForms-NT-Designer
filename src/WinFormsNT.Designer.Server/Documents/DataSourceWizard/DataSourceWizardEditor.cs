@@ -12,10 +12,11 @@ namespace WinFormsNT.Designer.Server.Documents;
 internal sealed record NewDataSource(DataSourcePlan Plan, BindableSource Source, bool Load);
 
 /// <summary>What the wizard works on.</summary>
-/// <param name="Client">Asks databases; null in a project the wizard writes no classes for.</param>
+/// <param name="Client">Asks databases.</param>
+/// <param name="Services">Reads REST services.</param>
 /// <param name="CanLoad">Whether the form has a code file and a Load event for the loading code.</param>
 /// <param name="Dark">Whether the designer is dark: colors of the wizard's own follow it.</param>
-internal sealed record DataSourceWizardContext(string ComponentName, IReadOnlyList<Type> ProjectTypes, IReadOnlyList<TypedDataSetType> DataSets, TargetProject Project, DatabaseClient Client, bool CanLoad, bool Dark);
+internal sealed record DataSourceWizardContext(string ComponentName, IReadOnlyList<Type> ProjectTypes, IReadOnlyList<TypedDataSetType> DataSets, TargetProject Project, DatabaseClient Client, RestSource Services, bool CanLoad, bool Dark);
 
 /// <summary>
 ///  "Add New Data Source..." of a DataSource list: the wizard. It returns a <see cref="DataSourceChoice"/> for a class

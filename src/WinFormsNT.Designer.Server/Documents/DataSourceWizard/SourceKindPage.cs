@@ -25,6 +25,7 @@ internal sealed class SourceKindPage : WizardPage
         new("Project classes", "Bind to a class your project already has, or one from a library it references.", DrawClass, w => new ProjectClassPage(w), WritesCode: false),
         new("Database with Entity Framework Core", "Generate a class per table and a context that loads and saves them. Recommended for new code.", DrawDatabase, w => new ConnectionPage(w, DatabaseSource.EntityFramework), WritesCode: true),
         new("Database with a typed DataSet", "Generate a DataSet with a typed table and a table adapter per table, as Visual Studio does for .NET Framework.", DrawTable, w => new ConnectionPage(w, DatabaseSource.TypedDataSet), WritesCode: true),
+        new("REST service", "Generate a client and its classes from an OpenAPI (Swagger) description, or from a list the service returns.", DrawService, w => new ServicePage(w), WritesCode: true),
     ];
 
     public SourceKindPage(DataSourceWizardDialog wizard)
@@ -105,6 +106,15 @@ internal sealed class SourceKindPage : WizardPage
         g.DrawLine(pen, r.X + 3, r.Y + 10, r.X + 29, r.Y + 10);
         g.DrawLine(pen, r.X + 8, r.Y + 16, r.X + 24, r.Y + 16);
         g.DrawLine(pen, r.X + 8, r.Y + 22, r.X + 20, r.Y + 22);
+    }
+
+    private static void DrawService(Graphics g, Pen pen, Rectangle r)
+    {
+        g.DrawEllipse(pen, r.X + 2, r.Y + 2, 28, 28);
+        g.DrawEllipse(pen, r.X + 10, r.Y + 2, 12, 28);
+        g.DrawLine(pen, r.X + 2, r.Y + 16, r.X + 30, r.Y + 16);
+        g.DrawLine(pen, r.X + 5, r.Y + 9, r.X + 27, r.Y + 9);
+        g.DrawLine(pen, r.X + 5, r.Y + 23, r.X + 27, r.Y + 23);
     }
 
     private static void DrawTable(Graphics g, Pen pen, Rectangle r)

@@ -165,6 +165,56 @@ public sealed class DataSourceWizardTests : FormServerTests
     }
 
     [Fact]
+    public async Task AService_IsRead_AndTheGridShowsItsList()
+    {
+        string description = Path.Combine(_sample.Directory, "shop.yaml");
+        await File.WriteAllTextAsync(description, """
+            openapi: 3.0.1
+            info: { title: Shop API, version: "1" }
+            servers: [{ url: "https://localhost/api" }]
+            paths:
+              /items:
+                get:
+                  operationId: listItems
+                  responses: { "200": { description: ok, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Item" } } } } } }
+            components:
+              schemas:
+                Item: { type: object, properties: { sku: { type: string }, price: { type: number } } }
+            """);
+        (TestClient client, int documentId, _) = await OpenAsync("BindingForm");
+        await using (client)
+        {
+            JsonElement added = await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.DataGridView", bounds = new { x = 12, y = 260, width = 360, height = 100 } });
+            string grid = added.GetProperty("componentId").GetString()!;
+            DataSourceWizardDialog wizard = await OpenWizardAsync(client, documentId, grid);
+            await OnUi(() => Find<ListBox>(wizard, "kinds")!.SelectedIndex = 3);
+            await NextAsync(wizard);
+            await UntilAsync(() => wizard.Page is ServicePage, "the service page");
+
+            // Enter reads what is typed; the list is then chosen already.
+            await OnUi(() => Find<TextBox>(wizard, "address")!.Text = "nowhere");
+            Assert.Equal("read", await OnUi(() => ((Button)wizard.AcceptButton!).Name));
+            await NextAsync(wizard, "read");
+            await UntilAsync(() => Find<Label>(wizard, "message")!.Text.Contains("nowhere", StringComparison.Ordinal) || Find<Label>(wizard, "message")!.ForeColor != System.Drawing.SystemColors.GrayText, "what is wrong");
+            await OnUi(() => Find<TextBox>(wizard, "address")!.Text = description);
+            await NextAsync(wizard, "read");
+            await UntilAsync(() => wizard.Page.IsComplete, "the description", seconds: 180);
+            Assert.Equal(("https://localhost/api", "next"), await OnUi(() => (Find<TextBox>(wizard, "baseUrl")!.Text, ((Button)wizard.AcceptButton!).Name)));
+            await NextAsync(wizard);
+            await UntilAsync(() => wizard.Page is FinishPage { IsComplete: true }, "the plan", seconds: 60);
+            await NextAsync(wizard);
+
+            Assert.True(Params(await client.WaitForNotificationAsync("editor/closed")).GetProperty("committed").GetBoolean());
+            string code = await CodeWithAsync(documentId, "LoadListItems");
+            Assert.Contains("var data = await ShopService.Client.ListItemsAsync();", code, StringComparison.Ordinal);
+            string text = Text(documentId);
+            Assert.Contains("this.itemBindingSource.DataSource = typeof(Corpus.Data.Item);", text, StringComparison.Ordinal);
+            Assert.Contains($"this.{grid}.DataSource = this.itemBindingSource;", text, StringComparison.Ordinal);
+            Assert.Contains(".DataPropertyName = \"Sku\";", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public async Task AProjectClass_IsBound_AndCancelChangesNothing()
     {
         (TestClient client, int documentId, _) = await OpenAsync("BindingForm");

@@ -43,6 +43,7 @@ internal sealed class ConnectionDialog : Form
         _dark = dark;
         Text = "New Connection";
         FormBorderStyle = FormBorderStyle.Sizable;
+        SizeGripStyle = SizeGripStyle.Hide;
         MinimizeBox = false;
         MaximizeBox = false;
         ShowIcon = false;

@@ -91,14 +91,14 @@ public sealed class DataToolHost(string cacheDirectory)
             }
             catch (TimeoutException ex)
             {
-                throw new DataSourceException("Downloading and preparing the database driver took too long. Check the connection to your NuGet sources and try again.", ex);
+                throw new DataSourceException("Downloading and preparing the helper took too long. Check the connection to your NuGet sources and try again.", ex);
             }
 
             if (result.ExitCode != 0)
             {
                 string reason = ProjectBuilder.ParseDiagnostics(result.Output).FirstOrDefault(d => d.Severity == Protocol.Messages.DiagnosticSeverity.Error)?.Message
                     ?? $"dotnet build exited with code {result.ExitCode}.";
-                throw new DataSourceException($"The database driver could not be prepared: {reason}");
+                throw new DataSourceException($"The helper could not be prepared: {reason}");
             }
 
             try
@@ -175,7 +175,7 @@ public sealed class DataToolHost(string cacheDirectory)
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new DataSourceException("The database did not answer in time.");
+            throw new DataSourceException("There was no answer in time.");
         }
         finally
         {

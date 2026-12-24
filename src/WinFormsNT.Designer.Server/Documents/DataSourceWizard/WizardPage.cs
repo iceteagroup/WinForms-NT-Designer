@@ -47,6 +47,9 @@ internal abstract class WizardPage : Panel
     /// <summary>Whether Next (or Finish) can be pressed.</summary>
     public abstract bool IsComplete { get; }
 
+    /// <summary>What Enter presses here instead of Next, while the page needs something done first.</summary>
+    public virtual Button? Accept => null;
+
     /// <summary>Whether the wizard finishes here: the button is Finish.</summary>
     public virtual bool IsLast => false;
 
