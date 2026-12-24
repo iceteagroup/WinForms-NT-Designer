@@ -1328,6 +1328,47 @@ test("Font opens the font editor the NT designers share; each change is written 
   expect(source).toContain(`this.countdownLabel.Font = new System.Drawing.Font("${family}", 12F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));`);
 });
 
+test("the font editor sets the weight, letter spacing and line height, and unsets them", async ({ page }) => {
+  await openLogin(page, "ColorsForm");
+  await select(page, "titleLabel", "ColorsForm");
+  const row = page.locator('#properties .property[data-name="Font"]');
+  await row.locator("button.property-editor").click();
+  const editor = page.locator(".font-editor");
+  const weight = editor.locator(".font-set-weight");
+  const spacing = editor.locator('.font-setting-box[data-setting="letterSpacing"]');
+  const line = editor.locator('.font-setting-box[data-setting="lineHeight"]');
+  await expect(weight).toHaveValue("0");
+  await expect(spacing).toHaveValue("");
+  await expect(spacing).toHaveAttribute("placeholder", "Default");
+  await expect(line).toHaveValue("");
+
+  // The weight's list is the page's own: choosing in it leaves the editor open.
+  await weight.click();
+  await page.locator(".select-popup .select-item", { hasText: "600 SemiBold" }).click();
+  await editor.getByRole("button", { name: "More letter spacing" }).click();
+  await editor.getByRole("button", { name: "More letter spacing" }).click();
+  await line.fill("1.5");
+  await line.press("Enter");
+  await expect(editor.locator(".font-summary")).toHaveText("Segoe UI · 14.25 pt · SemiBold · Spacing 0.5 · Line 1.5");
+  await expect(row.locator(".property-value input").first()).toHaveValue("Segoe UI, 14.25pt, weight=600, letterSpacing=0.5, lineHeight=1.5");
+  let source = await save(page, "ColorsForm");
+  expect(source).toContain('this.titleLabel.Font = new System.Drawing.Font("Segoe UI", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)), false, 600, 0.5F, 1.5F);');
+
+  // A line height that is none is refused; Bold takes the weight over; an empty box is Default again.
+  await line.fill("-1");
+  await line.press("Enter");
+  await expect(line).toHaveValue("1.5");
+  await editor.locator(".font-toggle-bold").click();
+  await expect(weight).toHaveValue("0");
+  await line.fill("");
+  await line.press("Enter");
+  await spacing.fill("0");
+  await spacing.press("Enter");
+  await expect(row.locator(".property-value input").first()).toHaveValue("Segoe UI, 14.25pt, style=Bold");
+  source = await save(page, "ColorsForm");
+  expect(source).toContain('this.titleLabel.Font = new System.Drawing.Font("Segoe UI", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));');
+});
+
 test("the Layout block edits Location, Size, AutoSize, Dock, Anchor, Margin and Padding in place; Show all lists their rows too", async ({ page }) => {
   await openLogin(page);
   await select(page, "okButton");

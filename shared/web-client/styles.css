@@ -3590,6 +3590,42 @@ body[data-reconnecting] #surface {
   text-decoration: line-through;
 }
 
+.font-settings {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 6px;
+}
+
+.font-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.font-setting-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--p-muted);
+}
+
+:where(.color-picker) select.font-set-weight {
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+:where(.color-picker) input.font-setting-box {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  margin: 0 -1px;
+  padding: 0 2px;
+  text-align: center;
+}
+
 .font-editor-foot {
   display: flex;
   align-items: center;

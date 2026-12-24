@@ -5,7 +5,8 @@
  * The font editor of the NT designers: one popup, the same in the WinForms, WPF and MAUI designers. It shows a live
  * preview of the control's text, the font families (each drawn in its own font, searchable, filtered by Sans, Serif or
  * Mono, the recently picked first), the size (a box with steppers and the common sizes) and the style (bold or a
- * weight list, italic, underline, strikeout). A change applies at once, as one undo step, and the popup stays open;
+ * weight list, italic, underline, strikeout), and where the font has them a weight beside bold, the letter spacing and
+ * the line height. A change applies at once, as one undo step, and the popup stays open;
  * Escape puts back the font it opened with and closes it. What a change writes to the source is the designer's: the
  * popup hands it the whole font and the one before.
  */
@@ -20,6 +21,12 @@ export interface FontValue {
   italic: boolean;
   underline: boolean;
   strike: boolean;
+  /** With FontEditorOptions.textSettings: a weight set beside Bold, which it wins over; 0 when Bold decides. */
+  setWeight?: number;
+  /** With textSettings: the space added after each character, in the designer's unit; 0 adds none. */
+  letterSpacing?: number;
+  /** With textSettings: the height of a line, as a multiple of the size; 0 is the font's own. */
+  lineHeight?: number;
 }
 
 export interface FontEditorOptions {
@@ -34,6 +41,8 @@ export interface FontEditorOptions {
   pxPerUnit: number;
   /** A weight list (Thin to Black) in place of the Bold button. */
   weights?: boolean;
+  /** The weight, letter spacing and line height beside the style (WinForms: FontValue.setWeight and those after it). */
+  textSettings?: boolean;
   /** Underline and strikeout buttons (the property exists). */
   decorations?: boolean;
   /** The preview's text: the control's own text, if any. */
@@ -73,11 +82,22 @@ export function fontSizeText(size: number): string {
   return String(Math.round(size * 100) / 100);
 }
 
+/** A letter spacing or line height as text: up to three decimals, no trailing zeros. */
+export function settingText(value: number): string {
+  return String(Math.round(value * 1000) / 1000);
+}
+
+/** The weight a font is drawn with: the one set beside Bold, if any. */
+function drawnWeight(value: FontValue): number {
+  return value.setWeight || value.weight;
+}
+
 /** "Segoe UI · 9 pt · Bold · Italic". */
 export function fontSummary(value: FontValue, unit: string, weights = false): string {
   const parts = [value.family || "(default)", `${fontSizeText(value.size)} ${unit}`];
-  if (weights) {
-    if (value.weight !== 400) parts.push(FONT_WEIGHTS.find(w => w[1] === value.weight)?.[0] ?? String(value.weight));
+  if (weights || value.setWeight) {
+    const weight = drawnWeight(value);
+    if (weight !== 400) parts.push(FONT_WEIGHTS.find(w => w[1] === weight)?.[0] ?? String(weight));
   } else if (value.weight >= 700) {
     parts.push("Bold");
   }
@@ -85,6 +105,8 @@ export function fontSummary(value: FontValue, unit: string, weights = false): st
   if (value.italic) parts.push("Italic");
   if (value.underline) parts.push("Underline");
   if (value.strike) parts.push("Strikeout");
+  if (value.letterSpacing) parts.push(`Spacing ${settingText(value.letterSpacing)}`);
+  if (value.lineHeight) parts.push(`Line ${settingText(value.lineHeight)}`);
   return parts.join(" · ");
 }
 
@@ -110,7 +132,8 @@ function rememberFont(family: string): void {
 }
 
 function same(a: FontValue, b: FontValue): boolean {
-  return a.family === b.family && a.size === b.size && a.weight === b.weight && a.italic === b.italic && a.underline === b.underline && a.strike === b.strike;
+  return a.family === b.family && a.size === b.size && a.weight === b.weight && a.italic === b.italic && a.underline === b.underline && a.strike === b.strike
+    && (a.setWeight ?? 0) === (b.setWeight ?? 0) && (a.letterSpacing ?? 0) === (b.letterSpacing ?? 0) && (a.lineHeight ?? 0) === (b.lineHeight ?? 0);
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
@@ -223,13 +246,73 @@ export function fontEditor(options: FontEditorOptions): HTMLElement {
     const b = button(`font-toggle font-toggle-${spec.key}`, spec.glyph, spec.label);
     b.dataset.style = spec.key;
     b.addEventListener("click", () => {
-      if (spec.key === "bold") set({ weight: current.weight >= 700 ? 400 : 700 });
+      // Bold, or not bold, leaves the weight to it again.
+      if (spec.key === "bold") set({ weight: drawnWeight(current) >= 700 ? 400 : 700, ...(options.textSettings ? { setWeight: 0 } : {}) });
       else set({ [spec.key]: !current[spec.key] });
     });
     toggles.append(b);
     return { spec, b };
   });
   styleRow.append(toggles);
+
+  // The weight beside Bold, the letter spacing and the line height, each under its name; unset, they read Default.
+  const settingRows: { box: HTMLInputElement; key: "letterSpacing" | "lineHeight" }[] = [];
+  let setWeightSelect: HTMLSelectElement | undefined;
+  const settings = el("div", "font-settings");
+  if (options.textSettings) {
+    const field = (name: string, control: HTMLElement): void => {
+      const column = el("div", "font-setting");
+      column.append(el("span", "font-setting-label", name), control);
+      settings.append(column);
+    };
+    const select = setWeightSelect = el("select", "font-set-weight");
+    select.setAttribute("aria-label", "Weight");
+    select.append(new Option("Default", "0"));
+    for (const [name, n] of FONT_WEIGHTS) select.append(new Option(`${n} ${name}`, String(n)));
+    if (original.setWeight && !FONT_WEIGHTS.some(w => w[1] === original.setWeight)) select.append(new Option(String(original.setWeight), String(original.setWeight)));
+    select.addEventListener("change", () => set({ setWeight: Number(select.value) }));
+    field("Weight", select);
+
+    // A box with steppers. An empty box or 0 unsets it; "next" is the value a step goes to.
+    const stepped = (key: "letterSpacing" | "lineHeight", name: string, description: string, valid: (n: number) => boolean, next: (value: number, direction: 1 | -1) => number): void => {
+      const box = el("input", "font-setting-box");
+      box.type = "text";
+      box.inputMode = "decimal";
+      box.placeholder = "Default";
+      box.dataset.setting = key;
+      box.setAttribute("aria-label", name);
+      box.title = description;
+      const go = (direction: 1 | -1): void => {
+        set({ [key]: Math.round(next(current[key] ?? 0, direction) * 1000) / 1000 });
+        box.value = current[key] ? settingText(current[key]!) : "";
+      };
+      const typed = (): void => {
+        const text = box.value.trim().replace(",", ".");
+        const n = text === "" ? 0 : Number(text);
+        if (n === 0 || (Number.isFinite(n) && valid(n))) set({ [key]: Math.round(n * 1000) / 1000 });
+        box.value = current[key] ? settingText(current[key]!) : "";
+      };
+      box.addEventListener("change", typed);
+      box.addEventListener("keydown", e => {
+        if (e.key === "Enter") typed();
+        else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          go(e.key === "ArrowUp" ? 1 : -1);
+        }
+      });
+      const less = button("font-step", "−", `Less ${name.toLowerCase()}`);
+      const more = button("font-step", "+", `More ${name.toLowerCase()}`);
+      less.addEventListener("click", () => go(-1));
+      more.addEventListener("click", () => go(1));
+      const stepper = el("div", "font-stepper");
+      stepper.append(less, box, more);
+      field(name, stepper);
+      settingRows.push({ box, key });
+    };
+    stepped("letterSpacing", "Letter spacing", `The space added after each character, in ${options.unit}`, () => true, (value, direction) => value + direction * 0.25);
+    // The font's own line height is not known here: a step from it goes to 1.25 or 1.
+    stepped("lineHeight", "Line height", "The height of a line, as a multiple of the size", n => n > 0, (value, direction) => value ? Math.max(0.1, value + direction * 0.1) : direction > 0 ? 1.25 : 1);
+  }
 
   const status = el("span", "font-status");
   const reset = button("font-reset", "Reset", "Put back the font this opened with");
@@ -239,6 +322,7 @@ export function fontEditor(options: FontEditorOptions): HTMLElement {
 
   const body = el("div", "font-editor-body");
   body.append(searchRow, list, sizeRow, chips, styleRow);
+  if (options.textSettings) body.append(settings);
   popup.append(head, body, foot);
 
   function set(patch: Partial<FontValue>): void {
@@ -289,15 +373,20 @@ export function fontEditor(options: FontEditorOptions): HTMLElement {
     const px = current.size * options.pxPerUnit;
     preview.style.fontFamily = cssFontFamily(current.family);
     preview.style.fontSize = `${Math.min(Math.max(px, 6), 40).toFixed(2)}px`;
-    preview.style.fontWeight = String(current.weight);
+    preview.style.fontWeight = String(drawnWeight(current));
+    // The preview's size is capped: the spacing keeps its proportion to it.
+    preview.style.letterSpacing = current.letterSpacing ? `${(current.letterSpacing * options.pxPerUnit * Math.min(1, 40 / px)).toFixed(2)}px` : "";
     preview.style.fontStyle = current.italic ? "italic" : "normal";
     preview.style.textDecoration = [current.underline ? "underline" : "", current.strike ? "line-through" : ""].filter(Boolean).join(" ") || "none";
     summary.textContent = fontSummary(current, options.unit, options.weights);
+    summary.title = summary.textContent;
     if (px > 40) summary.append(el("span", "font-capped", "preview capped at 40 px"));
     if (document.activeElement !== sizeBox) sizeBox.value = fontSizeText(current.size);
     for (const b of chipButtons) b.setAttribute("aria-pressed", String(Number(b.dataset.size) === current.size));
     if (weightSelect) weightSelect.value = String(current.weight);
-    for (const { spec, b } of toggleButtons) b.setAttribute("aria-pressed", String(spec.key === "bold" ? current.weight >= 700 : current[spec.key]));
+    if (setWeightSelect) setWeightSelect.value = String(current.setWeight ?? 0);
+    for (const { box, key } of settingRows) if (document.activeElement !== box) box.value = current[key] ? settingText(current[key]!) : "";
+    for (const { spec, b } of toggleButtons) b.setAttribute("aria-pressed", String(spec.key === "bold" ? drawnWeight(current) >= 700 : current[spec.key]));
     for (const row of list.querySelectorAll<HTMLElement>(".font-family")) {
       row.setAttribute("aria-selected", String(row.dataset.family!.toLowerCase() === current.family.toLowerCase()));
     }

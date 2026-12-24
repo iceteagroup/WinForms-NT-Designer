@@ -8,7 +8,8 @@
 // says how Designer.cs writes it.
 
 import type { PropertyItem } from "../../protocol-ts/src/protocol.generated";
-import { fontEditor, type FontValue } from "./fonteditor";
+import { fontEditor, settingText, type FontValue } from "./fonteditor";
+import { enhanceSelect } from "./selectpopup";
 
 /** The units as the editor shows them, by GraphicsUnit name. */
 const UNITS: Readonly<Record<string, string>> = { Point: "pt", Pixel: "px", Inch: "in", Millimeter: "mm", Document: "doc", World: "world", Display: "display" };
@@ -18,7 +19,10 @@ const PIXELS: Readonly<Record<string, number>> = { pt: 96 / 72, px: 1, in: 96, m
 
 const SIZES = [8, 9, 10, 12, 14, 18, 24, 36];
 
-/** The font of a Font row, from its parts, and its unit ("pt"); undefined when the row has none (no value, mixed). */
+/**
+ * The font of a Font row, from its parts, and its unit ("pt"), with the weight, letter spacing and line height when the
+ * row has them (0 when not set: an empty part); undefined when the row has none (no value, mixed).
+ */
 export function readFont(item: PropertyItem): { value: FontValue; unit: string } | undefined {
   const part = (name: string): string | undefined => item.children?.find((c) => c.name === `${item.name}.${name}`)?.valueText;
   const family = part("Name");
@@ -28,19 +32,25 @@ export function readFont(item: PropertyItem): { value: FontValue; unit: string }
   }
 
   const on = (name: string): boolean => part(name) === "True";
+  const setting = (name: string): number => Number(part(name)?.replace(",", ".")) || 0;
   return {
-    value: { family, size, weight: on("Bold") ? 700 : 400, italic: on("Italic"), underline: on("Underline"), strike: on("Strikeout") },
+    value: {
+      family, size, weight: on("Bold") ? 700 : 400, italic: on("Italic"), underline: on("Underline"), strike: on("Strikeout"),
+      ...(part("Weight") === undefined ? {} : { setWeight: setting("Weight"), letterSpacing: setting("LetterSpacing"), lineHeight: setting("LineHeight") }),
+    },
     unit: UNITS[part("Unit") ?? "Point"] ?? "pt",
   };
 }
 
 /**
  * The parts of the font that a change of the editor changed, by the names of the row's parts: the server sets each one
- * through the font's converter, which keeps the others (the weight, the letter spacing, the character set...).
+ * through the font's converter, which keeps the others (the character set...).
  */
 export function changedParts(before: FontValue, after: FontValue): [name: string, value: string | boolean][] {
   const parts = (v: FontValue): Record<string, string | boolean> => ({
     Name: v.family, Size: String(Math.round(v.size * 100) / 100), Bold: v.weight >= 700, Italic: v.italic, Underline: v.underline, Strikeout: v.strike,
+    // An empty text unsets them.
+    Weight: v.setWeight ? String(v.setWeight) : "", LetterSpacing: v.letterSpacing ? settingText(v.letterSpacing) : "", LineHeight: v.lineHeight ? settingText(v.lineHeight) : "",
   });
   const old = parts(before);
   return Object.entries(parts(after)).filter(([name, value]) => old[name] !== value);
@@ -81,6 +91,7 @@ export function openFontEditor(item: PropertyItem, at: { x: number; y: number },
     unit: font.unit,
     sizes: SIZES,
     pxPerUnit: PIXELS[font.unit] ?? 1,
+    textSettings: font.value.setWeight !== undefined,
     ...(sample !== undefined ? { sample } : {}),
     // Back at the font it opened with: a font that was not set (the parent's) is reset, not written.
     apply: (value, before) => {
@@ -96,6 +107,7 @@ export function openFontEditor(item: PropertyItem, at: { x: number; y: number },
     close: () => close(),
   });
   popup.classList.add("font-editor-floating");
+  popup.querySelectorAll("select").forEach((select) => enhanceSelect(select));
   popup.style.left = `${Math.round(at.x)}px`;
   popup.style.top = `${Math.round(at.y)}px`;
   document.body.append(popup);
@@ -110,7 +122,7 @@ export function openFontEditor(item: PropertyItem, at: { x: number; y: number },
   }
 
   const outside = (e: PointerEvent): void => {
-    if (e.target instanceof Node && !popup.contains(e.target) && !(e.target instanceof Element && e.target.closest(`.property[data-name="${CSS.escape(item.name)}"] .property-editor`))) {
+    if (e.target instanceof Node && !popup.contains(e.target) && !(e.target instanceof Element && e.target.closest(`.select-popup, .property[data-name="${CSS.escape(item.name)}"] .property-editor`))) {
       close();
     }
   };
