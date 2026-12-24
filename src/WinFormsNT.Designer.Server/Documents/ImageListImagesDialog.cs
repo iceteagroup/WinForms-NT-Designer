@@ -98,33 +98,34 @@ internal sealed class ImageListImagesDialog : Form
         _images = [.. images];
         _original = images;
         Text = "Images Collection Editor";
+        FormBorderStyle = FormBorderStyle.Sizable;
         ClientSize = new Size(560, 380);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MinimumSize = Size;
         MinimizeBox = false;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
 
-        _list = new ListBox { Name = "images", Bounds = new Rectangle(12, 30, 220, 250), IntegralHeight = false };
+        _list = new ListBox { Name = "images", Bounds = new Rectangle(12, 30, 220, 250), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, IntegralHeight = false };
         ImageRows.Show(_list, i => i < _images.Count ? Thumbnail(_images[i].Bytes) : null);
-        Button add = new() { Text = "Add", Name = "add", Bounds = new Rectangle(12, 288, 70, 26) };
-        Button remove = new() { Text = "Remove", Name = "remove", Bounds = new Rectangle(88, 288, 70, 26) };
+        Button add = new() { Text = "Add", Name = "add", Bounds = new Rectangle(12, 288, 70, 26), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        Button remove = new() { Text = "Remove", Name = "remove", Bounds = new Rectangle(88, 288, 70, 26), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
         Button up = ArrowButton("up", "Move Up", up: true, new Rectangle(164, 288, 32, 26));
         Button down = ArrowButton("down", "Move Down", up: false, new Rectangle(200, 288, 32, 26));
-        _path = new TextBox { Name = "path", Bounds = new Rectangle(90, 320, 142, 23) };
-        _key = new TextBox { Name = "key", Bounds = new Rectangle(250, 30, 298, 23) };
-        _preview = new PictureBox { Name = "preview", Bounds = new Rectangle(250, 82, 298, 180), SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle };
-        _info = new Label { Name = "info", Bounds = new Rectangle(250, 268, 298, 20) };
-        _tint = new ComboBox { Name = "tint", Bounds = new Rectangle(340, 296, 208, 23), DropDownStyle = ComboBoxStyle.DropDown };
+        _path = new TextBox { Name = "path", Bounds = new Rectangle(90, 320, 142, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+        _key = new TextBox { Name = "key", Bounds = new Rectangle(250, 30, 298, 23), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        _preview = new PictureBox { Name = "preview", Bounds = new Rectangle(250, 82, 298, 180), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle };
+        _info = new Label { Name = "info", Bounds = new Rectangle(250, 268, 298, 20), Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+        _tint = new ComboBox { Name = "tint", Bounds = new Rectangle(340, 296, 208, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DropDownStyle = ComboBoxStyle.DropDown };
         _tint.Items.AddRange(ImageResourceDialog.Tints);
-        _error = new Label { Name = "error", Bounds = new Rectangle(12, 350, 370, 24), ForeColor = Color.Firebrick };
-        Button ok = new() { Text = "OK", DialogResult = DialogResult.OK, Name = "ok", Bounds = new Rectangle(392, 346, 75, 26) };
-        Button cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Name = "cancel", Bounds = new Rectangle(473, 346, 75, 26) };
+        _error = new Label { Name = "error", Bounds = new Rectangle(12, 350, 370, 24), Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, ForeColor = Color.Firebrick };
+        Button ok = new() { Text = "OK", DialogResult = DialogResult.OK, Name = "ok", Bounds = new Rectangle(392, 346, 75, 26), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+        Button cancel = new() { Text = "Cancel", DialogResult = DialogResult.Cancel, Name = "cancel", Bounds = new Rectangle(473, 346, 75, 26), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
         Controls.AddRange([
             new Label { Text = "Members:", Bounds = new Rectangle(12, 10, 220, 20) }, _list, add, remove, up, down,
-            _pathLabel = new Label { Text = "File to add:", Bounds = new Rectangle(12, 322, 78, 20) }, _path,
+            _pathLabel = new Label { Text = "File to add:", Bounds = new Rectangle(12, 322, 78, 20), Anchor = AnchorStyles.Bottom | AnchorStyles.Left }, _path,
             new Label { Text = "Key:", Bounds = new Rectangle(250, 10, 298, 20) }, _key,
             new Label { Text = "Preview:", Bounds = new Rectangle(250, 62, 298, 20) }, _preview, _info,
-            new Label { Text = "SVG tint:", Bounds = new Rectangle(250, 298, 90, 20) }, _tint,
+            new Label { Text = "SVG tint:", Bounds = new Rectangle(250, 298, 90, 20), Anchor = AnchorStyles.Bottom | AnchorStyles.Left }, _tint,
             _error, ok, cancel]);
         AcceptButton = ok;
         CancelButton = cancel;
@@ -174,7 +175,7 @@ internal sealed class ImageListImagesDialog : Form
     /// <summary>A button with a thin line arrow (the shape of winforms-nt's collection editors and of VS Code's icons).</summary>
     private static Button ArrowButton(string name, string accessibleName, bool up, Rectangle bounds)
     {
-        Button button = new() { Name = name, AccessibleName = accessibleName, Bounds = bounds };
+        Button button = new() { Name = name, AccessibleName = accessibleName, Bounds = bounds, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
         button.Paint += (_, e) =>
         {
             float x = button.ClientSize.Width / 2f, y = button.ClientSize.Height / 2f, d = up ? 1 : -1;

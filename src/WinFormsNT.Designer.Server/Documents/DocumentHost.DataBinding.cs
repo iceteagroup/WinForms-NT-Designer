@@ -1,6 +1,7 @@
 // Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
 
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows.Forms;
 using WinFormsNT.Designer.Protocol.Messages;
 using WinFormsNT.Designer.Serialization;
@@ -67,14 +68,49 @@ public sealed partial class DocumentHost
     {
         return file.Apply("Edit DataBindings", editor =>
         {
+            // The properties bound to one project type share its new BindingSource.
+            Dictionary<Type, string> added = [];
             foreach ((string property, BindingSpec spec) in bindings.Changed.OrderBy(p => p.Key, StringComparer.Ordinal))
             {
-                editor.SetBinding(componentId, property, spec.Member is null || spec.Source is null
-                    ? null
-                    : DesignerCodeEditor.BindingCode(property, $"this.{spec.Source}", spec.Member, spec.FormattingEnabled, spec.UpdateMode.ToString(), spec.NullValue is null ? null : CodeValueWriter.Write(spec.NullValue), spec.FormatString));
+                if (!spec.IsBound)
+                {
+                    editor.SetBinding(componentId, property, null);
+                    continue;
+                }
+
+                if (spec.NewSourceType is { } type && !added.ContainsKey(type))
+                {
+                    string name = BindingSourceName(file, type);
+                    for (int i = 1; added.ContainsValue(name); i++)
+                    {
+                        name = $"{BindingSourceName(file, type)}{i}";
+                    }
+
+                    added[type] = name;
+                    AddBindingSource(editor, name, type);
+                }
+
+                editor.SetBinding(componentId, property, BindingCode(editor, componentId, property, spec.NewSourceType is { } t ? added[t] : spec.Source!, spec));
             }
         });
     }
+
+    private static void AddBindingSource(DesignerCodeEditor editor, string name, Type type)
+        => editor.AddComponent(new NewComponent(name, "System.Windows.Forms.BindingSource", null, [("DataSource", $"typeof({CodeValueWriter.TypeName(type)})")], "this.components", IsControl: false) { SupportsInitialize = true });
+
+    /// <summary>The code of a binding of the dialog, to the source of the given name.</summary>
+    private static string BindingCode(DesignerCodeEditor editor, string componentId, string property, string source, BindingSpec spec)
+        => DesignerCodeEditor.BindingCode(property, $"this.{source}", spec.Member!, spec.FormattingEnabled, spec.UpdateMode.ToString(),
+            spec.NullValue is null ? null : CodeValueWriter.Write(spec.NullValue),
+            spec.FormatString,
+            spec.FormatInfo switch
+            {
+                null => null,
+                CultureInfo culture => $"new System.Globalization.CultureInfo({CodeValueWriter.Write(culture.Name)})",
+                _ => editor.BindingFormatInfoCode(componentId, property), // another provider stays as its code says
+            },
+            spec.ControlUpdateMode.ToString(),
+            spec.DataSourceNull is null ? null : spec.DataSourceNull.Value is { } value ? CodeValueWriter.Write(value) : "null");
 
     /// <summary>Writes a binding picker's choice: the binding, after a new BindingSource when it is a project type's member.</summary>
     private static TextEdit? BindingChange(DesignerFile file, string componentId, BindingChoice choice, Binding? before)
@@ -90,14 +126,13 @@ public sealed partial class DocumentHost
             string source = choice.Source ?? BindingSourceName(file, choice.NewSourceType!);
             if (choice.Source is null)
             {
-                editor.AddComponent(new NewComponent(source, "System.Windows.Forms.BindingSource", null, [("DataSource", $"typeof({CodeValueWriter.TypeName(choice.NewSourceType!)})")], "this.components", IsControl: false) { SupportsInitialize = true });
+                AddBindingSource(editor, source, choice.NewSourceType!);
             }
 
-            // A new member keeps the binding's formatting and update mode (set in the Advanced dialog).
+            // A new member keeps the binding's formatting and update modes (set in the Advanced dialog).
             string code = before is null
                 ? DesignerCodeEditor.BindingCode(choice.Property, $"this.{source}", choice.Member!)
-                : DesignerCodeEditor.BindingCode(choice.Property, $"this.{source}", choice.Member!, before.FormattingEnabled, before.DataSourceUpdateMode.ToString(),
-                    before.NullValue is null ? null : CodeValueWriter.Write(before.NullValue), before.FormatString);
+                : BindingCode(editor, componentId, choice.Property, source, BindingSpec.Of(before) with { Member = choice.Member });
             editor.SetBinding(componentId, choice.Property, code);
         });
     }

@@ -111,7 +111,7 @@ public sealed partial class DocumentHost
                     : settingsDialog
                     ? SettingsEditor(component, componentId)
                     : bound == AdvancedRow
-                    ? (component is IBindableComponent bindable ? new AdvancedBindingEditor(bindable, [.. BindableProperties(component).Select(p => p.Name)], ListInstances(design, component)) : throw new RpcException(RpcErrorCodes.InvalidParams, $"{componentId} has no data bindings."))
+                    ? (component is IBindableComponent bindable ? new AdvancedBindingEditor(bindable, [.. BindableProperties(component).Select(p => p.Name)], ListInstances(design, component), ProjectDataSourceTypes()) : throw new RpcException(RpcErrorCodes.InvalidParams, $"{componentId} has no data bindings."))
                     : bound is not null
                     ? (component is IBindableComponent ? new BindingPickerEditor(bound, ListInstances(design, component), ProjectDataSourceTypes(), file.Editor.Code.ClassName) : throw new RpcException(RpcErrorCodes.InvalidParams, $"{componentId} has no data bindings."))
                     : DropDownEditor(context, property) ?? throw new RpcException(RpcErrorCodes.NotFound, $"{name} has no editor.");

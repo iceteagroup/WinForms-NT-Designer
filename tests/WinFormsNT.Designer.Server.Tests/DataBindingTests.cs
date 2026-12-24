@@ -157,8 +157,8 @@ public sealed class DataBindingTests : FormServerTests
             JsonElement opened = await CallAsync(client, "property/openEditor", new { documentId, componentIds = new[] { "balanceTextBox" }, name = "DataBindings.(Advanced)" });
             int editorId = opened.GetProperty("editorDocumentId").GetInt32();
             int width = opened.GetProperty("size").GetProperty("width").GetInt32(), height = opened.GetProperty("size").GetProperty("height").GetInt32();
-            int left = (width - 600) / 2, top = height - 380 - left;
-            foreach ((int x, int y) in new[] { (250, 162), (462, 357) })
+            int left = (width - 680) / 2, top = height - 460 - left;
+            foreach ((int x, int y) in new[] { (250, 190), (550, 437) })
             {
                 foreach (string kind in new[] { "down", "up" })
                 {
@@ -213,6 +213,81 @@ public sealed class DataBindingTests : FormServerTests
                 Documents.DocumentHost.AdvancedBindingsChange(_server.Documents.Find(documentId)!.File!, "nameTextBox", new Documents.AdvancedBindings(dialog.Changed));
             });
             Assert.Contains($"this.nameTextBox.DataBindings.Add(new System.Windows.Forms.Binding({Name}{expected}));", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    ///  What the dialog has beyond Visual Studio's: the culture, the control update mode and the data source null value
+    ///  (of the member's type) are written, read again and kept by the picker of the grid when the member changes.
+    /// </summary>
+    [Fact]
+    public async Task Advanced_EditsTheCulture_TheControlUpdateMode_AndTheDataSourceNullValue()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("BindingForm");
+        await using (client)
+        {
+            const string Expected = "new System.Windows.Forms.Binding(\"Text\", this.customerBindingSource, \"Balance\", true, System.Windows.Forms.DataSourceUpdateMode.OnValidation, null, \"C2\", new System.Globalization.CultureInfo(\"de-DE\")) { ControlUpdateMode = System.Windows.Forms.ControlUpdateMode.Never, DataSourceNullValue = ";
+            await Core.Platform.UiThread.Current.InvokeAsync(() =>
+            {
+                Documents.DesignerFile file = _server.Documents.Find(documentId)!.File!;
+                using (Documents.AdvancedBindingDialog dialog = Dialog(file))
+                {
+                    ((System.Windows.Forms.ComboBox)dialog.Controls["controlUpdateMode"]!).SelectedItem = "Never";
+                    System.Windows.Forms.ComboBox cultures = (System.Windows.Forms.ComboBox)dialog.Controls["culture"]!;
+                    cultures.SelectedItem = cultures.Items.Cast<object>().Single(c => c.ToString()!.EndsWith("[de-DE]", StringComparison.Ordinal));
+                    Assert.Contains("1.234,57", dialog.Controls["sample"]!.Text, StringComparison.Ordinal);
+
+                    // Text that is no decimal is refused; the next one is good.
+                    dialog.Controls["dataSourceNull"]!.Text = "none";
+                    Assert.False(dialog.Controls["ok"]!.Enabled);
+                    dialog.Controls["dataSourceNull"]!.Text = "0";
+                    Assert.True(dialog.Controls["ok"]!.Enabled);
+                    Documents.DocumentHost.AdvancedBindingsChange(file, "balanceTextBox", new Documents.AdvancedBindings(dialog.Changed));
+                }
+            });
+            Assert.Contains(Expected, Text(documentId), StringComparison.Ordinal);
+
+            await Core.Platform.UiThread.Current.InvokeAsync(() =>
+            {
+                // The designer evaluates the code it wrote.
+                Documents.DesignerFile file = _server.Documents.Find(documentId)!.File!;
+                file.Load([((Type)((System.Windows.Forms.BindingSource)file.Design!.Find("customerBindingSource")!).DataSource!).Assembly]);
+                using Documents.AdvancedBindingDialog again = Dialog(file);
+                Assert.Equal(("Never", "0"), (again.Controls["controlUpdateMode"]!.Text, again.Controls["dataSourceNull"]!.Text));
+                Assert.EndsWith("[de-DE]", again.Controls["culture"]!.Text, StringComparison.Ordinal);
+                Assert.Empty(again.Changed);
+            });
+        }
+
+        static Documents.AdvancedBindingDialog Dialog(Documents.DesignerFile file)
+            => new((System.Windows.Forms.IBindableComponent)file.Design!.Find("balanceTextBox")!, ["Text"], [("customerBindingSource", (System.ComponentModel.IComponent)file.Design!.Find("customerBindingSource")!)]);
+    }
+
+    /// <summary>Members of a project type, chosen in the dialog for two properties, share one new BindingSource.</summary>
+    [Fact]
+    public async Task Advanced_BindsToAProjectType()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("BindingForm");
+        await using (client)
+        {
+            await Core.Platform.UiThread.Current.InvokeAsync(() =>
+            {
+                Documents.DesignerFile file = _server.Documents.Find(documentId)!.File!;
+                Type customer = (Type)((System.Windows.Forms.BindingSource)file.Design!.Find("customerBindingSource")!).DataSource!;
+                using Documents.AdvancedBindingDialog dialog = new((System.Windows.Forms.IBindableComponent)file.Design!.Find("nameTextBox")!, ["Tag", "Text"], [], [customer]);
+                foreach ((string property, string member) in new[] { ("Text", "Name"), ("Tag", "Id") })
+                {
+                    ((System.Windows.Forms.ListBox)dialog.Controls["properties"]!).SelectedItem = property;
+                    ((System.Windows.Forms.ComboBox)dialog.Controls["binding"]!).SelectedItem = $"Corpus.Customer (new source) - {member}";
+                }
+
+                Documents.DocumentHost.AdvancedBindingsChange(file, "nameTextBox", new Documents.AdvancedBindings(dialog.Changed));
+            });
+            string text = Text(documentId);
+            Assert.Contains("this.customerBindingSource1.DataSource = typeof(Corpus.Customer);", text, StringComparison.Ordinal);
+            Assert.Contains("(\"Text\", this.customerBindingSource1, \"Name\"", text, StringComparison.Ordinal);
+            Assert.Contains("(\"Tag\", this.customerBindingSource1, \"Id\"", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("customerBindingSource2", text, StringComparison.Ordinal);
         }
     }
 

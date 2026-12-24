@@ -197,13 +197,15 @@ internal sealed class NewSettingDialog : Form
         _row = row;
         _existing = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
         Text = "New Application Setting";
-        FormBorderStyle = FormBorderStyle.FixedDialog;
+        FormBorderStyle = FormBorderStyle.Sizable;
         MinimizeBox = false;
         MaximizeBox = false;
         ShowIcon = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         ClientSize = new Size(360, 160);
+        MinimumSize = Size;
+        MaximumSize = new Size(0, Height);
 
         string name = row.Property;
         for (int n = 1; _existing.Contains(name); n++)
@@ -212,16 +214,16 @@ internal sealed class NewSettingDialog : Form
         }
 
         Controls.Add(new Label { Text = "DefaultValue:", Bounds = new Rectangle(12, 15, 90, 18) });
-        _default = new TextBox { Name = "defaultValue", Text = row.CurrentText, Bounds = new Rectangle(106, 12, 242, 23) };
+        _default = new TextBox { Name = "defaultValue", Text = row.CurrentText, Bounds = new Rectangle(106, 12, 242, 23), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         Controls.Add(new Label { Text = "Name:", Bounds = new Rectangle(12, 44, 90, 18) });
-        _name = new TextBox { Name = "name", Text = name, Bounds = new Rectangle(106, 41, 242, 23) };
+        _name = new TextBox { Name = "name", Text = name, Bounds = new Rectangle(106, 41, 242, 23), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         Controls.Add(new Label { Text = "Scope:", Bounds = new Rectangle(12, 73, 90, 18) });
-        _scope = new ComboBox { Name = "scope", Bounds = new Rectangle(106, 70, 242, 23), DropDownStyle = ComboBoxStyle.DropDownList };
+        _scope = new ComboBox { Name = "scope", Bounds = new Rectangle(106, 70, 242, 23), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DropDownStyle = ComboBoxStyle.DropDownList };
         _scope.Items.AddRange(["User", "Application"]);
         _scope.SelectedIndex = 0;
-        _error = new Label { Name = "error", Bounds = new Rectangle(12, 99, 336, 18), ForeColor = SystemColors.GrayText };
-        Button ok = new() { Name = "ok", Text = "OK", Bounds = new Rectangle(192, 125, 75, 23) };
-        Button cancel = new() { Name = "cancel", Text = "Cancel", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(273, 125, 75, 23) };
+        _error = new Label { Name = "error", Bounds = new Rectangle(12, 99, 336, 18), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, ForeColor = SystemColors.GrayText };
+        Button ok = new() { Name = "ok", Text = "OK", Bounds = new Rectangle(192, 125, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+        Button cancel = new() { Name = "cancel", Text = "Cancel", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(273, 125, 75, 23), Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
         Controls.AddRange([_default, _name, _scope, _error, ok, cancel]);
         AcceptButton = ok;
         CancelButton = cancel;

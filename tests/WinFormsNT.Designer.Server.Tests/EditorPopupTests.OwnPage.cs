@@ -137,22 +137,40 @@ public sealed partial class EditorPopupTests
         }
     }
 
-    /// <summary><c>viewport/set</c> with <c>fill</c>: a resizable dialog gets the page's size; one that is not keeps its own.</summary>
+    /// <summary>
+    ///  <c>viewport/set</c> with <c>fill</c>: the dialog gets the page's size, and its controls follow: OK and Cancel keep
+    ///  their distance to the bottom right corner, something grows with the dialog, and nothing covers anything else.
+    /// </summary>
     [Theory]
-    [InlineData("ListGroupsForm", "plainList", "Items", true)]
-    [InlineData("LayoutGridForm", Table, "ColumnStyles", false)]
-    public async Task ADialogThatFillsItsPage_IsResizedWhenItMayBe(string form, string component, string property, bool resizable)
+    [InlineData("ListGroupsForm", "plainList", "Items")]
+    [InlineData("LayoutGridForm", Table, "ColumnStyles")]
+    [InlineData("ImageListForm", "imageList1", "Images")]
+    [InlineData("LoginForm", "okButton", "Image")]
+    [InlineData("LoginForm", "okButton", "DataBindings.(Advanced)")]
+    public async Task ADialogThatFillsItsPage_LaysItsControlsOutInIt(string form, string component, string property)
     {
+        static Dictionary<Control, System.Drawing.Rectangle> Layout(Form d) => d.Controls.Cast<Control>().Where(c => c.Visible).ToDictionary(c => c, c => c.Bounds);
+
         (TestClient client, int documentId, _) = await OpenAsync(form);
         await using (client)
         {
             JsonElement opened = await CallAsync(client, "property/openEditor", new { documentId, componentIds = new[] { component }, name = property });
             Dialog dialog = new(this, client, opened.GetProperty("editorDocumentId").GetInt32());
-            Assert.Equal(resizable, opened.GetProperty("resizable").GetBoolean());
+            Assert.True(opened.GetProperty("resizable").GetBoolean());
             System.Drawing.Size before = await dialog.ReadAsync(d => d.ClientSize);
-            System.Drawing.Size page = new(before.Width + 120, before.Height + 90);
+            Dictionary<Control, System.Drawing.Rectangle> small = await dialog.ReadAsync(Layout);
+            System.Drawing.Size page = new(before.Width + 520, before.Height + 310);
             await CallAsync(client, "viewport/set", new { documentId = dialog.EditorId, zoom = 1.0, dpr = 1.0, scrollX = 0, scrollY = 0, width = page.Width, height = page.Height, visibleArea = new { x = 0, y = 0, width = page.Width, height = page.Height }, fill = true });
-            Assert.Equal(resizable ? page : before, await dialog.ReadAsync(d => d.ClientSize));
+            Assert.Equal(page, await dialog.ReadAsync(d => d.ClientSize));
+            await SaveScreenshotAsync(dialog.EditorId, "-fill-" + component + property.Length);
+
+            Dictionary<Control, System.Drawing.Rectangle> large = await dialog.ReadAsync(Layout);
+            Assert.All(large.Where(c => c.Key is Button { DialogResult: DialogResult.OK or DialogResult.Cancel }), c =>
+                Assert.Equal((before.Width - small[c.Key].Right, before.Height - small[c.Key].Bottom), (page.Width - c.Value.Right, page.Height - c.Value.Bottom)));
+            Assert.Contains(large, c => c.Value.Width >= small[c.Key].Width + 500 && c.Key is not Label);
+            Assert.Contains(large, c => c.Value.Height >= small[c.Key].Height + 300);
+            Assert.All(large, c => Assert.DoesNotContain(large, o => o.Key != c.Key && o.Value.IntersectsWith(c.Value) && !small[o.Key].IntersectsWith(small[c.Key])));
+
             await CallAsync(client, "document/close", new { documentId = dialog.EditorId });
             Assert.False(await ClosedAsync(client));
         }
