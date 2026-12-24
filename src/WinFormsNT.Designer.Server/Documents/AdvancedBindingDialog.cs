@@ -10,13 +10,13 @@ using System.Windows.Forms.Design;
 namespace WinFormsNT.Designer.Server.Documents;
 
 /// <summary>One property's binding as the Advanced dialog edits it; a null <see cref="Member"/> is no binding.</summary>
-internal sealed record BindingSpec(string? Source, string? Member, DataSourceUpdateMode UpdateMode, string? NullValue, string FormatString)
+internal sealed record BindingSpec(string? Source, string? Member, DataSourceUpdateMode UpdateMode, string? NullValue, string FormatString, bool FormattingEnabled = true)
 {
     public static BindingSpec None { get; } = new(null, null, DataSourceUpdateMode.OnValidation, null, "");
 
     public static BindingSpec Of(Binding? binding) => binding is null
         ? None
-        : new(binding.DataSource is IComponent { Site.Name: { } source } ? source : null, binding.BindingMemberInfo.BindingMember, binding.DataSourceUpdateMode, binding.NullValue as string, binding.FormatString ?? "");
+        : new(binding.DataSource is IComponent { Site.Name: { } source } ? source : null, binding.BindingMemberInfo.BindingMember, binding.DataSourceUpdateMode, binding.NullValue as string, binding.FormatString ?? "", binding.FormattingEnabled);
 }
 
 /// <summary>What the Advanced dialog changed: the bindings it changed, by property (DB.3).</summary>
@@ -120,11 +120,11 @@ internal sealed class AdvancedBindingDialog : Form
             ? spec with { Source = item[..dash], Member = item[(dash + 3)..] }
             : spec with { Source = null, Member = null });
         _updateMode.SelectedIndexChanged += (_, _) => Update(spec => spec with { UpdateMode = Enum.Parse<DataSourceUpdateMode>((string)_updateMode.SelectedItem!) });
-        _nullValue.TextChanged += (_, _) => Update(spec => spec with { NullValue = _nullValue.Text.Length == 0 ? null : _nullValue.Text });
-        _formatType.SelectedIndexChanged += (_, _) => Update(spec => spec with { FormatString = FormatOf(_formatType.SelectedIndex) });
-        _decimals.ValueChanged += (_, _) => Update(spec => spec with { FormatString = FormatOf(_formatType.SelectedIndex) });
-        _custom.TextChanged += (_, _) => Update(spec => spec with { FormatString = FormatOf(_formatType.SelectedIndex) });
-        _dateFormats.SelectedIndexChanged += (_, _) => Update(spec => spec with { FormatString = FormatOf(_formatType.SelectedIndex) });
+        _nullValue.TextChanged += (_, _) => Update(spec => WithFormatting(spec with { NullValue = _nullValue.Text.Length == 0 ? null : _nullValue.Text }));
+        _formatType.SelectedIndexChanged += (_, _) => Update(spec => WithFormatting(spec with { FormatString = FormatOf(_formatType.SelectedIndex) }));
+        _decimals.ValueChanged += (_, _) => Update(spec => WithFormatting(spec with { FormatString = FormatOf(_formatType.SelectedIndex) }));
+        _custom.TextChanged += (_, _) => Update(spec => WithFormatting(spec with { FormatString = FormatOf(_formatType.SelectedIndex) }));
+        _dateFormats.SelectedIndexChanged += (_, _) => Update(spec => WithFormatting(spec with { FormatString = FormatOf(_formatType.SelectedIndex) }));
 
         // The property bound by default (Text, or the first bound one) is selected first.
         string first = properties.FirstOrDefault(p => _specs[p].Member is not null) ?? (properties.Contains("Text") ? "Text" : properties.FirstOrDefault() ?? "");
@@ -133,6 +133,13 @@ internal sealed class AdvancedBindingDialog : Form
 
     /// <summary>The bindings changed (read after OK).</summary>
     public IReadOnlyDictionary<string, BindingSpec> Changed => _specs.Where(p => p.Value != _original[p.Key]).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+
+    /// <summary>
+    ///  A binding uses its format and null value only with formatting enabled, so setting one enables it. Without
+    ///  either, the binding keeps what its code says.
+    /// </summary>
+    private static BindingSpec WithFormatting(BindingSpec spec)
+        => spec.FormatString.Length > 0 || spec.NullValue is not null ? spec with { FormattingEnabled = true } : spec;
 
     /// <summary>The format type of a format string: its index in <see cref="FormatTypes"/>.</summary>
     public static int FormatTypeOf(string format) => format switch

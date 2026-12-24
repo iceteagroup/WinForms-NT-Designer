@@ -63,7 +63,7 @@ public sealed partial class DocumentHost
     }
 
     /// <summary>Writes what the Advanced dialog changed, in one undo step.</summary>
-    private static TextEdit? AdvancedBindingsChange(DesignerFile file, string componentId, AdvancedBindings bindings)
+    internal static TextEdit? AdvancedBindingsChange(DesignerFile file, string componentId, AdvancedBindings bindings)
     {
         return file.Apply("Edit DataBindings", editor =>
         {
@@ -71,7 +71,7 @@ public sealed partial class DocumentHost
             {
                 editor.SetBinding(componentId, property, spec.Member is null || spec.Source is null
                     ? null
-                    : DesignerCodeEditor.BindingCode(property, $"this.{spec.Source}", spec.Member, true, spec.UpdateMode.ToString(), spec.NullValue is null ? null : CodeValueWriter.Write(spec.NullValue), spec.FormatString));
+                    : DesignerCodeEditor.BindingCode(property, $"this.{spec.Source}", spec.Member, spec.FormattingEnabled, spec.UpdateMode.ToString(), spec.NullValue is null ? null : CodeValueWriter.Write(spec.NullValue), spec.FormatString));
             }
         });
     }
