@@ -77,7 +77,7 @@ describe("startSession", () => {
 
 describe("page parameters", () => {
   it("reads the token from the fragment and the host from the query", () => {
-    expect(readPageParameters("http://127.0.0.1:1/?host=vscode&open=sample%3Abasic#token=abc%2B1")).toEqual({ token: "abc+1", host: "vscode", open: "sample:basic", view: null, hostTheme: null, panelsHidden: false, language: null, hostStatus: false });
+    expect(readPageParameters("http://127.0.0.1:1/?host=vscode&open=sample%3Abasic#token=abc%2B1")).toEqual({ token: "abc+1", host: "vscode", open: "sample:basic", view: null, hostTheme: null, panelsHidden: false, hostDialogs: false, language: null, hostStatus: false });
   });
 
   it("reads the IDE's language from the query", () => {
@@ -85,7 +85,7 @@ describe("page parameters", () => {
   });
 
   it("defaults to standalone and an empty token", () => {
-    expect(readPageParameters("http://127.0.0.1:1/?host=emacs")).toEqual({ token: "", host: "standalone", open: null, view: null, hostTheme: null, panelsHidden: false, language: null, hostStatus: false });
+    expect(readPageParameters("http://127.0.0.1:1/?host=emacs")).toEqual({ token: "", host: "standalone", open: null, view: null, hostTheme: null, panelsHidden: false, hostDialogs: false, language: null, hostStatus: false });
   });
 
   it("reads the IDE's theme (light or dark) from the query", () => {

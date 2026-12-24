@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using WinFormsNT.Designer.Protocol.JsonRpc;
 using WinFormsNT.Designer.Server.Documents;
 using WinFormsNT.Designer.Server.Mcp;
 
@@ -659,11 +660,11 @@ public sealed class TableStylesDialogTests : FormServerTests
     }
 
     /// <summary>
-    ///  A change of the form from the surface while the dialog is open (a track's menu) loads the design again, which
-    ///  ends the dialog as cancelled: nothing of it is applied to the table it was not opened on.
+    ///  A change of the form from the surface while the dialog is open (a track's menu) is refused: the dialog holds the
+    ///  form until it closes. The dialog goes on, and the same change is taken once it was cancelled.
     /// </summary>
     [Fact]
-    public async Task AChangeFromTheSurface_EndsTheOpenDialog_AsCancelled()
+    public async Task AChangeFromTheSurface_IsRefused_WhileTheDialogIsOpen()
     {
         (TestClient client, int documentId, _) = await OpenAsync("LayoutGridForm");
         await using (client)
@@ -676,15 +677,19 @@ public sealed class TableStylesDialogTests : FormServerTests
             string adornerId = $"{Table}:column:0";
             JsonElement top = Assert.Single((await CallAsync(client, "adorner/menu", new { documentId, adornerId })).GetProperty("items").EnumerateArray());
             string itemId = top.GetProperty("items").EnumerateArray().First(i => i.GetProperty("label").GetString() == "Insert Column Before").GetProperty("id").GetString()!;
-            client.Notifications.Clear();
-            await CallAsync(client, "adorner/menuInvoke", new { documentId, adornerId, itemId });
-            Assert.False(await ClosedAsync(client));
-            string changed = Text(documentId);
-            Assert.Contains("this.tableLayoutPanel1.ColumnCount = 3;", changed, StringComparison.Ordinal);
-            Assert.Equal(3, Styles(documentId, Table, "RowStyles").Length);
-            Assert.Empty(await Core.Platform.UiThread.Current.InvokeAsync(() => Application.OpenForms.OfType<TableStylesDialog>().ToArray()));
+            string original = Text(documentId);
+            JsonElement refused = await client.RequestAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 9001, method = "adorner/menuInvoke", @params = new { documentId, adornerId, itemId } }));
+            Assert.Equal(RpcErrorCodes.DocumentReadOnly, refused.GetProperty("error").GetProperty("code").GetInt32());
+            Assert.Equal(original, Text(documentId));
 
-            // One undo step: the menu's. The dialog left none.
+            await dialog.ClickAsync("cancel");
+            Assert.False(await ClosedAsync(client));
+            Assert.Equal(original, Text(documentId));
+
+            // One undo step then: the menu's. The dialog left none.
+            await CallAsync(client, "adorner/menuInvoke", new { documentId, adornerId, itemId });
+            Assert.Contains("this.tableLayoutPanel1.ColumnCount = 3;", Text(documentId), StringComparison.Ordinal);
+            Assert.Equal(3, Styles(documentId, Table, "RowStyles").Length);
             await CallAsync(client, "undo", new { documentId });
             Assert.False(await CanUndoAsync(client, documentId));
         }

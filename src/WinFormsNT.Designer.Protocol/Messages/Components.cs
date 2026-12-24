@@ -122,7 +122,16 @@ public sealed record PropertyOpenEditorParams(int DocumentId, IReadOnlyList<stri
 public sealed record DesignerOpenDocumentParams(string Path);
 
 /// <summary><c>editor/shown</c>: an editor a view opened with <c>InOwner</c> shows in this page.</summary>
-public sealed record EditorShownParams(int DocumentId, int EditorDocumentId, DesignSize Size, string ComponentId, string Property);
+public sealed record EditorShownParams(int DocumentId, int EditorDocumentId, DesignSize Size, string ComponentId, string Property)
+{
+    /// <summary>
+    ///  A dialog's client area in its surface (protocol version 26): what a page shows of it that has a caption of its own.
+    /// </summary>
+    public DesignRect? Content { get; init; }
+
+    /// <summary>The dialog's user may resize it: a page of its own can give it more room (<c>viewport/set</c>'s Fill).</summary>
+    public bool? Resizable { get; init; }
+}
 
 /// <summary>
 ///  The editor surface's own document id: frames and input for the editor use it. <see cref="Native"/>: the
@@ -131,7 +140,14 @@ public sealed record EditorShownParams(int DocumentId, int EditorDocumentId, Des
 ///  window's handle (an HWND on Windows), which the page passes to its IDE host so that the IDE owns the dialog and is
 ///  blocked while it is open, as under a modal dialog of its own; absent where the platform has none.
 /// </summary>
-public sealed record PropertyOpenEditorResult(int EditorDocumentId, DesignSize Size, bool Native = false, long? NativeHandle = null);
+public sealed record PropertyOpenEditorResult(int EditorDocumentId, DesignSize Size, bool Native = false, long? NativeHandle = null)
+{
+    /// <summary>A streamed dialog's client area, as <see cref="EditorShownParams.Content"/> (protocol version 26).</summary>
+    public DesignRect? Content { get; init; }
+
+    /// <summary>As <see cref="EditorShownParams.Resizable"/> (protocol version 26).</summary>
+    public bool? Resizable { get; init; }
+}
 
 /// <summary>
 ///  <c>editor/closed</c> (server notification): an editor surface ended, with its value written to the source

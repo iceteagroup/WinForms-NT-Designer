@@ -17,10 +17,10 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
         private static readonly string[] s_handled = { "ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "viewReady", "timings", "diagnostics", "selectionBounds", "buildProgress", "notice", "noticeCleared", "restart", "nativeDialog", "saveRequested", "commandStates" };
 
         /// <summary>The client's messages this host has no use for: ignored, as a type it does not know.</summary>
-        private static readonly string[] s_ignored = { "dirtyChanged", "nativeDialogClosed", "toolDrag", "toolDrop" };
+        private static readonly string[] s_ignored = { "dirtyChanged", "editorDialog", "editorDialogClosed", "editorDialogRoom", "nativeDialogClosed", "toolDrag", "toolDrop" };
 
-        /// <summary>The host's messages this one never sends: toolDrag, Rider's, and toolDrop, VS Code's.</summary>
-        private static readonly string[] s_notSent = { "toolDrag", "toolDrop" };
+        /// <summary>The host's messages this one never sends: toolDrag, Rider's, and toolDrop and editorDialog, VS Code's.</summary>
+        private static readonly string[] s_notSent = { "editorDialog", "toolDrag", "toolDrop" };
 
         private sealed class Fixture
         {

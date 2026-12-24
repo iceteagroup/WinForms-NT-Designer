@@ -143,8 +143,6 @@ describe("the options", () => {
 
   it("the command line: the server's options, the log's only when they are set", () => {
     assert.deepStrictEqual(startArguments(options, "/p/App.csproj", 41), ["/x/server.dll", "--host", "vscode", "--port", "0", "--project", "/p/App.csproj", "--configuration", "Debug", "--parent-pid", "41"]);
-    // A local workspace: editor dialogs as windows of the system.
-    assert.deepStrictEqual(startArguments(options, "/p/App.csproj", 41, true).slice(-2), ["--dialogs", "native"]);
     assert.deepStrictEqual(
       startArguments({ dll: "/x/server.dll", configuration: "Release", mcp: true, logLevel: "none", logFile: "/logs/a b.log" }, "/p/App.csproj", 41).slice(7),
       ["--configuration", "Release", "--parent-pid", "41", "--mcp", "--log-level", "none", "--log", "/logs/a b.log"],

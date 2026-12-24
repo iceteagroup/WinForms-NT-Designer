@@ -58,10 +58,12 @@ export type ToHostMessage =
   | { type: "buildProgress"; text: string | null; cancellable: boolean }
   /** Something the page has to say that nothing else shows, for a notification of VS Code's. */
   | { type: "notice"; severity: "error" | "info"; message: string }
-  /** An editor's dialog as a window of the system, with its handle: VS Code's window owns it, modal. */
-  | { type: "nativeDialog"; handle: number }
-  /** That dialog has ended: nothing to do here (the scripts find the end themselves, or need none). */
-  | { type: "nativeDialogClosed"; handle: number };
+  /** An editor's dialog to show in a modal editor (editordialogs.ts), and its content's size in CSS pixels. */
+  | { type: "editorDialog"; editorId: number; width: number; height: number; component: string; property: string; resizable: boolean }
+  /** That dialog has ended. */
+  | { type: "editorDialogClosed"; editorId: number }
+  /** The modal editor's page: what the dialog opened over itself needs more room, or no longer does. */
+  | { type: "editorDialogRoom"; needed: boolean };
 
 /** A whole number that fits 32 bits, signed: what the bridge's numbers are. */
 function isInt(value: unknown): boolean {
@@ -133,8 +135,12 @@ function isValid(m: Record<string, unknown>): boolean {
     case "buildProgress":
       // One line of at most 120 characters (the status bar's), or none.
       return (m["text"] === null || (typeof m["text"] === "string" && m["text"].length <= 120 && !/[\r\n]/.test(m["text"]))) && typeof m["cancellable"] === "boolean";
-    case "nativeDialog":
-      return isInt(m["handle"]);
+    case "editorDialog":
+      return isInt(m["editorId"]) && isInt(m["width"]) && isInt(m["height"]) && typeof m["component"] === "string" && typeof m["property"] === "string" && typeof m["resizable"] === "boolean";
+    case "editorDialogClosed":
+      return isInt(m["editorId"]);
+    case "editorDialogRoom":
+      return typeof m["needed"] === "boolean";
     case "notice":
       return (m["severity"] === "error" || m["severity"] === "info") && typeof m["message"] === "string" && m["message"] !== "" && m["message"].length <= 500;
     default:
@@ -170,6 +176,8 @@ export const fromHost = {
   toolDrop: (itemId: string, screenX: number, screenY: number) => ({ type: "toolDrop" as const, itemId, screenX, screenY }),
   /** A build of VS Code began or ended: the server holds its reload until the end. */
   buildState: (building: boolean) => ({ type: "buildState" as const, building }),
+  /** An editor's dialog the page gave to show: show it in the page after all, or cancel it (its modal editor was closed). */
+  editorDialog: (editorId: number, action: "show" | "cancel") => ({ type: "editorDialog" as const, editorId, action }),
   /** The document is read-only for VS Code, with the reason the page shows, or editable again. */
   readOnly: (readOnly: boolean, reason?: string) => ({ type: "readOnly" as const, readOnly, ...(reason !== undefined ? { reason } : {}) }),
   /** The designer options (the settings gridSize, snapToGrid and modernCode): the ones given, at least one. */

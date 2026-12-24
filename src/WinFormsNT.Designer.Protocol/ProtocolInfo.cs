@@ -38,7 +38,10 @@ public static class ProtocolInfo
     ///  takes ToolboxListParams instead of DocumentRef, the same JSON without it), ToolboxItem.Disabled.
     ///  Version 25 (the outline's eye and padlock; optional additions): component/setDesignFlags,
     ///  OutlineNode.IsHidden and OutlineNode.IsLocked.
-    public const int Version = 25;
+    ///  Version 26 (an editor shown in another page; optional addition): document/attach of an open editor's surface,
+    ///  DocumentAttachResult.Editor, Content and Resizable of EditorShownParams and PropertyOpenEditorResult,
+    ///  ViewportSetParams.Fill.
+    public const int Version = 26;
 
     /// <summary>The WebSocket path on the server.</summary>
     public const string WebSocketPath = "/ws";

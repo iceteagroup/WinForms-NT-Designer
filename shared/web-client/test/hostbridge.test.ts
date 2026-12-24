@@ -101,6 +101,12 @@ function isToHost(data: unknown): data is ToHost {
     case "noticeCleared":
     case "restart":
       return true;
+    case "editorDialog":
+      return isInt(m["editorId"]) && isInt(m["width"]) && isInt(m["height"]) && typeof m["component"] === "string" && typeof m["property"] === "string" && typeof m["resizable"] === "boolean";
+    case "editorDialogClosed":
+      return isInt(m["editorId"]);
+    case "editorDialogRoom":
+      return typeof m["needed"] === "boolean";
     case "nativeDialog":
     case "nativeDialogClosed":
       return isInt(m["handle"]);
@@ -124,7 +130,7 @@ describe("the bridge's fixtures", () => {
 
   it("have a valid message of every type, and of no other", () => {
     // A type added to the union does not compile here until it is listed, and fails until it has a fixture.
-    const fromHost: Record<FromHost["type"], true> = { reload: true, command: true, save: true, active: true, tool: true, addTool: true, toolDrag: true, toolDrop: true, theme: true, buildState: true, readOnly: true, settings: true, cancelBuild: true };
+    const fromHost: Record<FromHost["type"], true> = { reload: true, command: true, save: true, active: true, tool: true, addTool: true, toolDrag: true, toolDrop: true, theme: true, buildState: true, readOnly: true, settings: true, cancelBuild: true, editorDialog: true };
     const toHostTypes: Record<ToHost["type"], true> = {
       ready: true,
       sourceChanged: true,
@@ -147,6 +153,9 @@ describe("the bridge's fixtures", () => {
       restart: true,
       nativeDialog: true,
       nativeDialogClosed: true,
+      editorDialog: true,
+      editorDialogClosed: true,
+      editorDialogRoom: true,
       saveRequested: true,
     };
     expect(validTypes(fixtures.fromHost)).toEqual(Object.keys(fromHost).sort());
@@ -350,6 +359,7 @@ describe("the bridge's fixtures", () => {
       () => calls.push(["cancelBuild"]),
       (drag) => calls.push(["toolDrag", drag]),
       (itemId, screenX, screenY) => calls.push(["toolDrop", itemId, screenX, screenY]),
+      (editorId, action) => calls.push(["editorDialog", editorId, action]),
     );
     // Each valid message does something; an invalid one nothing, and it does not throw.
     for (const fixture of fixtures.fromHost) {

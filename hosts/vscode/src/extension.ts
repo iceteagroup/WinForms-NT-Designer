@@ -10,8 +10,8 @@ import { configurationName, Delayed, designerSettings, logFile, logLevel, SaidOn
 import { cancelBuildCommand, debuggingChanged, DesignerBuildBar, DesignerEditorProvider, DesignerProblems, DesignerStatusBar, postToDesigners, settingsApplied, toolWindowsChanged, viewType, views, windowFocused } from "./provider";
 import { toolWindowIds, ToolWindowProvider } from "./toolwindows";
 import { FormDecorationProvider } from "./decorations";
+import { EditorDialogs } from "./editordialogs";
 import { mcpEnabled, registerMcp } from "./mcp";
-import { setExtensionPath, setMissingRequirementNotice } from "./nativedialog";
 import { findDotNet, findProject, isDesignable, isWinFormsNTForm, ServerManager, SupersededStart } from "./server";
 import { registerTemplates } from "./templates";
 import { checkRequirements, registerDebugging, type DebuggingHost } from "./debugging";
@@ -90,12 +90,9 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   const statusBar = new DesignerStatusBar();
   // The designer server's build in the status bar, with Cancel.
   const buildBar = new DesignerBuildBar();
-  // A local workspace's servers run on the user's desktop: editor dialogs as windows of the system, owned by VS Code's
-  // window; a remote one's run elsewhere and keep them in the page.
-  setExtensionPath(context.extensionPath);
-  // python3 is a requirement on Linux: its absence is said once, not only in the log.
-  setMissingRequirementNotice((text) => void vscode.window.showWarningMessage(text));
-  const manager = new ServerManager(serverDll, (line) => output.appendLine(line), mcpEnabled, configuration, findDotNet() ?? "dotnet", startTimeout, logging, () => vscode.env.remoteName === undefined);
+  // The editors' dialogs in VS Code's modal editor.
+  const dialogs = new EditorDialogs((line) => output.appendLine(line));
+  const manager = new ServerManager(serverDll, (line) => output.appendLine(line), mcpEnabled, configuration, findDotNet() ?? "dotnet", startTimeout, logging);
   servers = manager;
   // A setting a server is started with changed: the servers it concerns are restarted at once, a moment after the
   // last change (the Settings editor writes a text while it is typed).
@@ -164,7 +161,9 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       const decorations = new FormDecorationProvider();
       return vscode.Disposable.from(decorations, vscode.window.registerFileDecorationProvider(decorations));
     })(),
-    vscode.window.registerCustomEditorProvider(viewType, new DesignerEditorProvider(servers, state, (line) => output.appendLine(line), problems, statusBar, buildBar, context.extensionUri), { webviewOptions: { retainContextWhenHidden: true } }),
+    dialogs,
+    dialogs.register(),
+    vscode.window.registerCustomEditorProvider(viewType, new DesignerEditorProvider(servers, state, (line) => output.appendLine(line), problems, statusBar, buildBar, dialogs, context.extensionUri), { webviewOptions: { retainContextWhenHidden: true } }),
     // The toolbox, properties and outline as tool windows, following the active designer.
     ...(["toolbox", "properties", "outline"] as const).map((kind) =>
       vscode.window.registerWebviewViewProvider(toolWindowIds[kind], new ToolWindowProvider(kind, buildBar), { webviewOptions: { retainContextWhenHidden: true } }),

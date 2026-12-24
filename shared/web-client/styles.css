@@ -2022,6 +2022,24 @@ body[data-view="toolbox"] #outline {
   display: none;
 }
 
+/* An editor's dialog alone (an IDE's modal editor): the page around it has the dialog's own color, Control of
+   src/WinFormsNT.Designer.Server/Themes/designer-light.json and designer-dark.json. */
+body[data-view="editor"] {
+  background: #f8f8f8;
+}
+
+:root[data-theme="dark"] body[data-view="editor"] {
+  background: #1f1f1f;
+}
+
+body[data-view="editor"] #notice {
+  position: fixed;
+}
+
+body[data-view="editor"] #editor-popup {
+  filter: none;
+}
+
 body[data-view="toolbox"] #toolbox {
   flex: 1;
   width: auto;

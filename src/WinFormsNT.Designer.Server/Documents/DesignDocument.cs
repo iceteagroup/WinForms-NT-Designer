@@ -186,6 +186,15 @@ public sealed class DesignDocument : IDisposable
 
     private string? _readOnlyReason;
 
+    /// <summary>Whether an editor's dialog is open on the document: nothing else changes it until the dialog has ended.</summary>
+    public bool DialogOpen
+    {
+        get => Volatile.Read(ref _dialogOpen);
+        set => Volatile.Write(ref _dialogOpen, value);
+    }
+
+    private bool _dialogOpen;
+
     /// <summary>Whether the client was sent a glyph layer with adorners (an empty one clears it when they are gone).</summary>
     public bool HasAdornerLayer { get; set; }
 
@@ -362,6 +371,9 @@ public sealed class DesignDocument : IDisposable
         ui.Platform.WindowCreated += OnCreated;
         try
         {
+            // Headless also inside the loop of an editor's dialog that is a window of the system (EditorScope): a form
+            // opened or loaded again meanwhile is never one.
+            using IDisposable streamed = ui.Platform.StreamedScope();
             form.Show();
 
             // Showing activates the form, which focuses its first control: a text box would then blink a caret (a

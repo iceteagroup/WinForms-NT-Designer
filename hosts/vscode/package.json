@@ -40,6 +40,16 @@
           }
         ],
         "priority": "option"
+      },
+      {
+        "viewType": "winformsNT.editorDialog",
+        "displayName": "WinForms NT Editor Dialog",
+        "selector": [
+          {
+            "filenamePattern": "*.winformsnt-dialog"
+          }
+        ],
+        "priority": "option"
       }
     ],
     "commands": [

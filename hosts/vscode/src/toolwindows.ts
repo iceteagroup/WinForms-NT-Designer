@@ -6,7 +6,6 @@ import { fromHost, toHost } from "./messages";
 import { plainMessage } from "./buildstatus";
 import { panelPage } from "./pages";
 import { onViewsChanged, openProjectFile, views, type DesignerBuildBar } from "./provider";
-import { ownNativeDialog } from "./nativedialog";
 
 export type ToolWindowKind = "toolbox" | "properties" | "outline";
 
@@ -17,7 +16,7 @@ export const toolWindowIds: Record<ToolWindowKind, string> = {
 };
 
 /** The address of a tool window's page: the panel attached to a document of the designer server. */
-export function toolWindowUrl(base: string, kind: ToolWindowKind, documentId: number, theme: "light" | "dark", token: string, language?: string): string {
+export function toolWindowUrl(base: string, kind: ToolWindowKind | "editor", documentId: number, theme: "light" | "dark", token: string, language?: string): string {
   return `${base}?view=${kind}&attach=${documentId}&host=vscode&status=host&theme=${theme}${language ? `&lang=${encodeURIComponent(language)}` : ""}#token=${token}`;
 }
 
@@ -76,9 +75,6 @@ export class ToolWindowProvider implements vscode.WebviewViewProvider {
         active?.post(fromHost.tool(message.itemId));
       } else if (message?.type === "openFile" && active) {
         await openProjectFile(active.projectDirectory, message.path, message.line, message.column);
-      } else if (message?.type === "nativeDialog") {
-        // An editor's dialog opened from a tool window as a window of the system: modal over VS Code.
-        ownNativeDialog(message.handle, () => undefined);
       } else if (message?.type === "buildProgress") {
         this.buildBar?.builds.set(this.buildKey, message.text, message.cancellable);
       } else if (message?.type === "toolWindow") {

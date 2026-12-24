@@ -5,7 +5,7 @@ model, and notes where the WPF-NT and MAUI-NT designers differ. Every statement 
 (paths are relative to this repository unless they name another one). The vendor-facing reference stays
 [EXTENDING.md](EXTENDING.md); this document is the "how it works" companion and should not duplicate its API tables.
 
-Checked against `main` at `1b6e05f` (December 2026), protocol version 25
+Checked against `main` at `1b6e05f` (December 2026), protocol version 26
 (`src/WinFormsNT.Designer.Protocol/ProtocolInfo.cs`). The design-time services (section 9.5) and API level 4 closed
 the service gaps and are on `main` since `1b6e05f`.
 
@@ -235,6 +235,12 @@ headless as a surface of its own and streams it into a popup. This is the only k
 pointer and keyboard (`input/pointer`, `input/key`), so the editor works in every IDE with no web or IDE code. The
 editor ends with `context.Commit(value)` (one undo step) or `Cancel()`. What the editor's own controls open (a combo
 list) comes as popup surfaces (`shared/web-client/src/propertyeditor.ts`).
+
+In VS Code a dialog is shown in a modal editor (`hosts/vscode/src/editordialogs.ts`): a second page takes the dialog over
+with `document/attach` of its surface. Closing the modal editor cancels the dialog. Where VS Code has no modal editors
+(before 1.110, or `workbench.editor.useModal` is `off`) the dialog is in the designer's page. In every host the form
+refuses edits while a dialog is open on it, and holds the host's reloads until it has ended
+(`Documents/DocumentHost.DialogLock.cs`).
 
 Editor resolution when a property names no `PropertyEditor` (`Documents/EditorCatalog.cs`,
 `DocumentHost.TypeEditors.cs`, `FallbackEditors.cs`): the designer's own editors (images, image lists, data sources,

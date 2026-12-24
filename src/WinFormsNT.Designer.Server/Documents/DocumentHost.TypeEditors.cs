@@ -207,6 +207,7 @@ public sealed partial class DocumentHost
                         {
                             _editors[editorId] = document.Id;
                             _typeEditors[editorId] = service;
+                            document.DialogOpen = true;
                         }
 
                         shown.TrySetResult(surface);
@@ -249,6 +250,7 @@ public sealed partial class DocumentHost
                         {
                             _editors[editorId] = document.Id;
                             _typeEditors[editorId] = service;
+                            document.DialogOpen = true;
                         }
 
                         shown.TrySetResult(null);
@@ -463,10 +465,11 @@ public sealed partial class DocumentHost
 
         DesignDocument? surface = await shown.Task.ConfigureAwait(false);
         DesignSize size = surface is null ? new(0, 0) : new(surface.RootBounds.Width, surface.RootBounds.Height);
+        DialogContent? content = surface is null ? null : await DialogContentAsync(surface).ConfigureAwait(false);
         // A native dialog is shown by the system: no page shows it.
         if (surface is not null)
         {
-            await ShownInOwnerAsync(inOwner, document.Id, editorId, size, componentId, name).ConfigureAwait(false);
+            await ShownInOwnerAsync(inOwner, document.Id, editorId, size, componentId, name, content).ConfigureAwait(false);
         }
 
         if (Volatile.Read(ref baseNote) is { } note)
@@ -475,7 +478,7 @@ public sealed partial class DocumentHost
         }
 
         long handle = Interlocked.Read(ref nativeHandle);
-        return new PropertyOpenEditorResult(editorId, size, Native: surface is null, NativeHandle: surface is null && handle != 0 ? handle : null);
+        return new PropertyOpenEditorResult(editorId, size, Native: surface is null, NativeHandle: surface is null && handle != 0 ? handle : null) { Content = content?.Client, Resizable = content?.Resizable };
     }
 
     /// <summary>

@@ -105,10 +105,6 @@ and the debugger in WSL (`~/vsdbg`). Without WSLg it offers `wsl --update`.
 
 - The .NET SDK, 10 or later (`dotnet`, found on the PATH, through `DOTNET_ROOT` or in its default installation folder),
   and a C# extension for IntelliSense and debugging: see [Running and debugging](#running-and-debugging).
-- **Linux only: `python3`** (any 3.x, standard library only; most distributions have it). It keeps an editor's dialog
-  (a collection editor, a color picker) above VS Code's window under X11 or XWayland
-  (`resources/native-dialog-x11.py`). Without it the dialog still works but opens as a separate window, and the extension
-  says once what to install. Windows uses PowerShell, which is part of Windows; macOS needs nothing.
 
 ## Known limits
 

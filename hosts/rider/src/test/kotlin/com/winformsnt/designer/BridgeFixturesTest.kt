@@ -23,7 +23,7 @@ class BridgeFixturesTest {
     private val handled = setOf("ready", "sourceChanged", "openFile", "openDesigner", "toolWindow", "tool", "addTool", "toolDrag", "viewReady", "timings", "selectionBounds", "buildProgress", "notice", "restart", "nativeDialog", "nativeDialogClosed", "saveRequested")
 
     /** The client's messages this plugin has no use for: ignored, as a type it does not know. */
-    private val ignored = setOf("commandStates", "dirtyChanged", "noticeCleared", "toolDrop")
+    private val ignored = setOf("commandStates", "dirtyChanged", "noticeCleared", "toolDrop", "editorDialog", "editorDialogClosed", "editorDialogRoom")
 
     /**
      * The client's message this plugin does not handle, so ignores: diagnostics. Rider's
@@ -31,8 +31,8 @@ class BridgeFixturesTest {
      */
     private val notYet = setOf("diagnostics")
 
-    /** The messages of a host this plugin never sends: toolDrop, VS Code's (the theme since D-393: its colors go with it). */
-    private val notSent = setOf("toolDrop")
+    /** The messages of a host this plugin never sends: toolDrop and editorDialog, VS Code's (the theme since D-393: its colors go with it). */
+    private val notSent = setOf("toolDrop", "editorDialog")
 
     private fun fixtures(direction: String): List<Fixture> {
         var folder: File? = File("").absoluteFile

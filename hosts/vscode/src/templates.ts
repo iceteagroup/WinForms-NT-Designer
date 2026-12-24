@@ -7,8 +7,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { listBaseClasses, pickBaseClass, type BaseClassKind } from "./baseclasses";
-import { ownNativeDialog } from "./nativedialog";
+import { listBaseClasses, type BaseClassKind } from "./baseclasses";
 import { findProject, isWinFormsNTProject, type ServerManager } from "./server";
 import { bundledPack, installedVersion, itemArguments, nameProblem, needsInstall, pack, projectArguments, type TemplateInfo } from "./templatepack";
 
@@ -124,7 +123,7 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
     else if (open === "Add to Workspace") vscode.workspace.updateWorkspaceFolders(vscode.workspace.workspaceFolders?.length ?? 0, 0, { uri: targetUri });
   };
 
-  /** The class an inherited item of a project inherits from: the designer's Inheritance Picker, else a list of VS Code's; undefined when cancelled. */
+  /** The class an inherited item of a project inherits from, chosen in a list of VS Code's; undefined when cancelled. */
   const askBaseClass = async (project: string, kind: BaseClassKind, name: string): Promise<string | undefined> => {
     // The server's start and the project's build, which can be cancelled; the picker then opens at once.
     const found = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Finding the classes ${name} can inherit from`, cancellable: true }, async (_, cancelled) => {
@@ -133,15 +132,12 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
         ended.abort();
         resolve(undefined);
       }));
-      const listed = servers().get(project).then(async (server) => ({ server, list: await listBaseClasses(server, kind, ended.signal) }));
+      const listed = servers().get(project).then((server) => listBaseClasses(server, kind, ended.signal));
       listed.catch(() => undefined);
       return Promise.race([listed, stopped]);
     });
     if (!found) return undefined;
-    const { server, list } = found;
-    const theme = vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Light || vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.HighContrastLight ? "light" : "dark";
-    const picked = await pickBaseClass(server, kind, name, theme, handle => ownNativeDialog(handle, line => output.appendLine(line)));
-    if (picked !== undefined) return picked ?? undefined;
+    const list = found;
     if (list.notice) void vscode.window.showWarningMessage(list.notice);
     if (list.classes.length === 0) {
       if (!list.notice) void vscode.window.showInformationMessage(`There is no ${kind === "form" ? "form" : "user control"} to inherit from in the project, its references or its packages.`);
