@@ -105,6 +105,12 @@ public sealed partial class DocumentHost
         };
 
         ActionItem described = new($"{index}:{(member.Length > 0 ? member : item.DisplayName)}", kind, item.DisplayName, item.Category ?? "") { Description = item.Description };
+        // A property marked with [DesignerActionList]: the grid's row of it.
+        if (list is MarkedPropertiesActions marked)
+        {
+            return marked.Find(member) is { } own ? described with { Property = Item(design, [list.Component], [own], member) } : described;
+        }
+
         if (item is DesignerActionPropertyItem property && list.GetType().GetProperty(property.MemberName, BindingFlags.Public | BindingFlags.Instance) is { } info)
         {
             object? value = info.GetValue(list);
@@ -270,14 +276,22 @@ public sealed partial class DocumentHost
 
         // An item that only opens an editor (Edit Items, Choose Image) takes no value: refused here, not as a failure of
         // its designer.
-        if (item is DesignerActionPropertyItem readOnly && list.GetType().GetProperty(readOnly.MemberName, BindingFlags.Public | BindingFlags.Instance) is { CanWrite: false })
+        PropertyDescriptor? marked = (list as MarkedPropertiesActions)?.Find(parts[1]);
+        if (marked?.IsReadOnly
+            ?? (item is DesignerActionPropertyItem readOnly && list.GetType().GetProperty(readOnly.MemberName, BindingFlags.Public | BindingFlags.Instance) is { CanWrite: false }))
         {
             throw new RpcException(RpcErrorCodes.InvalidParams, $"{item.DisplayName} is changed in its editor, not by a value.");
         }
 
         return (component, _ =>
         {
-            if (item is DesignerActionPropertyItem property)
+            if (marked is not null)
+            {
+                marked.SetValue(component, p.Value is { ValueKind: JsonValueKind.String } text && !typeof(IComponent).IsAssignableFrom(marked.PropertyType)
+                    ? marked.Converter.ConvertFromString(Context(design, component, marked), CultureInfo.InvariantCulture, text.GetString()!)
+                    : Convert(design, p.Value, marked.PropertyType));
+            }
+            else if (item is DesignerActionPropertyItem property)
             {
                 PropertyInfo info = list.GetType().GetProperty(property.MemberName, BindingFlags.Public | BindingFlags.Instance)
                     ?? throw new RpcException(RpcErrorCodes.NotFound, $"The action list has no property {property.MemberName}.");

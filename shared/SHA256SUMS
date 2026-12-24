@@ -124,7 +124,7 @@ c7b9a22c10d5177c64f9c14e523261e964b2e5be1e0db5129cb239a8c65f0200  ./web-client/s
 e5d12fba8989a73b9b8d0f4ea52a66e9f5f3a9c9298518c3a95cbafdb5b9e854  ./web-client/src/colors.ts
 0531c7a9a7efb557406cc8c368c3fc2ebdadf6cb4a442c262f7a34b5a471d150  ./web-client/src/contextmenu.ts
 b10fc7eceabb9476d890e9c72df2577abc34fa3db6bff75707a7db1667fda3a9  ./web-client/src/dropslots.ts
-8c9e42ebabdbb004da5a0d75975bde3e7c572a312ac0f6da38d218f48c996a46  ./web-client/src/editor.ts
+4422a45ecff3775f079de392c12914bd0bfb6590519aafd31b9bf5a50f046aee  ./web-client/src/editor.ts
 461237a431328348bbb246e9d166bdb68c152e009a03daf21f6b6f1b9c8c1880  ./web-client/src/fonteditor.ts
 1629e11e1e9a869ebdc6fb3c8b2280015d6817398aa83237a406244b3067961d  ./web-client/src/fontproperty.ts
 dc711a6da23c4141a07022b86570f8b1f626d9e6ec8206ffdaf0bea278576337  ./web-client/src/glyphs.ts
@@ -151,7 +151,7 @@ b2c49f9f957b0c592ec115fb25b7719c2983a4fef6743e94001217e319a3e3a0  ./web-client/s
 c634d6ab28b01d8378de27f131c856336158d25495d4617df52c56407caf2793  ./web-client/src/screenpoint.ts
 e27a05b036c8f56caf035057df0e586206e9cd6f6674e97aee67875ce8b605e2  ./web-client/src/selectpopup.ts
 6cd37c95fdc55efe07101430d8b00969f0d813add6527f4c7414dac9039bb3a3  ./web-client/src/session.ts
-114e682db784b64ddfa1d71e73b2fac3de4acab2ab1a02195f9507f1edfe3adf  ./web-client/src/smarttag.ts
+101d35125d4b64e8a220e6218694fe0c45ca005fbdfea33e1fdbd0df72652314  ./web-client/src/smarttag.ts
 86338e7fd1e199a9d307183c6f4e0b14e13c9eef85bdd614ec2c19d250e840ff  ./web-client/src/snap.ts
 01b2f84382e7321d88628518d2a2c8ccc265e102f855601a88a022e299348096  ./web-client/src/splitters.ts
 16a1f4f225e08c92cbe8c597b28e8c7e2c09014c0c4520ea0a8c9f4077da2a26  ./web-client/src/surface.ts

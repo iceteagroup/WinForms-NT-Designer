@@ -93,9 +93,36 @@ public static class ComponentDesigners
     /// <summary>The snaplines of a control's designer (its own lines; the host adds edges, margins and padding).</summary>
     public static IReadOnlyList<SnapLine> SnapLines(LoadedDesign design, Control control) => Call<ControlDesigner, IReadOnlyList<SnapLine>>(design, control, d => [.. d.SnapLines]);
 
-    /// <summary>The smart tag's action lists of a component: its designer's, then those added with the design's DesignerActionService.</summary>
+    /// <summary>
+    ///  The smart tag's action lists of a component: its designer's, those added with the design's
+    ///  DesignerActionService, and the properties its type marks with <c>[DesignerActionList]</c>
+    ///  (<see cref="MarkedPropertiesActions"/>), except those another list has. Dock in Parent Container stays last.
+    /// </summary>
     public static IReadOnlyList<DesignerActionList> ActionLists(LoadedDesign design, IComponent component)
-        => [.. Call<ComponentDesigner, IReadOnlyList<DesignerActionList>>(design, component, d => [.. d.ActionLists]), .. DocumentHost.DesignActions.Added(design, component)];
+    {
+        List<DesignerActionList> lists = [.. Call<ComponentDesigner, IReadOnlyList<DesignerActionList>>(design, component, d => [.. d.ActionLists]), .. DocumentHost.DesignActions.Added(design, component)];
+        PropertyDescriptor[] marked = MarkedPropertiesActions.Marked(component);
+        if (marked.Length > 0)
+        {
+            HashSet<string> listed = [.. lists.SelectMany(l => Items(design, l)).OfType<DesignerActionPropertyItem>().Select(i => i.MemberName)];
+            marked = [.. marked.Where(p => !listed.Contains(p.Name))];
+        }
+
+        if (marked.Length > 0)
+        {
+            int dock = lists.FindIndex(l => l is DockActions);
+            lists.Insert(dock < 0 ? lists.Count : dock, new MarkedPropertiesActions(component, marked));
+        }
+
+        return lists;
+    }
+
+    /// <summary>
+    ///  Whether a component just added from the toolbox shows its smart tag: it has an item, and the item's list does not
+    ///  refuse (<see cref="DesignerActionList.AutoShow"/>).
+    /// </summary>
+    public static bool ShowsActionsWhenAdded(LoadedDesign design, IComponent component)
+        => ActionLists(design, component).Any(l => Call<ComponentDesigner, bool>(design, component, _ => l.AutoShow) && Items(design, l).Count > 0);
 
     /// <summary>The items of an action list, through the same fault isolation as its designer.</summary>
     public static IReadOnlyList<DesignerActionItem> Items(LoadedDesign design, DesignerActionList list)

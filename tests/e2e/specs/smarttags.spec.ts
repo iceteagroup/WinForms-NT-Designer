@@ -102,7 +102,7 @@ test("a combo box's smart tag shows Data source, whose … opens the DataSource 
   await expect(grid).toHaveValue("");
 });
 
-test("a tab control dropped from the toolbox shows its smart tag at once; a button does not", async ({ page }) => {
+test("a control dropped from the toolbox shows its smart tag at once; a button has none; a paste shows none", async ({ page }) => {
   const url = new URL(server.url);
   url.search = "?open=LayoutForm.cs";
   await page.goto(url.toString());
@@ -121,11 +121,26 @@ test("a tab control dropped from the toolbox shows its smart tag at once; a butt
   await expect(panel).toHaveAttribute("data-component", "tabControl1");
   await expect(panel).toContainText("Add Tab");
 
-  // A button has no list that asks for it: the panel of the tab control closes and none opens.
+  // A button has no smart tag: the panel of the tab control closes and none opens.
   await page.locator('#toolbox button[data-item="System.Windows.Forms.Button"]').click();
   await page.mouse.click(box.x + 250, box.y + 50);
   await expect(overlay).toHaveAttribute("data-added", "button1");
   await expect(overlay).toHaveAttribute("data-selection", "button1");
+  await expect(panel).toBeHidden();
+
+  // A combo box shows its own; Escape closes it, and its copy, pasted, does not show one.
+  await page.locator('#toolbox button[data-item="System.Windows.Forms.ComboBox"]').click();
+  await page.mouse.click(box.x + 250, box.y + 90);
+  await expect(overlay).toHaveAttribute("data-added", /comboBox/);
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("Edit Items");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  const added = await overlay.getAttribute("data-added");
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await expect(overlay).not.toHaveAttribute("data-selection", added!);
+  await expect.poll(async () => (await glyphs(page)).some((g) => g.kind === "smartTag" && g.componentId !== added)).toBe(true);
   await expect(panel).toBeHidden();
 });
 

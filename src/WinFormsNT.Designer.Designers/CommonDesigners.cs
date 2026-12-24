@@ -287,10 +287,6 @@ public class TabControlDesigner : ParentControlDesigner
 /// <summary>A tab control's smart tag: Add Tab and Remove Tab (the page shown), with the designer host.</summary>
 public sealed class TabControlActions(TabControl tabs) : DesignerActionList(tabs)
 {
-    /// <inheritdoc/>
-    /// <remarks>A new tab control shows its smart tag: adding and removing pages is what it needs first.</remarks>
-    public override bool AutoShow => true;
-
     /// <summary>Adds a page after the others, named and titled as Visual Studio does (<c>tabPage3</c>), and shows it.</summary>
     public void AddTab()
     {

@@ -17,6 +17,7 @@ public class Gauge : Control
     }
 
     /// <summary>The filled percentage, 0 to 100.</summary>
+    [DesignerActionList]
     [DefaultValue(65)]
     [Category("Behavior")]
     public int Value

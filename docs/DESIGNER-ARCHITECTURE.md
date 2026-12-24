@@ -204,7 +204,7 @@ mouse events, a designer **returns data** that the server sends and the client a
 | `Adorners` | Paint-only overlays drawn on the server glyph layer. |
 | `InputAdorners` (level 2) | `DragAdorner`, `ClickAdorner`, `TextAdorner`, with cursor, look, scope, tooltip and menu. Their callbacks run on the server as one recorded change. |
 | `GetDropSlots` / `OnDrop` (level 2) | Places offered to a dragged component and how a non-control is placed. |
-| `ActionLists` | Smart-tag items (`DesignerActionList`), with `AutoShow`. |
+| `ActionLists` | Smart-tag items (`DesignerActionList`). The smart tag opens when the component is dropped from the toolbox, unless `AutoShow` says no. A property marked with `[DesignerActionList]` is added without a designer. |
 | `InitializeNewComponent` | Default values, `AddChild`, `AddItem` for toolbox drops. |
 | `GetHitTest` | Whether a click goes to the control itself. |
 | `CanParent` / `CanBeParentedTo`, `DesignPadding` | Containment rules. |

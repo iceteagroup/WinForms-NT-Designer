@@ -27,6 +27,7 @@ public class Sampler : Control
     }
 
     /// <summary>The marks: a list that cannot be replaced, of plain objects.</summary>
+    [DesignerActionList]
     [Category("Data")]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
     public List<Marker> Markers { get; } = new();
@@ -53,9 +54,16 @@ public class Sampler : Control
     public object? Payload { get; set; }
 
     /// <summary>The color of the highlighted mark, or none.</summary>
+    [DesignerActionList]
     [Category("Appearance")]
     [DefaultValue(null)]
     public Color? Highlight { get; set; }
+
+    /// <summary>Marked for the quick actions, but not browsable: neither the grid nor the quick actions show it.</summary>
+    [DesignerActionList]
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public int Hidden { get; set; }
 
     protected override void OnPaint(PaintEventArgs e)
     {

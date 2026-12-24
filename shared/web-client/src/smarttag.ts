@@ -189,9 +189,14 @@ export class SmartTagPanel {
           box.disabled = property.isReadOnly;
           box.addEventListener("change", () => invoke(box.checked));
           field.append(box);
-        } else if (property.standardValues) {
+        } else if (property.standardValues && property.standardValues.length > 0 && !property.isFlags && (property.editor === "none" || !this.editors)) {
+          // As in the grid: a value with an editor (a color) gets the editor, flags are text ("Top, Left").
           const select = document.createElement("select");
           select.disabled = property.isReadOnly;
+          if (!property.standardValues.includes(property.valueText)) {
+            select.append(new Option(valueLabel(property.valueText), property.valueText, true, true));
+          }
+
           for (const value of property.standardValues) {
             select.append(new Option(value, value, false, value === property.valueText));
           }

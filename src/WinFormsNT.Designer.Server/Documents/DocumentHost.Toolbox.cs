@@ -600,9 +600,9 @@ public sealed partial class DocumentHost
         document.SetSelection([component.Name]);
         await NotifySelectionAsync(document, file).ConfigureAwait(false);
 
-        // The smart tag opens by itself when one of the new component's action lists asks for it (AutoShow).
+        // The smart tag of a new component opens by itself, unless its action lists refuse (AutoShow).
         bool showActions = await _ui.InvokeAsync(() => file.Design is { } design && design.Find(component.Name) is { } added
-            && ComponentDesigners.Call<ComponentDesigner, bool>(design, added, d => d.ActionLists.Any(l => l.AutoShow))).ConfigureAwait(false);
+            && ComponentDesigners.ShowsActionsWhenAdded(design, added)).ConfigureAwait(false);
         return new ComponentAddResult(component.Name) { ShowActions = showActions ? true : null };
     }
 
