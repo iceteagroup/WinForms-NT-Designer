@@ -37,10 +37,12 @@ public static class SurfaceTheme
     /// <summary>
     ///  Draws an editor (its frame or dialog, the controls in it, its popups and the dialogs it shows) in the client's
     ///  theme, whatever theme the designed forms have. A winforms-nt without themes of parts of the user interface
-    ///  (before 1.0.0-preview.11) draws it in the forms' theme, as before. UI thread.
+    ///  (before 1.0.0-preview.11) draws it in the forms' theme, as before. No editor shows a size grip: a dialog that can
+    ///  be sized is sized by its borders. UI thread.
     /// </summary>
     public static void ApplyToEditor(Form editor, ThemeKind theme)
     {
+        editor.SizeGripStyle = SizeGripStyle.Hide;
         try
         {
             SetPartTheme(editor, EditorThemeName(theme));

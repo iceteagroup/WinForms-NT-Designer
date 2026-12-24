@@ -198,6 +198,7 @@ internal sealed class NewSettingDialog : Form
         _existing = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
         Text = "New Application Setting";
         FormBorderStyle = FormBorderStyle.Sizable;
+        SizeGripStyle = SizeGripStyle.Hide;
         MinimizeBox = false;
         MaximizeBox = false;
         ShowIcon = false;

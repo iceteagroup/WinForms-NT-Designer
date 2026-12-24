@@ -40,6 +40,9 @@ public sealed class EditorThemeTests : FormServerTests
             Assert.Equal("designer-dark", await ThemeOfAsync(editorId));
             Assert.Null(await ThemeOfAsync(documentId));
 
+            // No size grip: a dialog that can be sized is sized by its borders.
+            Assert.Equal(SizeGripStyle.Hide, await UiThread.Current.InvokeAsync(() => _server.Documents.Find(editorId)!.Form.SizeGripStyle));
+
             await CallAsync(client, "session/setTheme", new { theme = "light" });
             Assert.Equal("designer-light", await ThemeOfAsync(editorId));
             Assert.Null(await ThemeOfAsync(documentId));

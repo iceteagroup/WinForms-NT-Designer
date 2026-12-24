@@ -170,8 +170,8 @@ public sealed partial class DocumentHost
 
     /// <summary>
     ///  <c>viewport/set</c> with <c>Fill</c>: a dialog its user may resize gets the client area <paramref name="area"/>
-    ///  (its page's), and no size grip of its own: the page's window is what is resized. The page is told the new size
-    ///  with the dialog's caption (<see cref="AnnounceEditorCaptionAsync"/>). UI thread.
+    ///  (its page's): the page's window is what is resized. The page is told the new size with the dialog's caption
+    ///  (<see cref="AnnounceEditorCaptionAsync"/>). UI thread.
     /// </summary>
     private static void FillPage(DesignDocument document, Size area)
     {
@@ -181,7 +181,6 @@ public sealed partial class DocumentHost
             return;
         }
 
-        form.SizeGripStyle = SizeGripStyle.Hide;
         Rectangle bounds = document.Window.Bounds;
         Size least = form.MinimumSize;
         Size wanted = new(
