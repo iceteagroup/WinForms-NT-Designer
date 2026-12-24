@@ -33,7 +33,7 @@ Partial Class DataEntryForm
         '
         Me.phoneLabel.AutoSize = True
         Me.phoneLabel.BackColor = System.Drawing.Color.FromArgb(CType(CType(240, Byte), Integer), CType(CType(240, Byte), Integer), CType(CType(255, Byte), Integer))
-        Me.phoneLabel.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point)
+        Me.phoneLabel.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Italic)
         Me.phoneLabel.Location = New System.Drawing.Point(12, 15)
         Me.phoneLabel.Name = "phoneLabel"
         Me.phoneLabel.Size = New System.Drawing.Size(44, 15)

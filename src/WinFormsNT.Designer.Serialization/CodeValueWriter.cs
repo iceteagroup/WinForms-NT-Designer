@@ -12,9 +12,10 @@ namespace WinFormsNT.Designer.Serialization;
 
 /// <summary>
 ///  Writes a value as a C# expression in the usual generated style: fully qualified type names,
-///  <c>9F</c> floats, <c>((byte)(0))</c> casts, flags as <c>((T)((T.A | T.B)))</c>, colors with byte casts, fonts by
-///  their requested family. Other values go through their type converter's <see cref="InstanceDescriptor"/>
-///  (constructor, static member or static method). Written for this project.
+///  <c>9F</c> floats, <c>((byte)(0))</c> casts, flags as <c>((T)((T.A | T.B)))</c>. Only what C# has a literal or an
+///  operator for is written here (strings, numbers, booleans, types, arrays, the names of an enumeration); every other
+///  value, fonts and colors included, is what its type converter's <see cref="InstanceDescriptor"/> says (constructor,
+///  static member or static method). Written for this project.
 /// </summary>
 public static class CodeValueWriter
 {
@@ -70,10 +71,6 @@ public static class CodeValueWriter
             case double d:
                 text.Append(d.ToString("R", CultureInfo.InvariantCulture)).Append('D');
                 break;
-            case decimal m:
-                int[] bits = decimal.GetBits(m);
-                text.Append("new decimal(new int[] {").Append(string.Join(", ", bits.Select(b => b.ToString(CultureInfo.InvariantCulture)))).Append("})");
-                break;
             case byte or sbyte or short or ushort or uint or long or ulong:
                 text.Append("((").Append(TypeName(value.GetType())).Append(")(").Append(System.Convert.ToString(value, CultureInfo.InvariantCulture)).Append("))");
                 break;
@@ -82,12 +79,6 @@ public static class CodeValueWriter
                 break;
             case Type t:
                 text.Append("typeof(").Append(TypeName(t)).Append(')');
-                break;
-            case Font font:
-                AppendFont(text, font);
-                break;
-            case Color color:
-                AppendColor(text, color);
                 break;
             case Array array:
                 text.Append("new ").Append(TypeName(array.GetType().GetElementType()!)).Append("[] {");
@@ -105,111 +96,42 @@ public static class CodeValueWriter
         }
     }
 
-    private static ulong Bits(object value) => Type.GetTypeCode(Enum.GetUnderlyingType(value.GetType())) is TypeCode.UInt64 or TypeCode.UInt32 or TypeCode.UInt16 or TypeCode.Byte
-        ? System.Convert.ToUInt64(value, CultureInfo.InvariantCulture)
-        : unchecked((ulong)System.Convert.ToInt64(value, CultureInfo.InvariantCulture));
-
-    /// <summary>A defined value as T.Name; a flag combination as Visual Studio casts it: ((T)(((T.A | T.B) | T.C))).</summary>
+    /// <summary>
+    ///  An enumeration value by the parts its converter gives (<c>Enum[]</c>): one as T.Name, more as Visual Studio
+    ///  casts them: ((T)(((T.A | T.B) | T.C))).
+    /// </summary>
     private static void AppendEnum(StringBuilder text, Enum value)
     {
         Type type = value.GetType();
         string typeName = TypeName(type);
-        if (Enum.IsDefined(type, value))
+        Enum[] parts = [value];
+        if (!Enum.IsDefined(type, value) && TypeDescriptor.GetConverter(type) is { } converter && converter.CanConvertTo(typeof(Enum[])))
         {
-            text.Append(typeName).Append('.').Append(Enum.GetName(type, value));
-            return;
+            parts = (Enum[]?)converter.ConvertTo(value, typeof(Enum[])) ?? parts;
         }
 
-        // Greedy: the largest defined value contained in what is left, until nothing is (Keys mixes composite values,
-        // S = 0x53, with modifier bits). Parts are written single bits first, then by value: Control | O, Top | Left.
-        ulong bits = Bits(value);
-        List<(ulong Flag, string Name)> chosen = [];
-        foreach (object defined in Enum.GetValues(type).Cast<object>().OrderByDescending(Bits))
-        {
-            ulong flag = Bits(defined);
-            if (flag != 0 && (bits & flag) == flag)
-            {
-                chosen.Add((flag, $"{typeName}.{Enum.GetName(type, defined)}"));
-                bits &= ~flag;
-            }
-        }
-
-        List<string> parts = [.. chosen.OrderBy(c => System.Numerics.BitOperations.PopCount(c.Flag)).ThenBy(c => c.Flag).Select(c => c.Name)];
-        if (bits != 0 || parts.Count < 2)
+        if (parts.Length == 0 || parts.Any(p => !Enum.IsDefined(type, p)))
         {
             text.Append("((").Append(typeName).Append(")(").Append(System.Convert.ToInt64(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)).Append("))");
             return;
         }
 
-        string combined = parts[0];
-        for (int i = 1; i < parts.Count; i++)
+        string combined = $"{typeName}.{Enum.GetName(type, parts[0])}";
+        if (parts.Length == 1)
         {
-            combined = $"({combined} | {parts[i]})";
+            text.Append(combined);
+            return;
+        }
+
+        foreach (Enum part in parts.Skip(1))
+        {
+            combined = $"({combined} | {typeName}.{Enum.GetName(type, part)})";
         }
 
         text.Append("((").Append(typeName).Append(")(").Append(combined).Append("))");
     }
 
-    /// <summary>
-    ///  new System.Drawing.Font("Segoe UI", 9F[, style, unit[, ((byte)(charset))]]): the family as requested (the
-    ///  machine may substitute another), style and unit when not the defaults, the charset when not DEFAULT_CHARSET (1).
-    /// </summary>
-    private static void AppendFont(StringBuilder text, Font font)
-    {
-        const byte DefaultCharSet = 1;
-        text.Append("new System.Drawing.Font(").Append(SymbolDisplay.FormatLiteral(DesignFonts.RequestedFamily(font), quote: true)).Append(", ");
-        Append(text, font.Size);
-        bool charset = font.GdiCharSet != DefaultCharSet || font.GdiVerticalFont;
-        if (charset || font.Style != FontStyle.Regular || font.Unit != GraphicsUnit.Point)
-        {
-            text.Append(", ");
-            AppendEnum(text, font.Style);
-            text.Append(", ");
-            AppendEnum(text, font.Unit);
-        }
-
-        if (charset)
-        {
-            text.Append(", ");
-            Append(text, font.GdiCharSet);
-        }
-
-        if (font.GdiVerticalFont)
-        {
-            text.Append(", true");
-        }
-
-        text.Append(')');
-    }
-
-    /// <summary>Known and system colors by name; others as Color.FromArgb with ((int)(((byte)(n)))) arguments.</summary>
-    private static void AppendColor(StringBuilder text, Color color)
-    {
-        if (color.IsEmpty)
-        {
-            text.Append("System.Drawing.Color.Empty");
-        }
-        else if (color.IsSystemColor)
-        {
-            text.Append("System.Drawing.SystemColors.").Append(color.Name);
-        }
-        else if (color.IsKnownColor)
-        {
-            text.Append("System.Drawing.Color.").Append(color.Name);
-        }
-        else
-        {
-            static string Channel(int c) => $"((int)(((byte)({c.ToString(CultureInfo.InvariantCulture)}))))";
-            text.Append("System.Drawing.Color.FromArgb(");
-            if (color.A != 255)
-            {
-                text.Append(Channel(color.A)).Append(", ");
-            }
-
-            text.Append(Channel(color.R)).Append(", ").Append(Channel(color.G)).Append(", ").Append(Channel(color.B)).Append(')');
-        }
-    }
-
+    /// <summary>A value as its converter describes it: a constructor or static method call, or a static member.</summary>
     private static void AppendDescribed(StringBuilder text, object value)
     {
         TypeConverter converter = TypeDescriptor.GetConverter(value);
@@ -223,27 +145,38 @@ public static class CodeValueWriter
         {
             case ConstructorInfo constructor:
                 text.Append("new ").Append(TypeName(constructor.DeclaringType!));
-                AppendArguments(text, arguments);
+                AppendArguments(text, constructor.GetParameters(), arguments);
                 break;
             case PropertyInfo or FieldInfo:
                 text.Append(TypeName(descriptor.MemberInfo.DeclaringType!)).Append('.').Append(descriptor.MemberInfo.Name);
                 break;
             case MethodInfo { IsStatic: true } method:
                 text.Append(TypeName(method.DeclaringType!)).Append('.').Append(method.Name);
-                AppendArguments(text, arguments);
+                AppendArguments(text, method.GetParameters(), arguments);
                 break;
             default:
                 throw new NotSupportedException($"Unsupported instance descriptor for {value.GetType().Name}.");
         }
     }
 
-    private static void AppendArguments(StringBuilder text, object?[] arguments)
+    /// <summary>The arguments; a number of another type than its parameter is cast to that, as in Visual Studio: ((int)(((byte)(240)))).</summary>
+    private static void AppendArguments(StringBuilder text, ParameterInfo[] parameters, object?[] arguments)
     {
         text.Append('(');
         for (int i = 0; i < arguments.Length; i++)
         {
             text.Append(i == 0 ? "" : ", ");
-            Append(text, arguments[i]);
+            Type parameter = parameters[i].ParameterType;
+            if (arguments[i] is { } argument && argument.GetType().IsPrimitive && parameter.IsPrimitive && argument.GetType() != parameter)
+            {
+                text.Append("((").Append(TypeName(parameter)).Append(")(");
+                Append(text, argument);
+                text.Append("))");
+            }
+            else
+            {
+                Append(text, arguments[i]);
+            }
         }
 
         text.Append(')');

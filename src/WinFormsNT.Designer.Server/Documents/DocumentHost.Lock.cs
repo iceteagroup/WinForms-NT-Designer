@@ -54,11 +54,24 @@ public sealed partial class DocumentHost
     private static TextEdit? LockChange(DesignerFile file, IReadOnlyList<string> ids, bool locked)
         => file.Apply(locked ? "Lock" : "Unlock", _ => { }, resxChange: text => ids.Aggregate(text, (t, id) => ResxMetadata.SetBoolean(t, LockKey(file, id), locked ? true : null)));
 
+    /// <summary>A text as its converter reads it, True or False; null when it is neither.</summary>
+    private static bool? ReadBoolean(string text)
+    {
+        try
+        {
+            return (bool?)System.ComponentModel.TypeDescriptor.GetConverter(typeof(bool)).ConvertFromInvariantString(text);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
     private static bool ReadLocked(JsonElement value) => value.ValueKind switch
     {
         JsonValueKind.True => true,
         JsonValueKind.False => false,
-        JsonValueKind.String when bool.TryParse(value.GetString(), out bool b) => b,
+        JsonValueKind.String when ReadBoolean(value.GetString()!) is { } b => b,
         _ => throw new RpcException(RpcErrorCodes.InvalidParams, "Locked is True or False."),
     };
 

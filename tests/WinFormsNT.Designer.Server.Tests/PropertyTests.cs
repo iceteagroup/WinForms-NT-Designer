@@ -137,6 +137,25 @@ public sealed class PropertyTests : FormServerTests
         }
     }
 
+    /// <summary>The weight, letter spacing and line height of a font: empty while unset, and kept when another part changes.</summary>
+    [Fact]
+    public async Task TheTextSettingsOfAFont_AreEditedThroughItsConverter()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("ColorsForm");
+        await using (client)
+        {
+            JsonElement font = Property(await ListAsync(client, documentId, "titleLabel"), "Font");
+            JsonElement weight = font.GetProperty("children").EnumerateArray().Single(c => c.GetProperty("name").GetString() == "Font.Weight");
+            Assert.False(weight.GetProperty("isReadOnly").GetBoolean());
+            Assert.True(string.IsNullOrEmpty(weight.GetProperty("valueText").GetString()));
+
+            await SetAsync(client, documentId, "Font.Weight", "600", "titleLabel");
+            await SetAsync(client, documentId, "Font.LetterSpacing", "0.5", "titleLabel");
+            await SetAsync(client, documentId, "Font.Size", "12", "titleLabel");
+            Assert.Contains("this.titleLabel.Font = new System.Drawing.Font(\"Segoe UI\", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)), false, 600, 0.5F, 0F);", Text(documentId), StringComparison.Ordinal);
+        }
+    }
+
     private static async Task<string> RefusedAsync(TestClient client, string method, object parameters)
     {
         JsonElement response = await client.RequestAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 9000 + Random.Shared.Next(1000), method, @params = parameters }));

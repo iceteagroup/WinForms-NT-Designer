@@ -342,19 +342,6 @@ public sealed partial class DocumentHost
                     return;
                 }
 
-                // A font keeps what the dialog could not show: the family the file names when the dialog left the
-                // family as it was (it lists the fonts found on this machine, with a substitute for one not installed),
-                // and the size when the dialog's one decimal rounded it (14.25 shows as 14.2).
-                if (value is Font chosen && original is Font before)
-                {
-                    string family = chosen.Name == before.Name && SourceValue(design, component, property.Name) is Font { OriginalFontName: { } requested } ? requested : chosen.Name;
-                    float size = Math.Abs(chosen.Size - before.Size) < 0.1f ? before.Size : chosen.Size;
-                    if (family != chosen.Name || size != chosen.Size)
-                    {
-                        value = new Font(family, size, chosen.Style, chosen.Unit, chosen.GdiCharSet, chosen.GdiVerticalFont);
-                    }
-                }
-
                 if (itemsBefore is not null)
                 {
                     object?[] itemsAfter = value is IEnumerable after ? [.. after.Cast<object?>()] : itemsBefore;
