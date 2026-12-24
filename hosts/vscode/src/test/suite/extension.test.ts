@@ -1,6 +1,7 @@
 // Phase 10 checks: the extension activates, starts the project's designer server, opens the
 // custom editor, applies the designer's changes to VS Code's documents, and sends other changes back as reloads.
 import * as assert from "node:assert";
+import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { applyChange, DocumentFollower } from "../../bridge";
@@ -64,7 +65,7 @@ describe("WinForms NT Designer", () => {
     assert.strictEqual(formDecoration(loginDesigner), undefined);
     assert.strictEqual(formDecoration(join(workspace, "samples/Corpus/Customer.cs")), undefined);
     assert.strictEqual(vscode.workspace.getConfiguration("winformsNT.designer").get<boolean>("formBadge"), true);
-    assert.strictEqual(vscode.workspace.getConfiguration("explorer.fileNesting").get<Record<string, string>>("patterns")?.["*.cs"], "${capture}.Designer.cs, ${capture}.resx");
+    assert.strictEqual(vscode.workspace.getConfiguration("explorer.fileNesting").get<Record<string, string>>("patterns")?.["*.cs"], "${capture}.Designer.cs, ${capture}.Designer.xaml, ${capture}.resx");
   });
 
   it("contributes the toolbox, properties and outline as tool windows", async () => {
@@ -103,6 +104,31 @@ describe("WinForms NT Designer", () => {
     } finally {
       follower.dispose();
       await vscode.commands.executeCommand("workbench.action.files.revert");
+    }
+  });
+
+  it("makes the XAML file of a form converted to XAML, and takes it away again", async () => {
+    const posted: { type: string; path?: string; text?: string }[] = [];
+    const follower = new DocumentFollower(loginForm, (m) => posted.push(m as { type: string }));
+    const xaml = join(workspace, "samples/Corpus/LoginForm.Designer.xaml");
+    try {
+      const text = "<Form />\n";
+      assert.ok(await follower.apply(xaml, [{ start: 0, end: 0, newText: text }]));
+      const document = await vscode.workspace.openTextDocument(xaml);
+      assert.strictEqual(document.getText(), text);
+      assert.strictEqual(posted.length, 0);
+
+      // Typed in the XAML: the designer hears it.
+      const edit = new vscode.WorkspaceEdit();
+      edit.insert(document.uri, new vscode.Position(0, 5), " Text=\"Log in\"");
+      assert.ok(await vscode.workspace.applyEdit(edit));
+      assert.ok(posted.some((m) => m.type === "reload" && m.path === document.uri.fsPath && m.text === "<Form Text=\"Log in\" />\n"));
+
+      assert.ok(await follower.apply(xaml, [{ start: 0, end: document.getText().length, newText: "" }]));
+      assert.ok(!existsSync(xaml));
+    } finally {
+      follower.dispose();
+      rmSync(xaml, { force: true });
     }
   });
 

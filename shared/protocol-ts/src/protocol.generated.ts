@@ -2,7 +2,7 @@
 /* eslint-disable */
 
 export const ProtocolInfo = {
-  version: 25,
+  version: 26,
   webSocketPath: "/ws",
   tokenQueryParameter: "token",
 } as const;
@@ -164,6 +164,7 @@ export interface DocumentReloadParams {
 export interface DocumentSourceResult {
   path: string;
   text: string;
+  codePath?: string;
 }
 
 export interface ProjectFileParams {

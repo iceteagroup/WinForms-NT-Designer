@@ -86,9 +86,13 @@ public sealed record SourceChangedParams(int DocumentId, string Path, IReadOnlyL
 /// </summary>
 public sealed record DocumentReloadParams(int DocumentId, string Path, string Text);
 
-/// <summary><c>document/source</c>: the designer file of a form opened from source, as being edited (the toolbar's View
-/// Code, standalone; a host opens the file in its own editor instead).</summary>
-public sealed record DocumentSourceResult(string Path, string Text);
+/// <summary><c>document/source</c>: the file a form's design is in (Form1.Designer.cs, or Form1.Designer.xaml), as being
+/// edited (the toolbar's View Code, standalone; a host opens the file in its own editor instead).</summary>
+public sealed record DocumentSourceResult(string Path, string Text)
+{
+    /// <summary>The form's code-behind file (Form1.cs, Form1.vb), null for a file that is not a form's or a form kept in one file.</summary>
+    public string? CodePath { get; init; }
+}
 
 /// <summary>
 ///  <c>project/readFile</c>: a text file of the open project (C#, .resx, the project file), by its path (absolute, or

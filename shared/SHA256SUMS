@@ -91,8 +91,8 @@ f0809f97c64f1326542c99cdde9e5f0a44e3f7db3935b76a75fa70f87b43fbf1  ./protocol-ts/
 9d8ea6e1a2b2985dd1cce02392ed5883134f5565e2f00f425186c82fdf2ae1fc  ./protocol-ts/fixtures/messages/selection-hitTest.result.json
 f8d4a3785a5bf4096f90648f68da7f90bc11fa04952069b71c7e560650f5ec2a  ./protocol-ts/fixtures/messages/selection-selectRect.params.json
 5ad41123247ae657246c3aa52f79d201ea928ad5835a18e0a677f68343940144  ./protocol-ts/fixtures/messages/selection-set.params.json
-c11fbc4a192880949bf9759dbda42f9b46c7497104d526e352d5333d4eb8013a  ./protocol-ts/fixtures/messages/session-initialize.params.json
-c91b1965da7c245264c2288966f2ae8343b7444cd0d11143244ca2d5ad1d8b31  ./protocol-ts/fixtures/messages/session-initialize.result.json
+efb12d6ee5eecef1026dfa660ce0731bad25ee857935638ed07de3efbba14626  ./protocol-ts/fixtures/messages/session-initialize.params.json
+db09cb9ea7555c943dd0690e55a0ac6f6e74ca31a9290d61900c9cd3208593f7  ./protocol-ts/fixtures/messages/session-initialize.result.json
 057c817c6a65ba4c95e68d754eaf8323b5714e95d5ecb624049f5afe95e47ba4  ./protocol-ts/fixtures/messages/session-setTheme.params.json
 c635af298d712bdcf3475ccd9713f65573942d92c894790f72a0fe9fcaadad23  ./protocol-ts/fixtures/messages/session-setTheme.result.json
 e0cd5f53167c112a3d3c3e892e492ac9a3f4aac32c5862fdd0c520135e8bd008  ./protocol-ts/fixtures/messages/settings-changed.params.json
@@ -108,8 +108,8 @@ c6790afaf86ecba7445cb9fe7a6b920d4366d739b475a5a094ba97b69d8d8182  ./protocol-ts/
 84262a7200a094364f075469e89c6727675d37841e56e88d58975bbbcdb990a9  ./protocol-ts/src/index.ts
 a337d13f19b67edfcea0f6eca9b6a541333d342a8cc4126a5009fde1c644deae  ./protocol-ts/src/jsonrpc.ts
 b2afdd6debf68b8958cb42054c37325b240af11eab0e1d9a20a7901e838bf78f  ./protocol-ts/src/lz4.ts
-543e4a6acd2e42be643db53e4a6ba446e205403a090de8c3ad41fa55f7226dd1  ./protocol-ts/src/protocol.generated.ts
-13894b2f19ba0a5805ce6dd0994bc4041067e4acc24c49d524696c13501e4788  ./protocol-ts/test/fixtures.generated.ts
+1f3688a3d66e6a589818e5e9810ba9b0a3143b998cc3d47283e77dd3b863ae8b  ./protocol-ts/src/protocol.generated.ts
+a4b560437545833d318018d7fc4dae0d906e8115cb5bc764ab6e88155084103f  ./protocol-ts/test/fixtures.generated.ts
 f18250de3954412b0843e2632c4175e7595f7aceb03a662246199a1976ff9f68  ./protocol-ts/test/fixtures.test.ts
 2548891591052e491c814b0d817be78327245d6f6da86e19db4fa4058e2f3753  ./protocol-ts/test/lz4.test.ts
 2a6dd82d0b1172d7d6386030be0c6e26effd285bb0c958dd39731f0662b4746e  ./tsconfig.json
@@ -131,12 +131,12 @@ dc711a6da23c4141a07022b86570f8b1f626d9e6ec8206ffdaf0bea278576337  ./web-client/s
 ae4219036e8ce89ba45ed7961a959cb8161c7436e6686fe0e281c6748e3eec1f  ./web-client/src/hostbridge.ts
 5ee05124de955a2659b704690cb9c93c3ddbadc329f4a6d003153f36afb756b5  ./web-client/src/hostkeys.ts
 ab6bdece521227c22de03ddb283148953862ebc297850c412a2b6321777195a2  ./web-client/src/hosttheme.ts
-a66d175d4ce391231f2c68f0ddd7e1a5d5ec16190ee45166e1a3ae2cf342de67  ./web-client/src/i18n.ts
+739b14a4e132110a70d73930844d64dfe896546826f0800569902f88c1723701  ./web-client/src/i18n.ts
 a488e2b302c47ad32e93462b1fabe8f4daf01d1835f91597715f63747a4dc33a  ./web-client/src/icons.ts
 b486428ada5cc4778ee7738f821f00c3fd77b4d88d7a353536245f852e7b0f7d  ./web-client/src/language.ts
 019a0b6be867c5580ecff3a270c02ab96777e1750f33b711f455f828b3c39369  ./web-client/src/layout.ts
 a97a5095ed7e5051ca10f088f619d9f98a0367d81053e3efa42e3eedc4ca4f2d  ./web-client/src/layoutpopups.ts
-3ef1ed95d7279c6400a7362b54eda2a647f94f5adad30824a055a57ca84b1c7a  ./web-client/src/main.ts
+456239572820470cbaecc3841b40a00d592fc14f47316997b25c259234b83f89  ./web-client/src/main.ts
 5d932c62aa4af3f77af451c7e40762987a785a8aeb498e7c4c0e97778975d25b  ./web-client/src/notices.ts
 cee6bbe1c8e9927e200a663156d8e71fb821556e18163d3704f962c5bb333e18  ./web-client/src/outline.ts
 2b86e3298ae1a6492a3a5a7e74366a44035ee011809acaf2854be6939061c874  ./web-client/src/outlineread.ts

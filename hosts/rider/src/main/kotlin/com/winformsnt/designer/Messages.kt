@@ -287,6 +287,14 @@ object Messages {
         return listOf(code, designer, onDisk(folder, File(stem).name + ".resx") ?: "$stem.resx")
     }
 
+    /** The files a form's designer changes and hears: its three files and its XAML file (Form1.Designer.xaml, whether or not it exists). */
+    fun designFiles(path: String): List<String> {
+        val designer = formParts(path).second
+        var stem = designer.dropLast(sourceExtension(designer).length)
+        if (stem.endsWith(".designer", ignoreCase = true)) stem = stem.dropLast(".designer".length)
+        return formFiles(path) + (onDisk(File(designer).parentFile, File(stem).name + ".Designer.xaml") ?: "$stem.Designer.xaml")
+    }
+
     /**
      * A form's code and design part, from either file, found as the server finds them beside each other (* D-470): the .Designer.cs in any spelling; a part named otherwise that declares InitializeComponent
      * (Form1.Layout.cs, whose main part Form1.cs is the code); a form kept in one file (code and design the same
@@ -370,7 +378,7 @@ object Messages {
      * as a change of the form's files is.
      */
     fun isFollowed(formPath: String, candidate: String): Boolean =
-        formFiles(formPath).any { fileKey(it) == fileKey(candidate) } || isCultureFile(formPath, candidate)
+        designFiles(formPath).any { fileKey(it) == fileKey(candidate) } || isCultureFile(formPath, candidate)
 
     private val caseless = System.getProperty("os.name").orEmpty().lowercase().let { it.startsWith("windows") || it.startsWith("mac") }
 

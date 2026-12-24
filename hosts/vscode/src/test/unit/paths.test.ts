@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { designerPage, restartLabel, startFailedText, statusPage, stoppedText } from "../../pages";
 import { fileStep } from "../../editgate";
-import { formFiles, isCultureFile, isFollowed, projectFile, unsavedReloads } from "../../paths";
+import { formFiles, isCultureFile, isFollowed, projectFile, unsavedReloads, xamlFileOf } from "../../paths";
 import { findProject, isDesignable, parseListening } from "../../server";
 
 describe("paths", () => {
@@ -34,6 +34,14 @@ describe("paths", () => {
     // The suffix in any case; a dotted name keeps its dots.
     assert.deepStrictEqual(formFiles(join("p", "F.designer.CS")), files);
     assert.deepStrictEqual(formFiles("My.Form.cs"), ["My.Form.cs", "My.Form.Designer.cs", "My.Form.resx"]);
+  });
+
+  it("a form's XAML file is followed, beside its designer file", () => {
+    const xaml = join("p", "F.Designer.xaml");
+    assert.strictEqual(xamlFileOf(join("p", "F.cs")), xaml);
+    assert.strictEqual(xamlFileOf(join("p", "F.Designer.vb")), xaml);
+    assert.ok(isFollowed(join("p", "F.cs"), xaml));
+    assert.ok(!isFollowed(join("p", "F.cs"), join("p", "G.Designer.xaml")));
   });
 
   it("isCultureFile tells a form's culture files by their name's shape", () => {
@@ -77,6 +85,8 @@ describe("paths", () => {
     // New: the file is not there and the change is its whole text.
     assert.strictEqual(fileStep(join("p", "F.it.resx"), false, whole, null), "create");
     assert.strictEqual(fileStep(join("p", "F.RESX"), false, whole, null), "create");
+    assert.strictEqual(fileStep(join("p", "F.Designer.xaml"), false, whole, null), "create");
+    assert.strictEqual(fileStep(join("p", "App.xaml"), false, whole, null), "edit");
     // Not for a file that exists, a file of another kind, or a change that is no whole text.
     assert.strictEqual(fileStep(join("p", "F.it.resx"), true, whole, ""), "edit");
     assert.strictEqual(fileStep(join("p", "F.Keys.cs"), false, whole, null), "edit");

@@ -184,9 +184,18 @@ export function registerTemplates(context: vscode.ExtensionContext, output: vsco
         return;
       }
     }
+    let xaml = false;
+    if (chosen.template.xaml) {
+      const design = await vscode.window.showQuickPick([
+        { label: "Code", description: "InitializeComponent, in the .Designer.cs or .Designer.vb file", xaml: false },
+        { label: "XAML", description: `${name}.Designer.xaml, nested and embedded, loaded by InitializeComponent`, xaml: true },
+      ], { title: `Where the designer writes ${name}` });
+      if (!design) return;
+      xaml = design.xaml;
+    }
     const before = new Set(readdirSync(where));
     try {
-      output.appendLine(await run(dotnet(), itemArguments(chosen.template.shortName, name, where, inherited), where));
+      output.appendLine(await run(dotnet(), itemArguments(chosen.template.shortName, name, where, inherited, xaml), where));
     } catch (error) {
       output.appendLine((error as Error).message);
       void vscode.window.showErrorMessage(`dotnet new ${chosen.template.shortName} failed: see the output.`, "Show Output").then(c => c && output.show());

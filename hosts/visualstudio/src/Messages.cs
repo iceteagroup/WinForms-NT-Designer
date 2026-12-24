@@ -194,6 +194,19 @@ namespace WinFormsNT.Designer.VisualStudio
             return new[] { code, designer, OnDisk(Path.GetDirectoryName(code), Path.GetFileName(stem) + ".resx") ?? stem + ".resx" };
         }
 
+        /// <summary>The files a form's designer changes and hears: its three files (see <see cref="FormFiles"/>) and its XAML file (Form1.Designer.xaml, whether or not it exists).</summary>
+        public static IReadOnlyList<string> DesignFiles(string path)
+        {
+            string designer = FormParts(path).Designer;
+            string stem = designer.Substring(0, designer.Length - SourceExtension(designer).Length);
+            if (stem.EndsWith(".Designer", StringComparison.OrdinalIgnoreCase))
+            {
+                stem = stem.Substring(0, stem.Length - ".Designer".Length);
+            }
+
+            return FormFiles(path).Concat(new[] { OnDisk(Path.GetDirectoryName(designer), Path.GetFileName(stem) + ".Designer.xaml") ?? stem + ".Designer.xaml" }).ToList();
+        }
+
         /// <summary>A form's code and design part, from either file (see <see cref="FormFiles"/>).</summary>
         public static (string Code, string Designer) FormParts(string path)
         {
@@ -296,12 +309,13 @@ namespace WinFormsNT.Designer.VisualStudio
         }
 
         /// <summary>
-        ///  Whether a designer change that leaves <paramref name="text"/> takes the file away: a resource file left
-        ///  with no text. The server says so when the change that created the file (a form's first .resx, a
-        ///  language's first value) is undone; an empty .resx on disk would break the build.
+        ///  Whether a designer change that leaves <paramref name="text"/> takes the file away: a resource file, or a
+        ///  form's XAML file, left with no text. The server says so when the change that created the file (a form's
+        ///  first .resx, a language's first value, Convert to XAML) is undone, and when a form in XAML is converted to
+        ///  code; an empty file on disk would break the build.
         /// </summary>
         public static bool RemovesFile(string path, string text)
-            => text.Length == 0 && path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase);
+            => text.Length == 0 && (path.EndsWith(".resx", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".Designer.xaml", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         ///  Whether the designer follows a file as one of the form's own: its three files and its culture
@@ -309,7 +323,7 @@ namespace WinFormsNT.Designer.VisualStudio
         ///  it is applied as a change of the form's files is (no check of a text the designer did not know of).
         /// </summary>
         public static bool IsFollowed(string path, string candidate)
-            => FormFiles(path).Contains(candidate, StringComparer.OrdinalIgnoreCase) || IsCultureFile(path, candidate);
+            => DesignFiles(path).Contains(candidate, StringComparer.OrdinalIgnoreCase) || IsCultureFile(path, candidate);
 
         /// <summary>
         ///  The configuration of a project configuration's canonical name ("Release|AnyCPU" is Release), or null when

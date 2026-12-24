@@ -8,6 +8,7 @@ using WinFormsNT.Designer.Protocol.JsonRpc;
 using WinFormsNT.Designer.Protocol.Messages;
 using WinFormsNT.Designer.Serialization;
 using WinFormsNT.Designer.Serialization.VisualBasic;
+using WinFormsNT.Designer.Serialization.Xaml;
 using WinFormsNT.Designer.Server.Rpc;
 
 namespace WinFormsNT.Designer.Server.Documents;
@@ -58,6 +59,57 @@ public sealed class DesignerFile
         }
 
         Editor.Types = ResolveType;
+        if (source.SelfType is null && XamlDesign.IsXaml(Editor.Text))
+        {
+            // The design is in XAML: projected when the project's types are known (Load).
+            _xamlFile = SideFile.Open(XamlDesign.PathOf(designerPath));
+        }
+    }
+
+    /// <summary>The XAML file of a form whose InitializeComponent loads it (Form1.Designer.xaml); kept when the design is converted to code, which deletes it.</summary>
+    private SideFile? _xamlFile;
+
+    /// <summary>A XAML form's design as the C# <see cref="Editor"/> edits, null for a form in code (and before the first <see cref="Load"/>).</summary>
+    private XamlDesign? _xaml;
+
+    /// <summary>Whether the form's design is in XAML: its designer file loads Form1.Designer.xaml.</summary>
+    public bool IsXaml => _xamlFile is not null && (_xaml is not null || XamlDesign.IsXaml(_vb?.Shadow ?? Editor.Text));
+
+    /// <summary>The form's XAML file, whether or not its design is in it.</summary>
+    public string XamlPath => _xamlFile?.Path ?? XamlDesign.PathOf(DesignerPath);
+
+    /// <summary>The XAML's text as the designer edits it, or null when the form has none.</summary>
+    public string? XamlText => _xamlFile?.Text;
+
+    /// <summary>The C# the design is edited in, from the designer file's (or its projection, for VB): with the XAML's design when it loads one.</summary>
+    private void SetCode(string code)
+    {
+        if (Source.SelfType is null && XamlDesign.IsXaml(code))
+        {
+            _xamlFile ??= SideFile.Open(XamlDesign.PathOf(DesignerPath));
+            _xaml = XamlDesign.Project(LoadSource(code), _xamlFile.Text, _assemblies);
+            Editor = NewEditor(_xaml.Shadow);
+        }
+        else
+        {
+            _xaml = null;
+            Editor = NewEditor(code);
+        }
+    }
+
+    /// <summary>The line of a file a line of <see cref="Editor"/>'s text is written on: the designer file's, or the XAML's.</summary>
+    public (string Path, int Line) LineOf(int editorLine)
+    {
+        if (_xaml is not null)
+        {
+            (bool inXaml, editorLine) = _xaml.LineOf(editorLine);
+            if (inXaml)
+            {
+                return (XamlPath, editorLine);
+            }
+        }
+
+        return (DesignerPath, _vb?.VbLineOf(editorLine) ?? editorLine);
     }
 
     /// <summary>
@@ -77,7 +129,7 @@ public sealed class DesignerFile
 
     private DesignerCodeStyle _codeStyle = DesignerCodeStyle.Classic;
 
-    private DesignerCodeStyle EditorStyle => _vb is null ? _codeStyle : DesignerCodeStyle.Classic;
+    private DesignerCodeStyle EditorStyle => _vb is null && _xaml is null ? _codeStyle : DesignerCodeStyle.Classic;
 
     /// <summary>
     ///  A type name the designer file writes, as the last load resolves it (null: the designed class's root type): what
@@ -112,7 +164,7 @@ public sealed class DesignerFile
     ///  The designer file's text as the designer has it: <see cref="Editor"/>'s, or a VB form's, of which the
     ///  editor's is the C# projection. What is saved, sent to hosts and compared with the disk.
     /// </summary>
-    public string Text => _vb?.Text ?? Editor.Text;
+    public string Text => _vb?.Text ?? _xaml?.BaseText ?? Editor.Text;
 
     /// <exception cref="FormatException">The file has no InitializeComponent (as a C# designer file without one).</exception>
     private VisualBasicDesign Project(string text, string? codeText) => VisualBasicDesign.Parse(text, _rootNamespace, codeText is null ? null : [codeText]);
@@ -123,12 +175,9 @@ public sealed class DesignerFile
         if (_vb is not null)
         {
             _vb = Project(text, _code?.Text);
-            Editor = NewEditor(_vb.Shadow);
         }
-        else
-        {
-            Editor = NewEditor(text);
-        }
+
+        SetCode(_vb?.Shadow ?? text);
     }
 
     /// <summary>The code-behind file (Form1.cs: the user's half of the class), or null when the form has none.</summary>
@@ -149,7 +198,7 @@ public sealed class DesignerFile
     /// <summary>What the last transaction, undo or redo did to the code-behind, or null when it did not touch it.</summary>
     public TextEdit? LastCodeEdit => LastSideEdits.Where(e => e.Path == CodePath).Select(e => e.Edit).FirstOrDefault();
 
-    private IEnumerable<SideFile> Sides => (_code is null ? [_resx] : (IEnumerable<SideFile>)[_code, _resx]).Concat(_cultures.Values).Concat(_project.Values);
+    private IEnumerable<SideFile> Sides => (_code is null ? [_resx] : (IEnumerable<SideFile>)[_code, _resx]).Concat(_xamlFile is null ? [] : [_xamlFile]).Concat(_cultures.Values).Concat(_project.Values);
 
     /// <summary>The culture files the designer has read or written (Form1.it.resx), by culture name.</summary>
     private readonly Dictionary<string, SideFile> _cultures = new(StringComparer.OrdinalIgnoreCase);
@@ -735,22 +784,41 @@ public sealed class DesignerFile
     {
         ProjectImports = globalUsings ?? [];
         _assemblies = [.. projectAssemblies];
+        if (_xamlFile is not null)
+        {
+            // With the types the project has now.
+            SetCode(_vb?.Shadow ?? Text);
+        }
+
         Design = DesignerLoader.Load(LoadSource(Editor.Text), _assemblies);
 
-        if (_vb is not null)
+        if (_vb is not null || _xaml is not null)
         {
-            // What the loader reports at a line of the projection is at the VB file's line; the file's VB syntax errors
-            // are its own.
-            VisualBasicDesign vb = _vb;
+            // What the loader reports at a line of the projection is at the line of the file it is written in; the VB
+            // file's syntax errors are its own.
             for (int i = 0; i < Design.Diagnostics.Count; i++)
             {
                 if (Design.Diagnostics[i] is { Line: { } line } diagnostic && string.Equals(diagnostic.Path, DesignerPath, s_paths))
                 {
-                    Design.Diagnostics[i] = diagnostic with { Line = vb.VbLineOf(line), Column = null };
+                    (string path, int at) = LineOf(line);
+                    Design.Diagnostics[i] = diagnostic with { Path = path, Line = at, Column = null };
                 }
             }
+        }
 
-            Design.Diagnostics.InsertRange(0, VisualBasicCode.SyntaxErrors(vb.Text, DesignerPath));
+        if (_xaml is not null)
+        {
+            Design.Diagnostics.InsertRange(0, _xaml.Problems.Select(p => new Diagnostic(_xaml.IsBroken ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning, "WFD4008", p.Message)
+            {
+                Path = XamlPath,
+                Line = p.Line > 0 ? p.Line : null,
+                Column = p.Column > 0 ? p.Column : null,
+            }));
+        }
+
+        if (_vb is not null)
+        {
+            Design.Diagnostics.InsertRange(0, VisualBasicCode.SyntaxErrors(_vb.Text, DesignerPath));
         }
 
         // The writer learns the base class's components: a local of such a name does not stand for one.
@@ -835,6 +903,87 @@ public sealed class DesignerFile
         }
     }
 
+    /// <summary>
+    ///  The files' texts with the design in XAML (<paramref name="toXaml"/>) or in code, what stays code after the XAML's
+    ///  Load call (each statement with the reason), and how the form they load as differs from the form of the current
+    ///  texts (<see cref="DesignComparison.FormDifferences"/>; empty when it is the same form). Changes nothing. UI thread.
+    /// </summary>
+    /// <exception cref="RpcException">The design cannot be converted.</exception>
+    public XamlConversion ConvertDesign(bool toXaml)
+    {
+        try
+        {
+            string code = _vb?.Shadow ?? Text, designer;
+            string? xaml = null;
+            IReadOnlyList<(string Statement, string Reason)> leftOver = [];
+            string loaded;
+            if (toXaml)
+            {
+                (designer, xaml, leftOver) = XamlDesign.FromCode(LoadSource(code), _assemblies);
+                loaded = XamlDesign.Project(LoadSource(designer), xaml, _assemblies).ToCode();
+            }
+            else
+            {
+                loaded = designer = (_xaml ?? throw new NotSupportedException("The design of the form is not in XAML.")).ToCode();
+            }
+
+            LoadedDesign before = DesignerLoader.Load(LoadSource(Editor.Text), _assemblies);
+            LoadedDesign? after = null;
+            try
+            {
+                after = DesignerLoader.Load(LoadSource(loaded), _assemblies);
+                VisualBasicEdit? vb = _vb?.Apply(designer, CodePath is { } path && CodeText is { } codeText ? new Dictionary<string, string> { [path] = codeText } : []);
+                return new XamlConversion(vb?.Text ?? designer, xaml, CodePath is { } changed ? vb?.Parts.GetValueOrDefault(changed) : null, leftOver, DesignComparison.FormDifferences(before, after));
+            }
+            finally
+            {
+                before.Container.Dispose();
+                after?.Container.Dispose();
+            }
+        }
+        catch (Exception ex) when (ex is NotSupportedException or FormatException)
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, ex.Message);
+        }
+    }
+
+    /// <summary>What the last conversion to XAML left in code, each statement with the reason.</summary>
+    public IReadOnlyList<(string Statement, string Reason)> ConvertedLeftOver { get; private set; } = [];
+
+    /// <summary>Takes the texts of <see cref="ConvertDesign"/>, as one undo step: the XAML file is created, or deleted.</summary>
+    public TextEdit? ApplyConversion(string description, XamlConversion conversion)
+    {
+        string before = Text;
+        SideFile xaml = _xamlFile ??= SideFile.Open(XamlDesign.PathOf(DesignerPath));
+        if (conversion.Xaml is not null && xaml.Text is not null)
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, $"{System.IO.Path.GetFileName(xaml.Path)} exists already.");
+        }
+
+        if (xaml.Text is null)
+        {
+            // Written as the designer file is.
+            xaml.HasBom = HasBom;
+        }
+
+        List<(SideFile File, string? Before, string? After)> sides = [(xaml, xaml.Text, conversion.Xaml)];
+        if (_code is not null && conversion.CodeText is { } code && code != _code.Text)
+        {
+            sides.Add((_code, _code.Text, code));
+        }
+
+        ConvertedLeftOver = conversion.LeftOver;
+        Transaction transaction = new(description, before, conversion.DesignerText, sides);
+        Set(transaction, forward: true);
+        SetText(conversion.DesignerText);
+        _undo.Push(transaction);
+        _redo.Clear();
+        return Difference(before, conversion.DesignerText);
+    }
+
+    /// <summary>A design converted to XAML or to code: the files' new texts (null: no XAML file; the code-behind's as it is), what stays code, and what the form would lose.</summary>
+    public sealed record XamlConversion(string DesignerText, string? Xaml, string? CodeText, IReadOnlyList<(string Statement, string Reason)> LeftOver, IReadOnlyList<string> Differences);
+
     /// <summary>The namespaces the project imports in every file, as the last load had them (a VB handler's parameter types are short when they are imported).</summary>
     public IReadOnlyList<string> ProjectImports { get; private set; } = [];
 
@@ -862,6 +1011,8 @@ public sealed class DesignerFile
         string before = Text;
         string beforeShadow = Editor.Text;
         string? vbAfter = null;
+        string? codeOfDesigner = null;
+        string? xamlAfter = XamlText;
         string? codeAfter = CodeText;
         string? resxAfter = ResxText;
         SideFile? culture = null;
@@ -883,7 +1034,7 @@ public sealed class DesignerFile
             {
                 // A class kept in one file: its handler stubs and renames are changes of the same text. A VB form's are
                 // made when its projection's change is written back (below), before its Handles clauses are set.
-                if (_vb is null)
+                if (_vb is null && _xaml is null)
                 {
                     SetText(codeChange(Text));
                 }
@@ -981,6 +1132,25 @@ public sealed class DesignerFile
                 projectAfter.Add((side, projectChange(side.Text)));
             }
 
+            codeOfDesigner = Editor.Text;
+            if (_xaml is not null)
+            {
+                // A XAML form: what XAML can say goes into its file, the rest into the designer file.
+                try
+                {
+                    (codeOfDesigner, xamlAfter) = _xaml.Apply(Editor.Text);
+                }
+                catch (NotSupportedException ex)
+                {
+                    throw new RpcException(RpcErrorCodes.InvalidParams, ex.Message);
+                }
+
+                if (_vb is null && codeChange is not null && _code is null && OneFile)
+                {
+                    codeOfDesigner = codeChange(codeOfDesigner);
+                }
+            }
+
             if (_vb is not null)
             {
                 // A VB form: the projection's change written back into the VB file, its attach statements as
@@ -989,7 +1159,7 @@ public sealed class DesignerFile
                 VisualBasicEdit edit;
                 try
                 {
-                    edit = _vb.Apply(Editor.Text, vbParts, OneFile && _code is null ? codeChange : null);
+                    edit = _vb.Apply(codeOfDesigner, vbParts, OneFile && _code is null ? codeChange : null);
                 }
                 catch (NotSupportedException ex)
                 {
@@ -1009,15 +1179,25 @@ public sealed class DesignerFile
             throw;
         }
 
-        if (_vb is not null)
+        List<(SideFile File, string? Before, string? After)> sides = [];
+        if (_vb is not null || _xaml is not null)
         {
-            // The VB file as written, projected again: the editor's text is the projection of what the file has now.
-            _vb = Project(vbAfter!, _code is null ? null : codeAfter);
-            Editor = NewEditor(_vb.Shadow);
+            // The files as written, projected again: the editor's text is the projection of what they have now.
+            if (_vb is not null)
+            {
+                _vb = Project(vbAfter!, _code is null ? null : codeAfter);
+            }
+
+            if (_xaml is not null && !string.Equals(_xamlFile!.Text, xamlAfter, StringComparison.Ordinal))
+            {
+                sides.Add((_xamlFile, _xamlFile.Text, xamlAfter));
+                _xamlFile.Text = xamlAfter;
+            }
+
+            SetCode(_vb?.Shadow ?? codeOfDesigner);
         }
 
         string after = Text;
-        List<(SideFile File, string? Before, string? After)> sides = [];
         if (_code is not null && !string.Equals(_code.Text, codeAfter, StringComparison.Ordinal))
         {
             sides.Add((_code, _code.Text, codeAfter));
@@ -1137,9 +1317,9 @@ public sealed class DesignerFile
             side.Text = text;
             side.SavedText = text;
             edit = new TextEdit(0, 0, "");
-            if (_vb is not null && ReferenceEquals(side, _code))
+            if (_vb is not null && ReferenceEquals(side, _code) || ReferenceEquals(side, _xamlFile))
             {
-                // A VB form's code file holds its Handles clauses, events of the design.
+                // A VB form's code file holds its Handles clauses, events of the design; the XAML the design itself.
                 SetText(Text);
             }
         }

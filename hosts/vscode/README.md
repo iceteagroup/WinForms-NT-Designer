@@ -35,6 +35,11 @@ VS Code keeps the text, so its undo, dirty state, save and git see every designe
   renamed: a field that is not private gets a note (`WFD4007`).
 - Remote SSH and WSL: the server runs on the remote side and the webview reaches it through VS Code's port forwarding
   (`asExternalUri`); see docs/VSCODE.md for how to try it by hand.
+- A form can keep its design in XAML, `Form1.Designer.xaml`, nested under `Form1.cs` and embedded in the build. The
+  designer edits it as it edits code, and what is typed in the XAML shows in the designer. *Convert Design to XAML* and
+  *Convert Design to Code* (Command Palette; also in the designer's context menu) move a form between the two. XAML the
+  designer cannot read is in the Problems view (`WFD4008`). The project needs a WinForms-NT version that loads forms
+  from XAML (`XamlLoader`).
 - Commands: Open in Designer, and Designer: Undo, Redo, Delete and Select All (for keybindings).
 
 `docs/VSCODE.md` says how to install the extension.
@@ -62,6 +67,7 @@ output channel says what was installed). Then:
 - **WinForms NT: New Item...** (Command Palette, or a folder's context menu in the Explorer): pick the item, name it; it
   takes the project's namespace and opens. An inherited form or user control also asks for its base class: the
   Inheritance Picker lists those of the project, its references and its packages (in a remote window, a list of VS Code's own).
+  A form or user control asks whether its design is written in code or in XAML.
 - **WinForms NT: Install Templates** installs the bundled pack again.
 - C# Dev Kit's **.NET: New Project...** and the terminal (`dotnet new winforms-nt -n MyApp`, `dotnet new winforms-nt-form -n Form2`) list the
   same templates once they are installed.

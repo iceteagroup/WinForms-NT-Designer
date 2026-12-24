@@ -68,6 +68,7 @@ class MessagesTest {
     @Test
     fun knowsAFormsFilesAndTheServersPort() {
         assertEquals(listOf("/p/F.cs", "/p/F.Designer.cs", "/p/F.resx"), Messages.formFiles("/p/F.Designer.cs"))
+        assertEquals("/p/F.Designer.xaml", Messages.designFiles("/p/F.cs").last())
         assertEquals(5123, Messages.port("""{"port":5123,"url":"http://127.0.0.1:5123/"}"""))
         assertTrue(runCatching { Messages.port("""{"url":"x"}""") }.isFailure)
     }

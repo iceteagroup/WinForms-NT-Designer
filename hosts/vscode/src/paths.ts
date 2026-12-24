@@ -25,6 +25,18 @@ export function formFiles(file: string): string[] {
   return [code, designer, onDisk(path.dirname(code), `${path.basename(stem)}.resx`) ?? `${stem}.resx`];
 }
 
+/** The XAML file of a form whose design is in XAML (Form1.Designer.xaml, beside its designer file), whether or not it exists. */
+export function xamlFileOf(file: string): string {
+  const designer = formParts(file)[1];
+  const stem = designer.replace(/(\.designer)?\.(cs|vb)$/i, "");
+  return onDisk(path.dirname(designer), `${path.basename(stem)}.Designer.xaml`) ?? `${stem}.Designer.xaml`;
+}
+
+/** The files a form's designer changes and hears: its three files (see [formFiles]) and its XAML file. */
+export function designFiles(file: string): string[] {
+  return [...formFiles(file), xamlFileOf(file)];
+}
+
 /** A form's code and design part, from either file (see [formFiles]). */
 export function formParts(file: string): [string, string] {
   const folder = path.dirname(file);
@@ -115,7 +127,7 @@ export function projectFile(projectDirectory: string, file: string): string | nu
 
 /** Whether a path is one of a form's files (compared as paths, without case, as the documents of a form are). */
 export function isFormFile(file: string, candidate: string): boolean {
-  return formFiles(file).map((f) => fileKey(f)).includes(fileKey(candidate));
+  return designFiles(file).map((f) => fileKey(f)).includes(fileKey(candidate));
 }
 
 /**
@@ -133,8 +145,7 @@ export function isCultureFile(file: string, candidate: string): boolean {
 }
 
 /**
- * Whether the extension follows a document for a form's designer: the form's three files and its culture files
- *. What is typed in one goes to the designer as a reload, its save tells the designer, and a designer change
+ * Whether the extension follows a document for a form's designer: the form's files, its XAML file and its culture files. What is typed in one goes to the designer as a reload, its save tells the designer, and a designer change
  * of it is applied as a change of the form's own files is.
  */
 export function isFollowed(file: string, candidate: string): boolean {

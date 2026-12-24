@@ -62,7 +62,7 @@ internal fun designerBrowser(): JBCefBrowser = JBCefBrowser.createBuilder().setO
  */
 internal fun unsavedReloads(formPath: String): List<String> = ApplicationManager.getApplication().runReadAction<List<String>> {
     val documents = FileDocumentManager.getInstance()
-    (Messages.formFiles(formPath) + Messages.cultureFiles(formPath)).mapNotNull { path ->
+    (Messages.designFiles(formPath) + Messages.cultureFiles(formPath)).mapNotNull { path ->
         val file = LocalFileSystem.getInstance().findFileByPath(path.replace('\\', '/')) ?: return@mapNotNull null
         val document = documents.getCachedDocument(file)?.takeIf { documents.isDocumentUnsaved(it) } ?: return@mapNotNull null
         Messages.reload(file.path, document.text)
@@ -171,12 +171,12 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
     private val state = DesignerState<RunningServer>()
     @Volatile
     private var disposed = false
-    private val files = Messages.formFiles(formPath).map { Messages.fileKey(it) }.toSet()
-    /** The documents the designer hears of: the form's three files and its culture files (F.it.resx). */
+    private val files = Messages.designFiles(formPath).map { Messages.fileKey(it) }.toSet()
+    /** The documents the designer hears of: the form's three files, its XAML file and its culture files (F.it.resx). */
     private fun follows(path: String) = Messages.fileKey(path) in files || Messages.isCultureFile(formPath, path)
     /** The IDE's side of the designer's changes, and what becomes of them. */
     private val edits = IdeEditHost(project) { project.getService(DesignerHost::class.java).debugging }
-    private val gate = EditGate(edits, Messages.formFiles(formPath))
+    private val gate = EditGate(edits, Messages.designFiles(formPath))
     private val changes = ChangeDrain(
         gate,
         edits,
@@ -314,7 +314,7 @@ class DesignerFileEditor(private val project: Project, private val file: Virtual
                 is ClientMessage.SaveRequested -> ui {
                     if (disposed) return@ui
                     val manager = FileDocumentManager.getInstance()
-                    val unsaved = Messages.formFiles(formPath).mapNotNull { path -> LocalFileSystem.getInstance().findFileByPath(path)?.let { manager.getCachedDocument(it) } }
+                    val unsaved = Messages.designFiles(formPath).mapNotNull { path -> LocalFileSystem.getInstance().findFileByPath(path)?.let { manager.getCachedDocument(it) } }
                         .filter { manager.isDocumentUnsaved(it) }
                     if (unsaved.isEmpty()) post(Messages.save()) else unsaved.forEach { manager.saveDocument(it) }
                 }

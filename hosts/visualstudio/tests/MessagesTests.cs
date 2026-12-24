@@ -89,6 +89,8 @@ namespace WinFormsNT.Designer.VisualStudio.Tests
             Assert.True(Messages.IsFollowed(@"C:\p\F.cs", @"C:\p\F.it.resx"));
             Assert.True(Messages.IsFollowed(@"C:\p\F.cs", @"C:\p\f.designer.cs"));
             Assert.False(Messages.IsFollowed(@"C:\p\F.cs", @"C:\p\F.Keys.cs"));
+            Assert.True(Messages.IsFollowed(@"C:\p\F.cs", @"C:\p\F.Designer.xaml"));
+            Assert.True(Messages.RemovesFile(@"C:\p\F.Designer.xaml", ""));
         }
 
         [Fact]

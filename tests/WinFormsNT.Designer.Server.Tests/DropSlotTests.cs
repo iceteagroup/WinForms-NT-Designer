@@ -631,9 +631,10 @@ public sealed class DropSlotTests : FormServerTests
             Rectangle ok = await BoundsAsync(client, documentId, "okButton");
             Rectangle form = Box(Target((await BeginAsync(client, documentId, "move", ["okButton"])).Package, "LoginForm").GetProperty("bounds"));
             var bounds = new { x = form.X + 4, y = form.Y + 4, width = 120, height = 60 };
-            foreach (string _ in new[] { "panel1", "panel2" })
+            // The second beside the first until both are there: a panel put over controls takes them in.
+            foreach (int step in new[] { 0, 8 })
             {
-                await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.Panel", bounds, parentId = "LoginForm" });
+                await CallAsync(client, "component/add", new { documentId, toolboxItemId = "System.Windows.Forms.Panel", bounds = new { x = bounds.x + step, y = bounds.y + step, bounds.width, bounds.height }, parentId = "LoginForm" });
             }
 
             DesignDocument document = _server.Documents.Find(documentId)!;

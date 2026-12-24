@@ -30,14 +30,15 @@ public sealed partial class DesignerTools(McpDesigner designer)
     /// <summary>What the server tells the model about its tools (the MCP initialize result's instructions).</summary>
     public const string Instructions =
         "These tools are the WinForms designer: they see and change the forms the user has open in it. "
-        + "Rule: change a form (add, remove, move, resize, rename controls, set properties, wire events) with these tools, never with your file editing tools on its .Designer.cs or .resx, not even for a one-line change: "
-        + "the designer writes InitializeComponent itself, as Visual Studio does, and the IDE shows its changes; an edit to that file by hand races the designer's and is overwritten on its next save. "
+        + "Rule: change a form (add, remove, move, resize, rename controls, set properties, wire events) with these tools, never with your file editing tools on its .Designer.cs, .Designer.xaml or .resx, not even for a one-line change: "
+        + "the designer writes InitializeComponent (or the XAML) itself, as Visual Studio does, and the IDE shows its changes; an edit to that file by hand races the designer's and is overwritten on its next save. "
         + "Read the designer code with winforms_get_source and the layout with winforms_get_outline. "
         + "Leave out document to act on the form the user is working in now: it follows the user when they switch to another form mid-conversation, and every result names the form it acted on. "
         + "When the user says this, these, here or the selected control, call winforms_get_context first: it gives the active form and the selection. "
         + "To work on a form that is not open, open it with winforms_open_document (not a file edit). "
         + "If other NT designers (wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
         + "Build or change a layout with winforms_apply: a list of operations in one call and one undo step, with $refs to the controls it adds (set_tab_order sets the tab order). "
+        + "winforms_convert_design moves a form's design from InitializeComponent to a nested, embedded Form1.Designer.xaml, or back; do it only when the user asks. "
         + "winforms_set_preview draws the forms with another theme without changing the source. "
         + "Every write is one undo step and is applied whole or not at all; winforms_invoke_command undo takes it back. "
         + "winforms_apply returns the problems winforms_check finds (overlaps, clipped text, controls outside their parent, designer errors): fix them, then look with winforms_render. Event handler bodies are written in the form's own .cs file. Nothing is saved until winforms_save.";
@@ -270,12 +271,41 @@ public sealed partial class DesignerTools(McpDesigner designer)
     }
 
     [McpServerTool(Name = "winforms_get_source", Title = "Get the designer code", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("The designer file's text (InitializeComponent) as the designer has it now, unsaved changes included. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.")]
+    [Description("The text of the file the form's design is in, as the designer has it now, unsaved changes included: InitializeComponent, or the XAML of a form whose design is in Form1.Designer.xaml. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.")]
     public async Task<string> GetSource([Description(DocumentHelp)] int? document = null)
     {
         int doc = designer.Resolve(document);
         DocumentSourceResult? result = await designer.RequestAsync<DocumentRef, DocumentSourceResult>(RpcMethods.DocumentSource, new DocumentRef(doc), doc, default).ConfigureAwait(false);
         return result?.Text ?? "";
+    }
+
+    [McpServerTool(Name = "winforms_convert_design", Title = "Convert the design to XAML or code", Destructive = false, OpenWorld = false)]
+    [Description("Moves a form's design to Form1.Designer.xaml (to: xaml; nested under the form's file and embedded, loaded by InitializeComponent) or back into InitializeComponent (to: code), as one undo step. C# and VB, forms that inherit from another form included. Refused, with nothing changed, when the converted form would not load as the same form. codeLeft lists the statements XAML cannot say: they stay in InitializeComponent after the XAML is loaded, and still work. Only when the user asks for it.")]
+    public async Task<string> ConvertDesign(
+        [Description("xaml or code.")] string to,
+        [Description(DocumentHelp)] int? document = null)
+    {
+        bool toXaml = string.Equals(to, "xaml", StringComparison.OrdinalIgnoreCase);
+        if (!toXaml && !string.Equals(to, "code", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new McpDesignerException($"Convert to xaml or code, not {to}.");
+        }
+
+        int doc = designer.Resolve(document);
+        if (designer.Document(doc)?.File is { } current && current.IsXaml == toXaml)
+        {
+            return Json(new { converted = false, reason = $"The form's design is in {(toXaml ? "XAML" : "code")} already.", at = Where(doc) });
+        }
+
+        await designer.RequestAsync(RpcMethods.CommandInvoke, new CommandInvokeParams(doc, toXaml ? DocumentHost.ConvertToXamlCommand : DocumentHost.ConvertToCodeCommand), doc, default).ConfigureAwait(false);
+        DesignerFile? file = designer.Document(doc)?.File;
+        return Json(new
+        {
+            converted = true,
+            path = toXaml ? file?.XamlPath : file?.DesignerPath,
+            codeLeft = toXaml && file is { ConvertedLeftOver.Count: > 0 } ? file.ConvertedLeftOver.Select(l => new { statement = l.Statement, reason = l.Reason }) : null,
+            at = Where(doc),
+        });
     }
 
     [McpServerTool(Name = "winforms_list_toolbox", Title = "List the toolbox", ReadOnly = true, Idempotent = true, OpenWorld = false)]

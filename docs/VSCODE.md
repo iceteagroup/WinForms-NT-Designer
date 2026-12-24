@@ -10,6 +10,8 @@ The CI runs the extension's tests in VS Code under xvfb and uploads the VSIX (`w
    and `NuGet.config` beside it), open `LoginForm.cs`, and run **WinForms NT: Open in Designer**.
 4. Move a control: the `.Designer.cs` file is dirty in VS Code; Ctrl+Z in the code editor undoes it and the designer
    follows (`document/reload`); Ctrl+S saves.
+5. Run **WinForms NT: Convert Design to XAML**: `LoginForm.Designer.xaml` appears and `InitializeComponent` loads it.
+   Type in the XAML and the designer follows; move a control and the XAML changes. **Convert Design to Code** goes back.
 
 ## Remote SSH and WSL
 

@@ -209,6 +209,8 @@ const table: Record<string, readonly [string, string, string, string]> = {
   "Rewrite in Modern C#": ["Riscrivi in C# moderno", "Reescribir en C# moderno", "Réécrire en C# moderne", "In modernem C# neu schreiben"],
   "Keep this. and Namespaces": ["Mantieni this. e gli spazi dei nomi", "Mantener this. y los espacios de nombres", "Garder this. et les espaces de noms", "this. und Namespaces beibehalten"],
   "Without this. and Namespaces": ["Senza this. e spazi dei nomi", "Sin this. ni espacios de nombres", "Sans this. ni espaces de noms", "Ohne this. und Namespaces"],
+  "Convert to XAML": ["Converti in XAML", "Convertir a XAML", "Convertir en XAML", "In XAML konvertieren"],
+  "Convert to Code": ["Converti in codice", "Convertir a código", "Convertir en code", "In Code konvertieren"],
   "Default Event Handler": ["Gestore eventi predefinito", "Controlador de eventos predeterminado", "Gestionnaire d'événements par défaut", "Standardereignishandler"],
   "Select '{0}'": ["Seleziona '{0}'", "Seleccionar '{0}'", "Sélectionner '{0}'", "'{0}' auswählen"],
   "Align Lefts": ["Allinea a sinistra", "Alinear a la izquierda", "Aligner les bords gauches", "Links ausrichten"],

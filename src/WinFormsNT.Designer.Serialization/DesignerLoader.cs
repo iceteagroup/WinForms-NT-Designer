@@ -395,9 +395,13 @@ public static class DesignerLoader
     /// </summary>
     public static bool IsShadowed(bool isRoot, string property) => (isRoot ? s_shadowedOnRoot : s_shadowedOnControls).Contains(property);
 
-    public static LoadedDesign Load(DesignerSource source, IEnumerable<Assembly> projectAssemblies)
+    /// <summary>
+    ///  What the names of a designer file mean: the types of the project's assemblies and of the namespaces the file
+    ///  sees, the class's base type (reported to <paramref name="diagnostics"/> when it is not found) and the assembly
+    ///  the class is compiled into (the project's main one when the class is not built yet).
+    /// </summary>
+    internal static (TypeResolver Types, Type RootType, Assembly? Project, ClassDeclarationSyntax? Main) ResolveClass(DesignerSource source, DesignerCode code, IEnumerable<Assembly> projectAssemblies, List<Diagnostic> diagnostics)
     {
-        DesignerCode code = DesignerCode.Parse(source.DesignerText);
         List<string> namespaces = [.. code.Usings];
         if (code.Namespace is { } ns)
         {
@@ -424,8 +428,18 @@ public static class DesignerLoader
         }
 
         TypeResolver types = new(projectAssemblies, namespaces.Distinct());
-        List<Diagnostic> diagnostics = [.. SyntaxErrors(code.Tree, source.DesignerPath)];
         Type rootType = RootType(code, main, types, diagnostics, source.DesignerPath);
+        Assembly? project = types.Resolve(code.Namespace is { } designed ? $"{designed}.{code.ClassName}" : code.ClassName)?.Assembly ?? projectAssemblies.FirstOrDefault();
+        return (types, rootType, project, main);
+    }
+
+    public static LoadedDesign Load(DesignerSource source, IEnumerable<Assembly> projectAssemblies)
+    {
+        DesignerCode code = DesignerCode.Parse(source.DesignerText);
+        List<Diagnostic> diagnostics = [.. SyntaxErrors(code.Tree, source.DesignerPath)];
+
+        // The project assembly decides whether the class sees a base's internal fields.
+        (TypeResolver types, Type rootType, Assembly? projectAssembly, ClassDeclarationSyntax? main) = ResolveClass(source, code, projectAssemblies, diagnostics);
         if (source.SelfType is { } self)
         {
             // A class built by its constructor: itself, as the project's build has it, when it can be created.
@@ -453,10 +467,6 @@ public static class DesignerLoader
 
         // Visual inheritance: what the base classes created (their constructors ran with the root's) is part of
         // the design under the names of their fields, and the designer file's statements on it resolve to it.
-        // The assembly the designed class is compiled into (the project's main one when the class is not built yet): what
-        // decides whether it sees a base's internal fields.
-        Assembly? projectAssembly = types.Resolve(code.Namespace is { } designedNamespace ? $"{designedNamespace}.{code.ClassName}" : code.ClassName)?.Assembly
-            ?? projectAssemblies.FirstOrDefault();
         IReadOnlyList<(string Name, IComponent Component, InheritanceLevel Level)> inherited = InheritedComponents(root, rootType, code.ClassName, projectAssembly);
 
         // Their names make a statement on one of them that component's, also outside a section headed by its name.

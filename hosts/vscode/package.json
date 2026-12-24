@@ -208,6 +208,16 @@
         "category": "WinForms NT"
       },
       {
+        "command": "winformsNT.code.convertToXaml",
+        "title": "Convert Design to XAML",
+        "category": "WinForms NT"
+      },
+      {
+        "command": "winformsNT.code.convertToCode",
+        "title": "Convert Design to Code",
+        "category": "WinForms NT"
+      },
+      {
         "command": "winformsNT.templates.newProject",
         "title": "New Project...",
         "category": "WinForms NT"
@@ -341,6 +351,14 @@
         },
         {
           "command": "winformsNT.code.rewriteModernShort",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.code.convertToXaml",
+          "when": "activeCustomEditorId == winformsNT.designer"
+        },
+        {
+          "command": "winformsNT.code.convertToCode",
           "when": "activeCustomEditorId == winformsNT.designer"
         }
       ],
@@ -502,8 +520,8 @@
     "configurationDefaults": {
       "explorer.fileNesting.enabled": true,
       "explorer.fileNesting.patterns": {
-        "*.cs": "${capture}.Designer.cs, ${capture}.resx",
-        "*.vb": "${capture}.Designer.vb, ${capture}.resx"
+        "*.cs": "${capture}.Designer.cs, ${capture}.Designer.xaml, ${capture}.resx",
+        "*.vb": "${capture}.Designer.vb, ${capture}.Designer.xaml, ${capture}.resx"
       }
     },
     "debuggers": [

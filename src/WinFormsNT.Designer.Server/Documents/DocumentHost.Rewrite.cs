@@ -39,6 +39,11 @@ public sealed partial class DocumentHost
             throw new RpcException(RpcErrorCodes.InvalidParams, "Rewrite in Modern C# rewrites C# designer files; this form is Visual Basic.");
         }
 
+        if (file.IsXaml)
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, "Rewrite in Modern C# rewrites designer code; the design of this form is in XAML.");
+        }
+
         if (file.Design is null)
         {
             throw new RpcException(RpcErrorCodes.InvalidParams, "This form has no InitializeComponent the designer loaded.");
@@ -75,7 +80,7 @@ public sealed partial class DocumentHost
     /// <summary>The rewrite commands: for a C# form the designer loaded.</summary>
     private static IEnumerable<CommandState> RewriteStates(DesignerFile file)
     {
-        bool enabled = !file.IsVisualBasic && file.Design is not null;
+        bool enabled = !file.IsVisualBasic && !file.IsXaml && file.Design is not null;
         return [new CommandState(RewriteModernCommand, enabled), new CommandState(RewriteModernShortCommand, enabled)];
     }
 }

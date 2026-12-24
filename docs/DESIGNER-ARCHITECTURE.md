@@ -168,6 +168,15 @@ Arrow keys nudge (Shift resizes), and Snap to Grid is a per-document option.
   statements InitializeComponent already has in place (`DesignerCodeEditor.Rewrite.cs`), the second also without
   `this.` and with the short names the file's usings and the project's global usings allow. The new code is loaded
   and compared with the old one (`DesignComparison.cs`) before it is kept; one undo step (`DocumentHost.Rewrite.cs`).
+- **Forms in XAML.** A form whose InitializeComponent loads `Form1.Designer.xaml` (`XamlLoader.Load`; the format is
+  WinForms-NT's `docs/XAML.md`) is edited through a projection (`Serialization/Xaml/XamlDesign.cs`): the XAML and the
+  statements beside the Load call become the C# the loader and the code editor work on, and after an edit the change
+  goes back as a minimal edit of the XAML (`XamlEditor.cs`). What XAML cannot say is written as code after the Load
+  call; a VB form's events stay `Handles` clauses. XAML that cannot be read is reported at its line (`WFD4008`).
+- **Convert to XAML / Convert to Code** (the surface's context menu, VS Code's command palette, the MCP tool
+  `winforms_convert_design`; `code.convertToXaml` and `code.convertToCode`) moves a design between the two, in C# and
+  VB (`DocumentHost.Xaml.cs`). The converted form is loaded and compared with the form as it was before it is kept, and
+  a project whose WinForms-NT has no `XamlLoader` is refused. One undo step, which creates or deletes the file.
 - **Localizable forms** write localizable values to the culture's `.resx` with `resources.ApplyResources`
   (`ResxData.cs`); design-time metadata such as `Locked` goes to `.resx <metadata>` (`ResxMetadata.cs`).
 - **The IDE owns the text.** The client relays each `document/sourceChanged` to the host, which applies it to its

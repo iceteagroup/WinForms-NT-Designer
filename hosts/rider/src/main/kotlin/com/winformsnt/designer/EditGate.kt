@@ -78,8 +78,8 @@ class EditGate(private val host: EditHost, private val formFiles: List<String> =
      */
     private fun isPart(path: String) = form.isNotEmpty() && Messages.fileKey(path) !in form && !Messages.isCultureFile(formFiles[0], path)
 
-    /** A resource file of the form: its .resx, or a culture's file. */
-    private fun isResource(path: String) = path.endsWith(".resx", ignoreCase = true) && form.isNotEmpty() && !isPart(path)
+    /** A file of the form that the designer creates and takes away: its .resx, a culture's file, or its XAML file. */
+    private fun isResource(path: String) = (path.endsWith(".resx", ignoreCase = true) || path.endsWith(".designer.xaml", ignoreCase = true)) && form.isNotEmpty() && !isPart(path)
 
     /** Whether a change is the whole text of a resource file of the form that does not exist yet. */
     private fun isNewResource(change: ClientMessage.SourceChanged) =

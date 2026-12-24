@@ -327,7 +327,7 @@ public sealed class ProjectHost : IDisposable
                 foreach (string file in Directory.EnumerateFiles(current))
                 {
                     string extension = Path.GetExtension(file);
-                    if (extension.ToLowerInvariant() is ".cs" or ".vb" or ".resx" or ".csproj" or ".vbproj")
+                    if (extension.ToLowerInvariant() is ".cs" or ".vb" or ".xaml" or ".resx" or ".csproj" or ".vbproj")
                     {
                         sources[file] = File.GetLastWriteTimeUtc(file);
                     }

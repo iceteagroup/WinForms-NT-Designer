@@ -2,7 +2,7 @@
   "about": "The NT designers' shared MCP tool contract (winforms-nt, wpf-nt and maui-nt designers). The same file is in each designer's repository (docs/mcp-contract.json); each runs its conformance tests against it (McpConformanceTests). A change here is made in all three. Tool names are the designer's prefix and the name below. document: optional means an optional integer argument 'document' (the active document when omitted); none means no such argument. required: arguments every designer requires (a designer may require more). readOnly: the tool's readOnlyHint. Every tool has a title and a description and openWorldHint false.",
   "version": 1,
   "designers": {
-    "winforms": { "prefix": "winforms_", "extras": [] },
+    "winforms": { "prefix": "winforms_", "extras": ["convert_design"] },
     "wpf": { "prefix": "wpf_", "extras": ["write_source", "get_data_context", "list_resources"] },
     "maui": { "prefix": "maui_", "extras": ["write_source", "get_data_context", "list_resources"] }
   },
@@ -31,7 +31,8 @@
     "save": { "readOnly": false, "document": "optional", "required": [] },
     "write_source": { "readOnly": false, "document": "optional", "required": [] },
     "get_data_context": { "readOnly": true, "document": "optional", "required": [] },
-    "list_resources": { "readOnly": true, "document": "optional", "required": [] }
+    "list_resources": { "readOnly": true, "document": "optional", "required": [] },
+    "convert_design": { "readOnly": false, "document": "optional", "required": ["to"] }
   },
   "instructions": {
     "mention": ["get_context", "open_document", "apply", "check", "winforms_", "wpf_", "maui_"]

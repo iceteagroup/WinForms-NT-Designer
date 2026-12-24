@@ -1176,7 +1176,7 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Co
       shortcut: "F7",
       run: () =>
         void client.request("document/source", { documentId }).then((source) => {
-          const code = source.path.replace(/\.Designer\.cs$/i, ".cs");
+          const code = source.codePath ?? source.path;
           if (toolWindow) {
             toolWindow.openCode(code);
           } else if (hostLink) {
@@ -1201,6 +1201,8 @@ async function showSurfaceMenu(client: RpcClient, documentId: number, editor: Co
       items: [command("code.rewriteModern", "Keep this. and Namespaces"), command("code.rewriteModernShort", "Without this. and Namespaces")],
       enabled: (editor.enabled.get("code.rewriteModern") ?? true) && !documentReadOnly?.isReadOnly,
     },
+    // The design moves between InitializeComponent and Form1.Designer.xaml: the way back once it is there.
+    editor.enabled.get("code.convertToCode") ? command("code.convertToCode", "Convert to Code") : command("code.convertToXaml", "Convert to XAML"),
     ...(ancestors.length > 0 ? ["separator" as const, ...ancestors.map((a): MenuEntry => ({ label: t("Select '{0}'", a), run: () => void client.request("selection/set", { documentId, componentIds: [a] }) }))] : []),
     "separator",
     command("edit.cut", "Cut", "Ctrl+X"),
@@ -1817,7 +1819,7 @@ async function main(): Promise<void> {
 
         e.preventDefault();
         void client.request("document/source", { documentId }).then((source) => {
-          const code = source.path.replace(/\.Designer\.cs$/i, ".cs");
+          const code = source.codePath ?? source.path;
           if (hostLink) {
             hostLink.openFile(code);
           } else {

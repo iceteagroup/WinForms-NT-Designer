@@ -80,6 +80,7 @@ describe("template pack", () => {
     assert.deepEqual(itemArguments("winforms-nt-inheritedform", "Form2", "/work/MyApp", { base: "MyApp.BaseForm", visualBasic: false }),
       ["new", "winforms-nt-inheritedform", "--name", "Form2", "--output", "/work/MyApp", "--base", "MyApp.BaseForm"]);
     assert.deepEqual(itemArguments("winforms-nt-inheritedform", "Form2", "/work/MyApp", { base: "MyApp.BaseForm", visualBasic: true }).slice(-2), ["--language", "VB"]);
+    assert.deepEqual(itemArguments("winforms-nt-form", "Form2", "/work/MyApp", undefined, true).slice(-2), ["--design", "xaml"]);
   });
 
   it("lists the app first and every template once", () => {

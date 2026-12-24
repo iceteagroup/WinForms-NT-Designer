@@ -23,7 +23,7 @@ internal static class AgentRules
     public const string Marker = "Installed by the WinForms NT designer";
 
     /// <summary>The files the rule applies to.</summary>
-    public static readonly string[] Globs = ["**/*.Designer.cs", "**/*.Designer.vb"];
+    public static readonly string[] Globs = ["**/*.Designer.cs", "**/*.Designer.vb", "**/*.Designer.xaml"];
 
     /// <summary>The rule, under each agent's front matter.</summary>
     public const string Body = """
@@ -32,7 +32,7 @@ internal static class AgentRules
         # WinForms NT designer files
 
         In a project that references IceTeaGroup.WinForms-NT, a form's `.Designer.cs` (or `.Designer.vb`: `InitializeComponent`
-        and the control fields) and its `.resx` belong to the WinForms NT designer. Do not change them with your file
+        and the control fields; or `.Designer.xaml`, when the design is in XAML) and its `.resx` belong to the WinForms NT designer. Do not change them with your file
         editing tools, not even a one-line change. The designer writes `InitializeComponent` itself, as Visual Studio does,
         and a hand edit races it and is overwritten on its next save.
 

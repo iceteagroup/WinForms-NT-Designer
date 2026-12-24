@@ -22,7 +22,7 @@ public sealed class McpTests : FormServerTests
         "winforms_get_source", "winforms_list_toolbox", "winforms_add_component", "winforms_set_properties", "winforms_resize",
         "winforms_move", "winforms_delete", "winforms_set_event", "winforms_invoke_command", "winforms_save",
         "winforms_get_context", "winforms_set_selection", "winforms_list_commands", "winforms_apply", "winforms_check",
-        "winforms_open_document", "winforms_set_preview",
+        "winforms_open_document", "winforms_set_preview", "winforms_convert_design",
     ];
 
     private protected override bool Mcp => true;

@@ -1498,7 +1498,7 @@ public sealed partial class DesignerCodeEditor
     /// <summary>The control's parent in the file (null for the root), from its <c>Controls.Add</c>.</summary>
     private string? ParentOf(string component)
     {
-        DesignerStatement add = Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && References(s.Node, component))
+        DesignerStatement add = Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && Adds(s, component))
             ?? throw new InvalidOperationException($"{component} is not added to a parent by Controls.Add.");
         return AddTarget(add) is "this" ? null : AddTarget(add);
     }
@@ -1859,7 +1859,7 @@ public sealed partial class DesignerCodeEditor
     public IReadOnlyList<TextEdit> SetCell(string component, string parent, int column, int row)
     {
         string cell = string.Create(System.Globalization.CultureInfo.InvariantCulture, $", {column}, {row}");
-        DesignerStatement? add = Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && References(s.Node, component));
+        DesignerStatement? add = Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && Adds(s, component));
         if (add is not null && AddTarget(add) == parent && add.Node is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax invocation })
         {
             string arguments = $"({Ref(component)}{cell})";
@@ -1882,12 +1882,12 @@ public sealed partial class DesignerCodeEditor
     private List<TextEdit> RemoveFromParent(string component)
     {
         List<TextEdit> edits = [];
-        DesignerStatement? add = Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && References(s.Node, component));
+        DesignerStatement? add = Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && Adds(s, component));
         if (add is not null)
         {
             edits.Add(Apply(new TextEdit(add.LineSpan.Start, add.LineSpan.End, "")));
         }
-        else if (Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.AddRange", StringComparison.Ordinal) == true && References(s.Node, component)) is { } range)
+        else if (Code.Statements.FirstOrDefault(s => s.Kind == StatementKind.Call && s.Member?.EndsWith("Controls.AddRange", StringComparison.Ordinal) == true && Adds(s, component)) is { } range)
         {
             edits.Add(Apply(RemoveReference(range, component)));
         }
@@ -2051,6 +2051,10 @@ public sealed partial class DesignerCodeEditor
         => node.DescendantNodes().OfType<IdentifierNameSyntax>().Any(i => i.Identifier.Text == name && IsFieldReference(i));
 
     private static bool IsFieldReference(IdentifierNameSyntax identifier) => DesignerCode.IsReference(identifier);
+
+    /// <summary>Whether a <c>Controls.Add</c> or <c>AddRange</c> puts the component in a parent; not whether it is the parent (<c>this.panel1.Controls.Add(this.button1)</c> for panel1).</summary>
+    private static bool Adds(DesignerStatement statement, string name)
+        => statement.Node is ExpressionStatementSyntax { Expression: InvocationExpressionSyntax call } && call.ArgumentList.Arguments.Any(a => a.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(i => i.Identifier.Text == name && IsFieldReference(i)));
 
     /// <summary>Removes the statement, or only the array element when the reference is one item of an AddRange array.</summary>
     private TextEdit RemoveReference(DesignerStatement statement, string name)

@@ -196,7 +196,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     // selection (the primary is the reference), from the command palette and keybindings.
     ...formatCommands.map((id) => vscode.commands.registerCommand(`winformsNT.format.${id}`, () => views[0]?.post(fromHost.command(`format.${id}`)))),
     // Rewrite in Modern C#: the active designer's InitializeComponent, rewritten in place (one undo step).
-    ...["rewriteModern", "rewriteModernShort"].map((id) => vscode.commands.registerCommand(`winformsNT.code.${id}`, () => views[0]?.post(fromHost.command(`code.${id}`)))),
+    ...["rewriteModern", "rewriteModernShort", "convertToXaml", "convertToCode"].map((id) => vscode.commands.registerCommand(`winformsNT.code.${id}`, () => views[0]?.post(fromHost.command(`code.${id}`)))),
   );
   return { servers, applySourceChange, state, problems };
 }

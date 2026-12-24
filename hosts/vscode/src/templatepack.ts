@@ -11,6 +11,8 @@ export interface TemplateInfo {
   readonly description: string;
   /** An item that inherits from a class of the user's: which classes are offered (baseclasses.ts). */
   readonly inherits?: BaseClassKind;
+  /** An item with a design whose template can write it in XAML (Form1.Designer.xaml). */
+  readonly xaml?: true;
 }
 
 /** The pack of this extension: its package id, the project and item templates, and the options of the app template. */
@@ -27,13 +29,13 @@ export const pack = {
   items: [
     { shortName: "winforms-nt-component", label: "WinForms NT Component", description: "A component (Component1.cs, Component1.Designer.cs): a non-visual part that sits in the designer's component tray." },
     { shortName: "winforms-nt-dialog", label: "WinForms NT Dialog", description: "A modal dialog with OK and Cancel (AcceptButton, CancelButton, fixed border), shown with ShowDialog(owner)." },
-    { shortName: "winforms-nt-form", label: "WinForms NT Form", description: "A form (Form1.cs, Form1.Designer.cs, Form1.resx) that opens in the WinForms NT designer." },
-    { shortName: "winforms-nt-inheritedform", label: "WinForms NT Inherited Form", description: "A form that inherits from another form of the project, its references or its packages: it starts with the base form's controls and opens in the WinForms NT designer.", inherits: "form" },
-    { shortName: "winforms-nt-inheritedusercontrol", label: "WinForms NT Inherited User Control", description: "A user control that inherits from another one of the project, its references or its packages: it starts with the base control's controls and opens in the WinForms NT designer.", inherits: "userControl" },
+    { shortName: "winforms-nt-form", label: "WinForms NT Form", description: "A form (Form1.cs, Form1.Designer.cs, Form1.resx) that opens in the WinForms NT designer.", xaml: true },
+    { shortName: "winforms-nt-inheritedform", label: "WinForms NT Inherited Form", description: "A form that inherits from another form of the project, its references or its packages: it starts with the base form's controls and opens in the WinForms NT designer.", inherits: "form", xaml: true },
+    { shortName: "winforms-nt-inheritedusercontrol", label: "WinForms NT Inherited User Control", description: "A user control that inherits from another one of the project, its references or its packages: it starts with the base control's controls and opens in the WinForms NT designer.", inherits: "userControl", xaml: true },
     { shortName: "winforms-nt-markupform", label: "WinForms NT Markup Form", description: "A form written in fluent markup (System.Windows.Forms.Markup): layout, bindings and handlers in one C# expression, no designer file." },
     { shortName: "winforms-nt-pdfform", label: "WinForms NT PDF Viewer Form", description: "A form with the WinForms NT PDF viewer (view, annotate, fill and sign): adds the IceTeaGroup.WinForms-NT.PdfViewer package." },
     { shortName: "winforms-nt-theme", label: "WinForms NT Theme", description: "A theme file (Themes/Theme1.json) built on a WinForms NT theme: palette and metrics, applied with Application.SetTheme(\"Themes/Theme1.json\") and editable in the Theme Builder." },
-    { shortName: "winforms-nt-usercontrol", label: "WinForms NT User Control", description: "A user control (UserControl1.cs, .Designer.cs, .resx) that opens in the WinForms NT designer." },
+    { shortName: "winforms-nt-usercontrol", label: "WinForms NT User Control", description: "A user control (UserControl1.cs, .Designer.cs, .resx) that opens in the WinForms NT designer.", xaml: true },
   ] as readonly TemplateInfo[],
   /** The values of the app template option --ui, the first the default. */
   ui: [
@@ -145,13 +147,14 @@ export function projectArguments(shortName: string, name: string, folder: string
 
 /**
  * The dotnet new arguments of an item, created in a folder of a project (whose root namespace it takes); an inherited
- * item's with its base class, in the project's language.
+ * item's with its base class, in the project's language; one with its design in XAML (Form1.Designer.xaml) if asked.
  */
-export function itemArguments(shortName: string, name: string, folder: string, inherited?: { base: string; visualBasic: boolean }): string[] {
+export function itemArguments(shortName: string, name: string, folder: string, inherited?: { base: string; visualBasic: boolean }, xaml = false): string[] {
   const args = ["new", shortName, "--name", name, "--output", folder];
   if (inherited) {
     args.push("--base", inherited.base);
     if (inherited.visualBasic) args.push("--language", "VB");
   }
+  if (xaml) args.push("--design", "xaml");
   return args;
 }

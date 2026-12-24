@@ -235,7 +235,7 @@ public sealed class McpLauncherTests : FormServerTests
 
             Assert.Equal(2, AgentRules.Apply(files, remove: false).Count(l => l.Contains("written to", StringComparison.Ordinal)));
             Assert.StartsWith("---\npaths:\n  - \"**/*.Designer.cs\"\n", File.ReadAllText(claude), StringComparison.Ordinal);
-            Assert.Contains("applyTo: \"**/*.Designer.cs,**/*.Designer.vb\"\n", File.ReadAllText(copilot), StringComparison.Ordinal);
+            Assert.Contains("applyTo: \"**/*.Designer.cs,**/*.Designer.vb,**/*.Designer.xaml\"\n", File.ReadAllText(copilot), StringComparison.Ordinal);
             Assert.Contains("winforms_apply", File.ReadAllText(copilot), StringComparison.Ordinal);
             Assert.All(AgentRules.Apply(files, remove: false), l => Assert.Contains("unchanged", l, StringComparison.Ordinal));
 

@@ -44,6 +44,93 @@ public static class DesignComparison
             }
         }
 
+        differences.AddRange(ComponentDifferences(before, after));
+        if (!before.Events.SequenceEqual(after.Events))
+        {
+            differences.Add("The event handlers are not the same.");
+        }
+
+        AddDiagnostics(before, after, differences);
+        return differences;
+    }
+
+    /// <summary>
+    ///  The ways <paramref name="after"/> differs from <paramref name="before"/> as forms, whatever statements make them:
+    ///  the components, their types, places and property values, the event handlers and the problems reported. What
+    ///  converting a design to XAML or to code is checked with.
+    /// </summary>
+    public static IReadOnlyList<string> FormDifferences(LoadedDesign before, LoadedDesign after)
+    {
+        List<string> differences = [.. ComponentDifferences(before, after)];
+        Dictionary<string, IComponent> old = Components(before);
+        foreach ((string name, IComponent component) in Components(after))
+        {
+            if (!old.TryGetValue(name, out IComponent? other) || other.GetType() != component.GetType())
+            {
+                continue;
+            }
+
+            PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(other);
+            foreach (PropertyDescriptor property in TypeDescriptor.GetProperties(component))
+            {
+                if (property.SerializationVisibility != DesignerSerializationVisibility.Hidden && properties[property.Name] is { } former && !Same(former, other, property, component))
+                {
+                    differences.Add($"{name}.{property.Name} has another value.");
+                }
+            }
+        }
+
+        foreach ((string Component, string Property) key in before.Shadowed.Keys.Union(after.Shadowed.Keys))
+        {
+            before.Shadowed.TryGetValue(key, out object? a);
+            after.Shadowed.TryGetValue(key, out object? b);
+            if (!SameValue(a, b))
+            {
+                differences.Add($"{key.Component}.{key.Property} has another value.");
+            }
+        }
+
+        if (!before.Events.Select(e => e.ToString()).Order(StringComparer.Ordinal).SequenceEqual(after.Events.Select(e => e.ToString()).Order(StringComparer.Ordinal)))
+        {
+            differences.Add("The event handlers are not the same.");
+        }
+
+        AddDiagnostics(before, after, differences);
+        return differences;
+    }
+
+    private static bool Same(PropertyDescriptor former, IComponent before, PropertyDescriptor property, IComponent after)
+    {
+        object? a, b;
+        try
+        {
+            // A default may be another one each time (the date of today).
+            if (!former.ShouldSerializeValue(before) && !property.ShouldSerializeValue(after))
+            {
+                return true;
+            }
+
+            (a, b) = (former.GetValue(before), property.GetValue(after));
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // A getter that fails on a component not shown.
+            return true;
+        }
+
+        if (property.SerializationVisibility != DesignerSerializationVisibility.Content)
+        {
+            return SameValue(a, b);
+        }
+
+        // A collection by its items.
+        return a is not System.Collections.ICollection listA || b is not System.Collections.ICollection listB
+            || property.PropertyType == typeof(Control.ControlCollection) || listA.Count == listB.Count && listA.Cast<object?>().Zip(listB.Cast<object?>()).All(i => SameValue(i.First, i.Second));
+    }
+
+    private static List<string> ComponentDifferences(LoadedDesign before, LoadedDesign after)
+    {
+        List<string> differences = [];
         Dictionary<string, IComponent> componentsA = Components(before), componentsB = Components(after);
         foreach ((string name, IComponent component) in componentsA)
         {
@@ -63,12 +150,11 @@ public static class DesignComparison
         }
 
         differences.AddRange(componentsB.Keys.Where(n => !componentsA.ContainsKey(n)).Select(n => $"There is a new component {n}."));
+        return differences;
+    }
 
-        if (!before.Events.SequenceEqual(after.Events))
-        {
-            differences.Add("The event handlers are not the same.");
-        }
-
+    private static void AddDiagnostics(LoadedDesign before, LoadedDesign after, List<string> differences)
+    {
         if (!before.Diagnostics.Select(d => d.Code).Order(StringComparer.Ordinal).SequenceEqual(after.Diagnostics.Select(d => d.Code).Order(StringComparer.Ordinal)))
         {
             differences.AddRange(after.Diagnostics.Where(d => !before.Diagnostics.Any(o => o.Code == d.Code)).Select(d => d.Message));
@@ -77,8 +163,6 @@ public static class DesignComparison
                 differences.Add("The load reports other problems.");
             }
         }
-
-        return differences;
     }
 
     private static int Line(LoadedDesign design, DesignerStatement statement) => design.Code.Tree.GetLineSpan(statement.Node.Span).StartLinePosition.Line + 1;
@@ -115,7 +199,13 @@ public static class DesignComparison
 
         if (a is IComponent componentA && b is IComponent componentB)
         {
-            return componentA.Site?.Name is { } name && name == componentB.Site?.Name;
+            return componentA.Site?.Name == componentB.Site?.Name;
+        }
+
+        // The character set of a font has no effect.
+        if (a is System.Drawing.Font fontA && b is System.Drawing.Font fontB)
+        {
+            return DesignFonts.RequestedFamily(fontA) == DesignFonts.RequestedFamily(fontB) && fontA.Size == fontB.Size && fontA.Unit == fontB.Unit && fontA.Style == fontB.Style;
         }
 
         try

@@ -286,8 +286,8 @@ namespace WinFormsNT.Designer.VisualStudio
             int start = ++_starts;
             try
             {
-                // The form's files and its culture files (F.it.resx): what is typed in them reaches the designer.
-                foreach (string path in Messages.FormFiles(_file).Concat(Messages.CultureFiles(_file)))
+                // The form's files, its XAML file and its culture files (F.it.resx): what is typed in them reaches the designer.
+                foreach (string path in Messages.DesignFiles(_file).Concat(Messages.CultureFiles(_file)))
                 {
                     Buffer(path);
                 }
@@ -696,7 +696,7 @@ namespace WinFormsNT.Designer.VisualStudio
 
         /// <summary>The files Visual Studio is asked for before a change: the form's files and the changed one, those that exist (a new .resx has nothing to ask).</summary>
         private IReadOnlyList<string> FilesToAsk(string file)
-            => Messages.FormFiles(_file).Concat(new[] { file }).Distinct(StringComparer.OrdinalIgnoreCase).Where(System.IO.File.Exists).ToList();
+            => Messages.DesignFiles(_file).Concat(new[] { file }).Distinct(StringComparer.OrdinalIgnoreCase).Where(System.IO.File.Exists).ToList();
 
         /// <summary>
         ///  Asks Visual Studio whether the files may be edited (step 16), in one call: for files under source control
@@ -802,7 +802,7 @@ namespace WinFormsNT.Designer.VisualStudio
         ///  and asked about on close with the form's.
         /// </summary>
         private IReadOnlyList<string> DesignerFiles()
-            => Messages.FormFiles(_file).Concat(_buffers.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            => Messages.DesignFiles(_file).Concat(_buffers.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         /// <summary>Form files changed and not saved (by default the companions: closing the designer asks to save them).</summary>
         private IReadOnlyList<string> Unsaved(bool includeOwn = false)

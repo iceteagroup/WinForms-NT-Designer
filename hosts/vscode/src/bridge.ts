@@ -1,13 +1,13 @@
 // The text bridge between a designer webview and VS Code's documents (Phase 10). The designer's edits arrive as
 // UTF-16 ranges of a file's text and are applied as one WorkspaceEdit each, so VS Code's undo, dirty state and save
 // include them; a change of those documents that did not come from the designer goes back to it as a reload. The
-// documents are the form's three files and its culture files (Form1.it.resx).
+// documents are the form's three files, its XAML file (Form1.Designer.xaml) and its culture files (Form1.it.resx).
 import { existsSync, statSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import * as vscode from "vscode";
 import { ChangeQueue, fileStep, isReadOnlyMode, PartSync, type ApplyResult } from "./editgate";
 import { fromHost, type TextEditDto } from "./messages";
-import { fileKey, formFiles, isCultureFile } from "./paths";
+import { designFiles, fileKey, formFiles, isCultureFile } from "./paths";
 
 export { formFiles };
 export type { TextEditDto };
@@ -24,7 +24,8 @@ export async function applySourceChange(path: string, edits: readonly TextEditDt
  */
 export async function applyChange(path: string, edits: readonly TextEditDto[], part?: PartSync, followed = false): Promise<ApplyResult> {
   const uri = vscode.Uri.file(path);
-  // A resource file of the form that the designer creates (a form's first .resx, a language's first value): made
+  // A file of the form that the designer creates (a form's first .resx, a language's first value, the XAML of a form
+  // converted to it): made
   // with its text, as one WorkspaceEdit, so VS Code's undo takes both back.
   if (followed && uri.scheme === "file" && fileStep(path, existsSync(uri.fsPath), edits, null) === "create") {
     try {
@@ -136,7 +137,7 @@ export class DocumentFollower implements vscode.Disposable {
   private readonly files: Set<string>;
 
   constructor(private readonly file: string, private readonly post: (message: unknown) => void) {
-    this.files = new Set(formFiles(file).map((f) => fileKey(vscode.Uri.file(f).fsPath)));
+    this.files = new Set(designFiles(file).map((f) => fileKey(vscode.Uri.file(f).fsPath)));
     this.subscriptions = [
       vscode.workspace.onDidChangeTextDocument((e) => {
         if (this.applying === 0 && e.contentChanges.length > 0 && this.owns(e.document)) {
@@ -156,7 +157,7 @@ export class DocumentFollower implements vscode.Disposable {
     // A form file changed on disk while VS Code has no document of it (another tool, git, an edit of the base form
     // in another window): its text goes to the designer as a typed change would. One VS Code has open is
     // reloaded by VS Code itself, which then tells onDidChangeTextDocument.
-    for (const formFile of formFiles(file)) {
+    for (const formFile of designFiles(file)) {
       const uri = vscode.Uri.file(formFile);
       const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dirname(formFile)), basename(formFile)), true, false, true);
       watcher.onDidChange(() => void this.changedOnDisk(uri));
@@ -251,7 +252,7 @@ export class DocumentFollower implements vscode.Disposable {
   }
 
   /**
-   * The form's three files and its culture files (Form1.it.resx): the designer hears what is typed in them,
+   * The form's three files, its XAML file and its culture files (Form1.it.resx): the designer hears what is typed in them,
    * so its changes of them need no PartSync.
    */
   private follows(fsPath: string): boolean {
@@ -264,13 +265,13 @@ export class DocumentFollower implements vscode.Disposable {
 }
 
 /**
- * Revert Form (I-17): the form's files that have unsaved changes (its code, .Designer.cs and .resx) take the text on
+ * Revert Form (I-17): the form's files that have unsaved changes (its code, .Designer.cs, .Designer.xaml and .resx) take the text on
  * disk again, and are saved clean; the designer hears each as a change typed in it. VS Code's own File: Revert File
  * goes by the designer tab's document, the code file, alone. A file that is no longer on disk is left as it is.
  * Returns the files reverted.
  */
 export async function revertForm(file: string): Promise<string[]> {
-  const files = new Set(formFiles(file).map((f) => fileKey(vscode.Uri.file(f).fsPath)));
+  const files = new Set(designFiles(file).map((f) => fileKey(vscode.Uri.file(f).fsPath)));
   // Every file takes its disk text first, then they are saved: a save of one saves the form's other unsaved files
   // (DocumentFollower), which must have their disk text by then.
   const reverted: vscode.TextDocument[] = [];

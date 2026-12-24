@@ -61,14 +61,14 @@ export class PartSync {
 }
 
 /**
- * What a designer change does to a resource file of the form that the designer itself creates and removes (the
- * form's .resx, a culture's file: D-050), beyond editing its text. The server says "the file is new" as one
+ * What a designer change does to a file of the form that the designer itself creates and removes (the form's .resx,
+ * a culture's file: D-050; the .Designer.xaml of a form converted to XAML or back), beyond editing its text. The server says "the file is new" as one
  * insertion into an empty text, and "the file is gone" (the undo of the change that created it) as an edit that
- * leaves no text: a .resx is never empty otherwise, and an empty one on disk would break the build.
+ * leaves no text: neither file is ever empty otherwise, and an empty one on disk would break the build.
  * "create": the file does not exist and the change gives it its whole text. "remove": the change leaves it empty.
  */
 export function fileStep(path: string, exists: boolean, edits: readonly { start: number; end: number; newText: string }[], text: string | null): "create" | "remove" | "edit" {
-  if (!path.toLowerCase().endsWith(".resx")) {
+  if (!/(\.resx|\.designer\.xaml)$/i.test(path)) {
     return "edit";
   }
 

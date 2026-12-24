@@ -70,6 +70,8 @@ target `net10.0`, remove `UseWindowsForms` and add `<PackageReference Include="I
   edit them with your file editing tools, not even a one-line change: change the form with the `winforms_*` tools,
   and the designer writes `InitializeComponent` itself, as Visual Studio does. A hand edit races the designer's, and
   the designer overwrites it on its next save.
+- A form's design can be in `Form1.Designer.xaml` instead (`InitializeComponent` calls `XamlLoader.Load`): the same rule
+  and the same tools. `winforms_convert_design` moves a form to XAML or back to code, when the user asks for it.
 - A form that is not open: open it with `winforms_open_document` (its `.cs` or `.Designer.cs`), then change it. When
   the tools say no designer is running, ask the user to open the form in the WinForms NT designer; do not fall back
   to editing the `.Designer.cs`.

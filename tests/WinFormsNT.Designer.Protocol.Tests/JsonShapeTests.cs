@@ -101,12 +101,21 @@ public class JsonShapeTests
             ProtocolJson.Deserialize<ViewportSetParams>("""{"documentId":1,"zoom":1,"dpr":1,"scrollX":0,"scrollY":0,"width":1,"height":1,"visibleArea":{"x":-312,"y":-180.5,"width":1280,"height":720}}""").VisibleArea);
     }
 
+    /// <summary>Version 26: a form's code file beside the file its design is in; its addition is optional.</summary>
+    [Fact]
+    public void Version26_IsTheVersion_AndItsMemberIsOptional()
+    {
+        Assert.Equal(26, ProtocolInfo.Version);
+        DocumentSourceResult source = ProtocolJson.Deserialize<DocumentSourceResult>("""{"path":"F.Designer.cs","text":""}""");
+        Assert.Null(source.CodePath);
+        Assert.Equal("""{"path":"F.Designer.cs","text":""}""", ProtocolJson.Serialize(source));
+        Assert.Equal("""{"path":"F.Designer.xaml","text":"","codePath":"F.cs"}""", ProtocolJson.Serialize(new DocumentSourceResult("F.Designer.xaml", "") { CodePath = "F.cs" }));
+    }
+
     /// <summary>Version 25: the outline's eye and padlock; its additions are optional.</summary>
     [Fact]
-    public void Version25_IsTheVersion_AndItsMembersAreOptional()
+    public void Version25_ItsMembersAreOptional()
     {
-        Assert.Equal(25, ProtocolInfo.Version);
-
         // A version 24 node still reads, without the flags, and is written as before.
         OutlineResult outline = ProtocolJson.Deserialize<OutlineResult>("""{"root":{"id":"button1","typeName":"B","children":[],"acceptsChildren":false},"tray":[]}""");
         Assert.Null(outline.Root.IsHidden);

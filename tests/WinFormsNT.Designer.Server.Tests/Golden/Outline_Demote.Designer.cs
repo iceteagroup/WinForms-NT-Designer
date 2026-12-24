@@ -39,6 +39,7 @@ namespace Corpus
             // 
             // optionsGroup
             // 
+            this.optionsGroup.Controls.Add(this.largeRadio);
             this.optionsGroup.Controls.Add(this.mediumRadio);
             this.optionsGroup.Controls.Add(this.smallRadio);
             this.optionsGroup.Dock = System.Windows.Forms.DockStyle.Left;
@@ -110,7 +111,6 @@ namespace Corpus
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(400, 220);
             this.Controls.Add(this.previewPanel);
-            this.Controls.Add(this.optionsGroup);
             this.Name = "GroupsForm";
             this.Text = "Groups";
             this.optionsGroup.ResumeLayout(false);

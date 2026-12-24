@@ -71,7 +71,7 @@ public sealed partial class DocumentHost : IDisposable
         session.Handle<DocumentRef, DocumentSourceResult>(RpcMethods.DocumentSource, async (p, c) =>
         {
             (_, DesignerFile file) = Editable(p!.DocumentId);
-            return await _ui.InvokeAsync(() => new DocumentSourceResult(file.DesignerPath, file.Text)).ConfigureAwait(false);
+            return await _ui.InvokeAsync(() => (file.IsXaml && file.XamlText is { } xaml ? new DocumentSourceResult(file.XamlPath, xaml) : new DocumentSourceResult(file.DesignerPath, file.Text)) with { CodePath = file.CodePath }).ConfigureAwait(false);
         });
         session.Handle<ProjectFileParams, DocumentSourceResult>(RpcMethods.ProjectReadFile, (p, c) => ValueTask.FromResult<DocumentSourceResult?>(ReadProjectFile(p!.Path)));
         session.Handle<SetThemeParams, SetThemeResult>(RpcMethods.SessionSetTheme, SetThemeAsync);
@@ -476,7 +476,7 @@ public sealed partial class DocumentHost : IDisposable
     }
 
     /// <summary>The text files a problem's place may open (<c>project/readFile</c>).</summary>
-    private static readonly HashSet<string> s_readableExtensions = new([".cs", ".vb", ".resx", ".csproj", ".vbproj", ".props", ".targets", ".json", ".xml", ".config", ".txt", ".editorconfig"], StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> s_readableExtensions = new([".cs", ".vb", ".xaml", ".resx", ".csproj", ".vbproj", ".props", ".targets", ".json", ".xml", ".config", ".txt", ".editorconfig"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     ///  <c>project/readFile</c>: a text file inside the project's folder, read-only, for a problem's place when no
@@ -591,11 +591,12 @@ public sealed partial class DocumentHost : IDisposable
         // The root's own statement first (a child container's may come before it in the file).
         int at = text.IndexOf("this." + nameof(ContainerControl.AutoScaleDimensions), StringComparison.Ordinal);
         at = at >= 0 ? at : text.IndexOf("." + nameof(ContainerControl.AutoScaleDimensions), StringComparison.Ordinal);
+        (string Path, int Line) place = file.LineOf(at < 0 ? 1 : text.AsSpan(0, at).Count('\n') + 1);
         return new Diagnostic(DiagnosticSeverity.Info, AutoScaleNoticeCode,
             $"The form was saved at another font or DPI scale (AutoScaleDimensions {Text(saved)}; the designer's are {Text(current)}). It is shown as its code says, not scaled; the application scales it when it runs.")
         {
-            Path = file.DesignerPath,
-            Line = at < 0 ? null : file.VisualBasic is { } vb ? vb.VbLineOf(text.AsSpan(0, at).Count('\n') + 1) : text.AsSpan(0, at).Count('\n') + 1,
+            Path = place.Path,
+            Line = at < 0 ? null : place.Line,
         };
     }
 

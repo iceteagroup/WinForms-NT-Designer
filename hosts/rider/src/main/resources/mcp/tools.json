@@ -126,6 +126,36 @@
       }
     },
     {
+      "name": "winforms_convert_design",
+      "title": "Convert the design to XAML or code",
+      "description": "Moves a form\u0027s design to Form1.Designer.xaml (to: xaml; nested under the form\u0027s file and embedded, loaded by InitializeComponent) or back into InitializeComponent (to: code), as one undo step. C# and VB, forms that inherit from another form included. Refused, with nothing changed, when the converted form would not load as the same form. codeLeft lists the statements XAML cannot say: they stay in InitializeComponent after the XAML is loaded, and still work. Only when the user asks for it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "description": "xaml or code.",
+            "type": "string"
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "annotations": {
+        "title": "Convert the design to XAML or code",
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "winforms_delete",
       "title": "Delete components",
       "description": "Deletes components with their children (one undo step; winforms_invoke_command undo restores them).",
@@ -244,7 +274,7 @@
     {
       "name": "winforms_get_source",
       "title": "Get the designer code",
-      "description": "The designer file\u0027s text (InitializeComponent) as the designer has it now, unsaved changes included. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.",
+      "description": "The text of the file the form\u0027s design is in, as the designer has it now, unsaved changes included: InitializeComponent, or the XAML of a form whose design is in Form1.Designer.xaml. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.",
       "inputSchema": {
         "type": "object",
         "properties": {
