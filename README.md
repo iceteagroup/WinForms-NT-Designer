@@ -26,6 +26,9 @@ Windows, Linux or macOS, and design it as in Visual Studio's Windows Forms desig
 - **In the property grid:** editors for the usual types, with pickers for images, image indexes and keys, data
   sources and list view groups; Modifiers and GenerateMember per component; Language and Localizable on a form
   (each language's .resx keeps only its differences).
+- **Data sources:** "Add New Data Source..." in a DataSource list opens a wizard that binds a control to a class of the
+  project, or to a SQL Server, SQLite or PostgreSQL database, with Entity Framework Core classes or a typed DataSet. It
+  shows every file it adds before writing it, loads the data when the form opens, and keeps passwords out of the project.
 - **Inherited forms:** base-class components are shown and, where their access allows, changed; the derived file
   holds only the differences. **New inherited form or user control** in the three IDEs: the Inheritance Picker lists the
   forms or user controls of the project, its references and its packages to inherit from.

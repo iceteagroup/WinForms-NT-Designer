@@ -23,6 +23,7 @@
     <ProjectReference Include="../WinFormsNT.Designer.Core/WinFormsNT.Designer.Core.csproj" />
     <ProjectReference Include="../WinFormsNT.Designer.Serialization/WinFormsNT.Designer.Serialization.csproj" />
     <ProjectReference Include="../WinFormsNT.Designer.ProjectSystem/WinFormsNT.Designer.ProjectSystem.csproj" />
+    <ProjectReference Include="../WinFormsNT.Designer.DataSources/WinFormsNT.Designer.DataSources.csproj" />
     <ProjectReference Include="../WinFormsNT.Designer.Extensibility/WinFormsNT.Designer.Extensibility.csproj" />
     <ProjectReference Include="../WinFormsNT.Designer.Designers/WinFormsNT.Designer.Designers.csproj" />
     <!-- The MCP launcher ships next to the server (the hosts run its install); the server writes its discovery files. -->

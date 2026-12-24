@@ -39,6 +39,12 @@ public sealed record ProjectOutputs(string ProjectPath, string AssemblyName, str
     /// <summary>The project's <c>LangVersion</c> (null or empty: the SDK's default), which decides the C# the designer may write.</summary>
     public string? LangVersion { get; init; }
 
+    /// <summary>The <c>TargetFramework</c> the outputs were built for (<c>net10.0</c>), also of a project with one target.</summary>
+    public string? TargetFramework { get; init; }
+
+    /// <summary>The project's <c>Nullable</c> (<c>enable</c>), or null.</summary>
+    public string? Nullable { get; init; }
+
     /// <summary>Whether the project is a VB one (<c>.vbproj</c>).</summary>
     public bool IsVisualBasic => ProjectPath.EndsWith(".vbproj", StringComparison.OrdinalIgnoreCase);
 }
@@ -199,7 +205,7 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
         List<string> arguments = ["-nologo", $"-p:Configuration={Configuration}",
             "-getProperty:AssemblyName", "-getProperty:TargetPath", "-getProperty:TargetDir",
             "-getProperty:ProjectDepsFilePath", "-getProperty:NuGetPackageRoot", "-getItem:Using", "-getItem:Compile",
-            "-getProperty:RootNamespace", "-getProperty:LangVersion", "-getItem:Import",
+            "-getProperty:RootNamespace", "-getProperty:LangVersion", "-getProperty:TargetFramework", "-getProperty:Nullable", "-getItem:Import",
             "-getItem:ReferencePath", "-getItem:ReferenceDependencyPaths"];
         if (target is not null)
         {
@@ -222,6 +228,8 @@ public sealed partial class ProjectBuilder(string projectPath, string configurat
             // Explicitly empty is no namespace; the SDK gives the project's name otherwise (review of PR 61).
             RootNamespace = properties.TryGetProperty("RootNamespace", out JsonElement rootNamespace) ? rootNamespace.GetString() ?? "" : null,
             LangVersion = Optional("LangVersion"),
+            TargetFramework = Optional("TargetFramework"),
+            Nullable = Optional("Nullable"),
         };
     }
 

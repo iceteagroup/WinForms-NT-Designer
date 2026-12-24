@@ -368,6 +368,14 @@ public sealed partial class DocumentHost
             {
                 await EditAsync(documentId, f => BindingChange(f, componentId, binding, f.Design?.Find(componentId) is IBindableComponent c ? c.DataBindings[binding.Property] : null), CancellationToken.None).ConfigureAwait(false);
             }
+            else if (value is DataSourceChoice.AddNew or NewDataSource)
+            {
+                // Told first: the page takes the closed editor away, and what follows opens a dialog or takes a build.
+                await _session.NotifyAsync(RpcMethods.EditorClosed, new EditorClosedParams(documentId, editorId, value is NewDataSource), CancellationToken.None).ConfigureAwait(false);
+                // Not on the UI thread, where this may still be: the wizard's dialog runs its loop there.
+                await Task.Run(() => value is NewDataSource added ? AddDataSourceAsync(documentId, componentId, property, added) : OpenDataSourceWizardAsync(documentId, componentId)).ConfigureAwait(false);
+                return;
+            }
             else if (value is DataSourceChoice source)
             {
                 await EditAsync(documentId, f => DataSourceChange(f, componentId, property, source), CancellationToken.None).ConfigureAwait(false);

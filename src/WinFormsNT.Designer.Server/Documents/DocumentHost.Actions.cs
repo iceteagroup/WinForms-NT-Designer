@@ -854,6 +854,12 @@ public sealed partial class DocumentHost
     /// </summary>
     private void OnDesignerNotFound(IComponent component, string designer)
     {
+        // .NET's own DataSet names one that exists in Visual Studio only.
+        if (designer.Contains(", Microsoft.VSDesigner,", StringComparison.Ordinal))
+        {
+            return;
+        }
+
         DesignDocument? document;
         lock (_open)
         {

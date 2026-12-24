@@ -42,6 +42,7 @@ System.Windows.Forms / PresentationFramework").
 | `src/WinFormsNT.Designer.Core` | `Platform/DesignPlatform.cs` (the headless WinForms-NT platform), `Rendering/SurfacePixels.cs` (a window's RGBA pixels and dirty rectangles). |
 | `src/WinFormsNT.Designer.Serialization` | Reading and writing `InitializeComponent` in C# and Visual Basic, `.resx`, project resources and settings. |
 | `src/WinFormsNT.Designer.ProjectSystem` | Building the user's project and loading it in a collectible `AssemblyLoadContext` (`ProjectLoadContext.cs`). |
+| `src/WinFormsNT.Designer.DataSources` | The data source wizard without its dialogs: databases, generated classes, changes to the project's files. `Tool/` is the source of the database helper. |
 | `src/WinFormsNT.Designer.Protocol` | The wire contract: `JsonRpc/RpcMethods.cs`, `Messages/*.cs`, `Frames/FrameFormat.cs`. TypeScript types are generated from it (`tools/ProtocolGen`). |
 | `src/WinFormsNT.Designer.Extensibility` | The public API for vendors (namespace `WinFormsNT.Design`), shipped as `IceTeaGroup.WinForms-NT.Designer.Extensibility`. |
 | `src/WinFormsNT.Designer.Extensibility.Analyzers` | The Roslyn analyzer (WFDA001 to WFDA006) packed into that package. |
@@ -245,6 +246,21 @@ list view groups, table styles...), then WinForms-NT's stock `UITypeEditor`s by 
 designer-provided `IWindowsFormsEditorService`. Anchor, Dock and the collection editors are reimplemented on NT. Color,
 font, Anchor/Dock/alignment and Padding are replaced by the browser pickers. Lists of plain objects, arrays of simple
 values and `Nullable<T>` get generic editors.
+
+#### The data source wizard
+
+"Add New Data Source..." of a DataSource list opens the wizard (`Documents/DataSourceWizard/`,
+`DocumentHost.DataSourceWizard.cs`). What it generates is in `WinFormsNT.Designer.DataSources`:
+
+- **No database driver is in the designer.** `DataToolHost.cs` builds a small helper from `Tool/Database` on the user's
+  computer the first time a kind of database is used, with the driver from the user's NuGet sources, and keeps it in the
+  user's cache folder. Each request is a process of its own: JSON on its standard input and output. The connection
+  string is only ever on that input, never an argument, a file or a log.
+- **Planned, then written.** A source is a `DataSourcePlan`: every file with its text before and after. The last page
+  shows it; Finish writes all of it or nothing (`DataSourcePlan.Write`). Then the project is built, and the binding, the
+  `BindingSource` and the loading code are one undo step of the form.
+- **Passwords stay out of the project.** `App.config` has the connection string without the password, which goes to the
+  project's .NET user secrets (`ConnectionFiles.cs`).
 
 #### Dialogs in VS Code: the modal editor
 

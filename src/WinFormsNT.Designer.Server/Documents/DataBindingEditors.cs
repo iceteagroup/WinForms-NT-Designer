@@ -2,8 +2,10 @@
 
 using System.Collections;
 using System.ComponentModel;
+using System.Data;
 using System.Drawing;
 using System.Drawing.Design;
+using System.Reflection;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
 
@@ -20,13 +22,46 @@ internal abstract record DataSourceChoice
 
     /// <summary>A project type: a new BindingSource on <c>typeof(Type)</c>, which the property is bound to.</summary>
     public sealed record ProjectType(Type Type) : DataSourceChoice;
+
+    /// <summary>A table of a typed DataSet of the project: the DataSet, its table adapter and a BindingSource are put on the form.</summary>
+    public sealed record TypedTable(Type DataSet, string Table, Type TableType, Type? Adapter) : DataSourceChoice;
+
+    /// <summary>"Add New Data Source...": the wizard opens once the list has closed.</summary>
+    public sealed record AddNew : DataSourceChoice;
+}
+
+/// <summary>A typed DataSet class of the project, and its tables.</summary>
+internal sealed record TypedDataSetType(Type Type, IReadOnlyList<DataSourceChoice.TypedTable> Choices)
+{
+    /// <summary>The typed DataSets of assemblies: the wizard's, and Visual Studio's, whose names it follows.</summary>
+    public static IReadOnlyList<TypedDataSetType> Of(IEnumerable<Assembly> assemblies)
+    {
+        List<TypedDataSetType> found = [];
+        foreach (Type type in assemblies.SelectMany(DataSourceEditor.ExportedTypes)
+            .Where(t => t is { IsAbstract: false, IsNested: false } && typeof(DataSet).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) is not null))
+        {
+            DataSourceChoice.TypedTable[] tables = [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(p => typeof(DataTable).IsAssignableFrom(p.PropertyType) && p.PropertyType.GetConstructor(Type.EmptyTypes) is not null)
+                .Select(p => new DataSourceChoice.TypedTable(type, p.Name, p.PropertyType, AdapterOf(type, p.Name, p.PropertyType)))];
+            if (tables.Length > 0)
+            {
+                found.Add(new TypedDataSetType(type, tables));
+            }
+        }
+
+        return [.. found.OrderBy(d => d.Type.FullName, StringComparer.Ordinal)];
+    }
+
+    private static Type? AdapterOf(Type dataSet, string table, Type tableType)
+        => dataSet.Assembly.GetType($"{dataSet.FullName}TableAdapters.{table}TableAdapter") is { IsAbstract: false } adapter
+            && typeof(IComponent).IsAssignableFrom(adapter) && adapter.GetMethod("Fill", [tableType]) is not null ? adapter : null;
 }
 
 /// <summary>
 ///  The DataSource picker (DB.2), as Visual Studio's: a tree with "(none)", the form's list instances and the project's
 ///  types (its data sources). The designer's own editor: only the designer knows the form's components and the project.
 /// </summary>
-internal sealed class DataSourceEditor(IReadOnlyList<(string Name, IComponent Component)> instances, IReadOnlyList<Type> projectTypes, string formName) : UITypeEditor
+internal sealed class DataSourceEditor(IReadOnlyList<(string Name, IComponent Component)> instances, IReadOnlyList<Type> projectTypes, IReadOnlyList<TypedDataSetType> dataSets, string formName) : UITypeEditor
 {
     /// <summary>Whether a property is a data source the picker edits: <c>object DataSource</c>, settable.</summary>
     public static bool IsDataSource(PropertyDescriptor property) => property is { Name: "DataSource", IsReadOnly: false } && property.PropertyType == typeof(object);
@@ -38,24 +73,40 @@ internal sealed class DataSourceEditor(IReadOnlyList<(string Name, IComponent Co
     public static IReadOnlyList<Type> DataSourceTypes(IEnumerable<System.Reflection.Assembly> assemblies)
     {
         List<Type> types = [];
-        foreach (System.Reflection.Assembly assembly in assemblies)
+        foreach (Assembly assembly in assemblies)
         {
-            Type[] exported;
-            try
-            {
-                exported = assembly.GetExportedTypes();
-            }
-            catch (Exception ex) when (ex is System.Reflection.ReflectionTypeLoadException or NotSupportedException)
-            {
-                continue;
-            }
-
-            types.AddRange(exported.Where(t => t is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false, IsNested: false }
-                && !typeof(IComponent).IsAssignableFrom(t) && !typeof(Attribute).IsAssignableFrom(t) && !typeof(Exception).IsAssignableFrom(t)
-                && t.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Any(p => p.CanRead && p.GetIndexParameters().Length == 0)));
+            types.AddRange(ExportedTypes(assembly).Where(t => t is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false, IsNested: false }
+                && !typeof(IComponent).IsAssignableFrom(t) && !IsEntityContext(t) && !typeof(Attribute).IsAssignableFrom(t) && !typeof(Exception).IsAssignableFrom(t)
+                && t.GetProperties(BindingFlags.Public | BindingFlags.Instance).Any(p => p.CanRead && p.GetIndexParameters().Length == 0)));
         }
 
         return [.. types.OrderBy(t => t.Namespace, StringComparer.Ordinal).ThenBy(t => t.Name, StringComparer.Ordinal)];
+    }
+
+    internal static Type[] ExportedTypes(Assembly assembly)
+    {
+        try
+        {
+            return assembly.GetExportedTypes();
+        }
+        catch (Exception ex) when (ex is ReflectionTypeLoadException or NotSupportedException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>An Entity Framework Core context: it loads the lists, it is none.</summary>
+    private static bool IsEntityContext(Type type)
+    {
+        for (Type? t = type.BaseType; t is not null; t = t.BaseType)
+        {
+            if (t.FullName == "Microsoft.EntityFrameworkCore.DbContext")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext? context) => UITypeEditorEditStyle.DropDown;
@@ -67,7 +118,7 @@ internal sealed class DataSourceEditor(IReadOnlyList<(string Name, IComponent Co
             return value;
         }
 
-        TreeView tree = new() { Name = "sources", Size = new Size(260, 280), HideSelection = false, BorderStyle = BorderStyle.None };
+        TreeView tree = new() { Name = "sources", Dock = DockStyle.Fill, HideSelection = false, BorderStyle = BorderStyle.None };
         TreeNode? current = null;
         tree.Nodes.Add(new TreeNode("(none)") { Name = "(none)", Tag = new DataSourceChoice.None() });
         TreeNode own = tree.Nodes.Add("instances", $"{formName} List Instances");
@@ -96,6 +147,19 @@ internal sealed class DataSourceEditor(IReadOnlyList<(string Name, IComponent Co
             }
         }
 
+        foreach (IGrouping<string, TypedDataSetType> group in dataSets.GroupBy(d => d.Type.Namespace ?? "(global)"))
+        {
+            TreeNode ns = project.Nodes[group.Key] ?? project.Nodes.Add(group.Key, group.Key);
+            foreach (TypedDataSetType dataSet in group)
+            {
+                TreeNode parent = ns.Nodes.Add(dataSet.Type.FullName, dataSet.Type.Name);
+                foreach (DataSourceChoice.TypedTable table in dataSet.Choices)
+                {
+                    parent.Nodes.Add(new TreeNode(table.Table) { Name = table.Table, Tag = table });
+                }
+            }
+        }
+
         tree.ExpandAll();
         tree.SelectedNode = current; // after expanding: the current source is selected and shown
         object? result = value;
@@ -116,8 +180,20 @@ internal sealed class DataSourceEditor(IReadOnlyList<(string Name, IComponent Co
                 Choose(tree.SelectedNode);
             }
         };
-        service.DropDownControl(tree);
-        tree.Dispose();
+        Panel panel = new() { Size = new Size(260, 310) };
+        LinkLabel add = new() { Name = "addNew", Text = "Add New Data Source...", Dock = DockStyle.Bottom, Height = 28, Padding = new Padding(6, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft, LinkBehavior = LinkBehavior.HoverUnderline, TabStop = true };
+        // The drop-down's theme is known once it is shown.
+        add.BackColorChanged += (_, _) => add.LinkColor = add.ActiveLinkColor = WizardColors.Accent(add.BackColor);
+        add.HandleCreated += (_, _) => add.LinkColor = add.ActiveLinkColor = WizardColors.Accent(add.BackColor);
+        add.LinkClicked += (_, _) =>
+        {
+            result = new DataSourceChoice.AddNew();
+            service.CloseDropDown();
+        };
+        panel.Controls.Add(tree);
+        panel.Controls.Add(add);
+        service.DropDownControl(panel);
+        panel.Dispose();
         return result;
     }
 }

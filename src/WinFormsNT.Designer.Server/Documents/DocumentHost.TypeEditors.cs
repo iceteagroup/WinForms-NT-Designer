@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using WinFormsNT.Designer.Core.Platform;
 using WinFormsNT.Designer.Protocol.JsonRpc;
 using WinFormsNT.Designer.Protocol.Messages;
+using WinFormsNT.Designer.DataSources;
 using WinFormsNT.Designer.Serialization;
 using WinFormsNT.Designer.Server.Rpc;
 
@@ -69,7 +70,9 @@ public sealed partial class DocumentHost
                 bool settingsDialog = name == SettingsPrefix + PropertyBindingRow;
                 // Property Pages: the component's ComponentEditor; the context names its Name.
                 bool pagesDialog = name == PropertyPagesRow;
-                bool special = settingsDialog || pagesDialog;
+                // "Add New Data Source..." of a DataSource list: the wizard.
+                bool dataSourceWizard = name == DataSourceWizardRow;
+                bool special = settingsDialog || pagesDialog || dataSourceWizard;
                 // A sub-property's editor: its value is read where it is (the button's FlatAppearance).
                 object owner = component;
                 if (!special && bound is null && name.Contains(ExtenderSeparator, StringComparison.Ordinal))
@@ -97,7 +100,7 @@ public sealed partial class DocumentHost
                 }
                 else
                 {
-                    property = TypeDescriptor.GetProperties(component)[pagesDialog ? "Name" : settingsDialog || bound == AdvancedRow ? "DataBindings" : bound ?? name] ?? throw new RpcException(RpcErrorCodes.InvalidParams, $"{componentId} has no property {name}.");
+                    property = TypeDescriptor.GetProperties(component)[dataSourceWizard ? "DataSource" : pagesDialog ? "Name" : settingsDialog || bound == AdvancedRow ? "DataBindings" : bound ?? name] ?? throw new RpcException(RpcErrorCodes.InvalidParams, $"{componentId} has no property {name}.");
                 }
 
                 if (bound is null && !special && InheritedCollectionRefusal(design, component, property) is { } inheritedRefusal)
@@ -110,6 +113,8 @@ public sealed partial class DocumentHost
                     ? new PropertyPagesEditor(ComponentEditorOf(component) ?? throw new RpcException(RpcErrorCodes.NotFound, $"{componentId} has no Property Pages."))
                     : settingsDialog
                     ? SettingsEditor(component, componentId)
+                    : dataSourceWizard
+                    ? DataSourceWizard(file, design, componentId)
                     : bound == AdvancedRow
                     ? (component is IBindableComponent bindable ? new AdvancedBindingEditor(bindable, [.. BindableProperties(component).Select(p => p.Name)], ListInstances(design, component), ProjectDataSourceTypes()) : throw new RpcException(RpcErrorCodes.InvalidParams, $"{componentId} has no data bindings."))
                     : bound is not null
@@ -118,7 +123,7 @@ public sealed partial class DocumentHost
                 if (editor is DataSourceEditor)
                 {
                     // The form's list instances (not the component itself) and the project's types.
-                    editor = new DataSourceEditor(ListInstances(design, component), ProjectDataSourceTypes(), file.Editor.Code.ClassName);
+                    editor = new DataSourceEditor(ListInstances(design, component), ProjectDataSourceTypes(), ProjectDataSets(), file.Editor.Code.ClassName);
                 }
 
                 if (editor is ImageListImagesEditor && component is ImageList imageList)
@@ -566,21 +571,60 @@ public sealed partial class DocumentHost
     /// <summary>The project's types offered as data sources (its last build).</summary>
     private IReadOnlyList<Type> ProjectDataSourceTypes() => _project?.Current is { } loaded ? DataSourceEditor.DataSourceTypes(loaded.ProjectAssemblies()) : [];
 
+    private IReadOnlyList<TypedDataSetType> ProjectDataSets() => _project?.Current is { } loaded ? TypedDataSetType.Of(loaded.ProjectAssemblies()) : [];
+
     /// <summary>
     ///  Writes the DataSource picker's choice (DB.2). On a BindingSource a project type is set as <c>typeof(T)</c>; on
     ///  another component it adds a BindingSource on it (named after the type, in
-    ///  the components container, <c>DataSource = typeof(T)</c>) and binds the property to it, in one undo step.
+    ///  the components container, <c>DataSource = typeof(T)</c>) and binds the property to it, in one undo step. A table
+    ///  of a typed DataSet also adds the DataSet and the table's adapter where the form does not have them.
     /// </summary>
-    private static TextEdit? DataSourceChange(DesignerFile file, string componentId, PropertyDescriptor property, DataSourceChoice choice)
+    /// <param name="loading">The code that loads the list, added to the form with its Load handler (a new data source's).</param>
+    /// <param name="fill">Whether a table of a typed DataSet is filled when the form loads, as Visual Studio does it.</param>
+    private TextEdit? DataSourceChange(DesignerFile file, string componentId, PropertyDescriptor property, DataSourceChoice choice, LoadingCode? loading = null, bool fill = true)
     {
+        // The components a table needs: the form's own, or new ones.
+        List<NewComponent> added = [];
+        string? dataSet = null;
+        if (choice is DataSourceChoice.TypedTable typed)
+        {
+            string ComponentOf(Type type, bool initialize)
+            {
+                if (file.Design!.Container.Components.Cast<IComponent>().FirstOrDefault(c => c.GetType().FullName == type.FullName)?.Site?.Name is { } existing)
+                {
+                    return existing;
+                }
+
+                string name = NewName(file, Identifiers.Camel(type.Name));
+                added.Add(new NewComponent(name, CodeValueWriter.TypeName(type), null, [], IsControl: false) { SupportsInitialize = initialize });
+                return name;
+            }
+
+            dataSet = ComponentOf(typed.DataSet, initialize: true);
+            int before = added.Count;
+            if (typed.Adapter is { } adapterType && ComponentOf(adapterType, initialize: false) is { } adapter && added.Count > before && fill && CanLoad(file))
+            {
+                loading = LoadingCode.TableAdapter(typed.Table, adapter, dataSet);
+            }
+        }
+
         // A grid with no columns gets a column per member of its new source (DB.4), as Visual Studio generates them.
         object? source = choice switch
         {
             DataSourceChoice.Component c => file.Design?.Find(c.Name),
             DataSourceChoice.ProjectType p => p.Type,
+            DataSourceChoice.TypedTable t => Activator.CreateInstance(t.TableType),
             _ => null,
         };
         CollectionItems? columns = source is not null && file.Design?.Find(componentId) is DataGridView { Columns.Count: 0 } ? GeneratedColumns(file, source) : null;
+        bool onBindingSource = file.Design?.Find(componentId) is BindingSource;
+        string? bindingSource = onBindingSource ? componentId : choice switch
+        {
+            DataSourceChoice.ProjectType p => BindingSourceName(file, p.Type),
+            DataSourceChoice.TypedTable t => NewName(file, Identifiers.Camel(t.Table) + "BindingSource"),
+            _ => null,
+        };
+        (string Name, string? DelegateType, Func<string, string> AddStub) handler = loading is null ? default : LoadHandler(file);
         return file.Apply($"Set {property.Name}", editor =>
         {
             if (columns is not null)
@@ -597,17 +641,37 @@ public sealed partial class DocumentHost
                 case DataSourceChoice.Component c:
                     editor.SetProperty(componentId, property.Name, $"this.{c.Name}");
                     break;
-                case DataSourceChoice.ProjectType p when file.Design?.Find(componentId) is BindingSource:
+                case DataSourceChoice.ProjectType p when onBindingSource:
                     // A BindingSource takes the type itself, as Visual Studio sets it.
                     editor.SetProperty(componentId, property.Name, $"typeof({CodeValueWriter.TypeName(p.Type)})");
                     break;
                 case DataSourceChoice.ProjectType p:
-                    string name = BindingSourceName(file, p.Type);
-                    editor.AddComponent(new NewComponent(name, "System.Windows.Forms.BindingSource", null, [("DataSource", $"typeof({CodeValueWriter.TypeName(p.Type)})")], "this.components", IsControl: false) { SupportsInitialize = true });
-                    editor.SetProperty(componentId, property.Name, $"this.{name}");
+                    editor.AddComponent(new NewComponent(bindingSource!, "System.Windows.Forms.BindingSource", null, [("DataSource", $"typeof({CodeValueWriter.TypeName(p.Type)})")], "this.components", IsControl: false) { SupportsInitialize = true });
+                    editor.SetProperty(componentId, property.Name, $"this.{bindingSource}");
+                    break;
+                case DataSourceChoice.TypedTable t:
+                    foreach (NewComponent component in added)
+                    {
+                        editor.AddComponent(component);
+                    }
+
+                    if (onBindingSource)
+                    {
+                        editor.SetProperty(componentId, "DataMember", CodeValueWriter.Write(t.Table));
+                        editor.SetProperty(componentId, property.Name, $"this.{dataSet}");
+                        break;
+                    }
+
+                    editor.AddComponent(new NewComponent(bindingSource!, "System.Windows.Forms.BindingSource", null, [("DataMember", CodeValueWriter.Write(t.Table)), ("DataSource", $"this.{dataSet}")], "this.components", IsControl: false) { SupportsInitialize = true });
+                    editor.SetProperty(componentId, property.Name, $"this.{bindingSource}");
                     break;
             }
-        });
+
+            if (handler.DelegateType is not null)
+            {
+                editor.AddEventHandler(file.Editor.Code.ClassName, "Load", handler.DelegateType, handler.Name);
+            }
+        }, loading is null ? null : code => loading.AddTo(handler.AddStub(code), file.Editor.Code.ClassName, handler.Name, bindingSource!));
     }
 
     /// <summary>
@@ -629,7 +693,7 @@ public sealed partial class DocumentHost
 
         HashSet<string> used = [.. file.Editor.Code.DeclaredNames, file.Editor.Code.ClassName, "components"];
         List<NewComponent> added = [];
-        foreach (PropertyDescriptor member in members)
+        foreach (PropertyDescriptor member in members.Cast<PropertyDescriptor>().Where(m => IsColumnValue(m.PropertyType)))
         {
             Type type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
             string columnType = type == typeof(bool) ? "CheckBox" : typeof(Image).IsAssignableFrom(type) ? "Image" : "TextBox";
@@ -650,8 +714,11 @@ public sealed partial class DocumentHost
 
     /// <summary>A new BindingSource's name, as Visual Studio names it: <c>customerBindingSource</c>, then <c>customerBindingSource1</c>...</summary>
     internal static string BindingSourceName(DesignerFile file, Type type)
+        => NewName(file, char.ToLowerInvariant(type.Name[0]) + type.Name[1..] + "BindingSource");
+
+    /// <summary>A name the form does not have yet: the one given, or with a number.</summary>
+    private static string NewName(DesignerFile file, string baseName)
     {
-        string baseName = char.ToLowerInvariant(type.Name[0]) + type.Name[1..] + "BindingSource";
         HashSet<string> used = [.. file.Editor.Code.DeclaredNames, file.Editor.Code.ClassName, "components"];
         if (!used.Contains(baseName))
         {

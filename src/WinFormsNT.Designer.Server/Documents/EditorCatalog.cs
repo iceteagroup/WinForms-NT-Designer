@@ -64,7 +64,7 @@ internal static class EditorCatalog
         ("TableStyles", (context, property) => TableStylesEditor.Edits(context.Instance, property) ? new TableStylesEditor() : null),
 
         // Data binding (DB.2): the DataSource tree and the member pickers.
-        ("DataSource", (_, property) => DataSourceEditor.IsDataSource(property) ? new DataSourceEditor([], [], "") : null),
+        ("DataSource", (_, property) => DataSourceEditor.IsDataSource(property) ? new DataSourceEditor([], [], [], "") : null),
         ("DataMember", (context, property) => DataMemberEditor.For(context.Instance, property)),
 
         // Images (Image, BackgroundImage, Icon...): the resource chooser.
