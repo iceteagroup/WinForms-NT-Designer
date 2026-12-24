@@ -1338,7 +1338,7 @@ export class PropertyPanel {
           }
 
           const sample = this.items.find((i) => i.name === "Text")?.valueText;
-          const write = (text: string): void => this.set(item, text);
+          const write = (part: string, value: string | boolean): void => this.set({ ...item, name: `${item.name}.${part}` }, value);
           const reset = (): void => void this.change(item.name, () => this.client.request("property/reset", { documentId: this.documentId, componentIds: [...components], name: item.name }));
           if (openFontEditor(item, { x: Math.max(0, box.left), y: box.bottom + 1 }, write, reset, sample)) {
             return;

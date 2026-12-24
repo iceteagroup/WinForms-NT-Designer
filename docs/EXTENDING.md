@@ -403,7 +403,7 @@ own types need no design assembly for them:
 | The property | Its editor | What is written |
 |---|---|---|
 | A list (not an array) of plain objects with a public parameterless constructor, whether it can be set or not (not a list the control leaves null) | The collection editor | Each item as a local of `InitializeComponent`, see below. Mark a read-only list `[DesignerSerializationVisibility(Content)]`. |
-| An array of numbers, strings, dates or enumeration values (not of bytes or characters) | A drop-down, a value per line (Ctrl+Enter accepts; a date is `yyyy-MM-dd`, with ` HH:mm:ss` when it has a time) | `this.sampler1.Ticks = new int[] {10, 20, 35};` |
+| An array of numbers, strings, dates or enumeration values (not of bytes or characters) | A drop-down, a value per line (Ctrl+Enter accepts), as the type's converter writes and reads it | `this.sampler1.Ticks = new int[] {10, 20, 35};` |
 | An `object` whose converter reads no text | The same drop-down | The string typed: `this.sampler1.Payload = "first";` |
 | A `Nullable<T>` whose `T` has an editor | That editor under a "(none)" row | The value; "(none)" as any value set in the grid (no statement when that is the default, else `= null`) |
 

@@ -384,7 +384,7 @@ public sealed partial class DocumentHost
                 // the .resx): the value is written where it is.
                 if (property.Attributes[typeof(LocalizableAttribute)] is LocalizableAttribute { IsLocalizable: true } && ResxKeyOf(file, changedName, property.Name) is { } key)
                 {
-                    resx.Add(new DesignerFile.LocalizedValue($"{key}.{property.Name}", value is string ? null : ResxData.TypeName(property.PropertyType), value is null ? null : DesignFonts.WithRequestedFamily(value, property.Converter.ConvertToInvariantString(value)), IsDefault: valueCode is null));
+                    resx.Add(new DesignerFile.LocalizedValue($"{key}.{property.Name}", value is string ? null : ResxData.TypeName(property.PropertyType), value is null ? null : property.Converter.ConvertToInvariantString(value), IsDefault: valueCode is null));
                 }
                 else
                 {
@@ -784,7 +784,7 @@ public sealed partial class DocumentHost
     internal static DesignerFile.LocalizedValue? ResxValueOf(string key, PropertyDescriptor property, object? value)
         // Not what the designer keeps instead of applying (Visible, Enabled): the call would apply it.
         => property.Attributes[typeof(LocalizableAttribute)] is LocalizableAttribute { IsLocalizable: true } && !DesignerLoader.IsShadowed(isRoot: false, property.Name)
-            ? new DesignerFile.LocalizedValue($"{key}.{property.Name}", value is string ? null : ResxData.TypeName(property.PropertyType), value is null ? null : DesignFonts.WithRequestedFamily(value, property.Converter.ConvertToInvariantString(value)))
+            ? new DesignerFile.LocalizedValue($"{key}.{property.Name}", value is string ? null : ResxData.TypeName(property.PropertyType), value is null ? null : property.Converter.ConvertToInvariantString(value))
             : null;
 
     /// <summary>Whether a component (or its type) has a localizable property: only then is its <c>resources.ApplyResources</c> call written.</summary>

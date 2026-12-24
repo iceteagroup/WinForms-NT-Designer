@@ -236,27 +236,33 @@ internal sealed class ImageResourceDialog : Form
         Show();
     }
 
-    /// <summary>A tint as the list shows it: "(none)", a known color's name, or #RRGGBB.</summary>
-    public static string TintText(Color color) => color.IsEmpty ? "(none)"
-        : color.IsKnownColor || color.IsNamedColor ? color.Name
-        : Tints.Skip(1).FirstOrDefault(n => Color.FromName(n).ToArgb() == color.ToArgb()) ?? $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+    /// <summary>A tint as the list shows it: "(none)", or the color as its converter writes it, by a name of the list where one is that color.</summary>
+    public static string TintText(Color color)
+    {
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(Color));
+        return color.IsEmpty ? Tints[0]
+            : !color.IsNamedColor && Tints.Skip(1).FirstOrDefault(n => ((Color)converter.ConvertFromInvariantString(n)!).ToArgb() == color.ToArgb()) is { } name ? name
+            : converter.ConvertToInvariantString(color)!;
+    }
 
-    /// <summary>The tint of a text: "(none)" or empty is no tint; a color name or #RRGGBB; null when it is neither.</summary>
+    /// <summary>The tint of a text: "(none)" or empty is no tint; else the color its converter reads (a name, #RRGGBB, "70, 130, 180"); null when it reads none.</summary>
     public static Color? ParseTint(string text)
     {
         text = text.Trim();
-        if (text.Length == 0 || text == "(none)")
+        if (text.Length == 0 || text == Tints[0])
         {
             return Color.Empty;
         }
 
-        if (text.StartsWith('#') && text.Length == 7 && int.TryParse(text[1..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int rgb))
+        try
         {
-            return Color.FromArgb(unchecked((int)0xFF000000) | rgb);
+            return TypeDescriptor.GetConverter(typeof(Color)).ConvertFromInvariantString(text) is Color { IsEmpty: false } color
+                && (!color.IsNamedColor || color.IsKnownColor) ? color : null;
         }
-
-        Color named = Color.FromName(text);
-        return named.IsKnownColor ? named : null;
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
     }
 
     private void SetTint(string text)

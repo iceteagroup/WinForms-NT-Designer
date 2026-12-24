@@ -91,7 +91,7 @@ public sealed partial class DocumentHost
         {
             null or JsonValueKind.Null or JsonValueKind.False => false,
             JsonValueKind.True => true,
-            JsonValueKind.String when bool.TryParse(value.Value.GetString(), out bool b) => b,
+            JsonValueKind.String when ReadBoolean(value.Value.GetString()!) is { } b => b,
             _ => throw new RpcException(RpcErrorCodes.InvalidParams, "Localizable is True or False."),
         };
         if (file.Language is not null)
@@ -600,7 +600,7 @@ public sealed partial class DocumentHost
         {
             null or JsonValueKind.True => true,
             JsonValueKind.False => false,
-            JsonValueKind.String when bool.TryParse(value.Value.GetString(), out bool b) => b,
+            JsonValueKind.String when ReadBoolean(value.Value.GetString()!) is { } b => b,
             _ => throw new RpcException(RpcErrorCodes.InvalidParams, "GenerateMember is True or False."),
         };
         RefuseWithoutMember(file, ids, GenerateMemberProperty, "made a local or a field");

@@ -151,24 +151,6 @@ internal sealed class LinesEditor(Type elementType) : UITypeEditor
     private static bool IsSimple(Type type)
         => type != typeof(byte) && type != typeof(char) && (type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal) || type == typeof(DateTime));
 
-    /// <summary>
-    ///  The formats of a date on a line, the same for showing and for reading whatever the machine's culture: the
-    ///  date alone at midnight, else with the time, and with the fraction of the second when it has one.
-    /// </summary>
-    private static readonly string[] s_dateFormats = ["yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss.fffffff"];
-
-    /// <summary>A value as its line.</summary>
-    private static string Line(TypeConverter converter, object? value)
-        => value is DateTime date
-            ? date.ToString(date.TimeOfDay == TimeSpan.Zero ? s_dateFormats[0] : date.Ticks % TimeSpan.TicksPerSecond == 0 ? s_dateFormats[1] : s_dateFormats[2], CultureInfo.InvariantCulture)
-            : converter.ConvertToInvariantString(value) ?? "";
-
-    /// <summary>A line as a value of the element type; throws when it is none.</summary>
-    private object? Value(TypeConverter converter, string line)
-        => elementType == typeof(DateTime)
-            ? DateTime.ParseExact(line, s_dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None)
-            : converter.ConvertFromInvariantString(line);
-
     public override UITypeEditorEditStyle GetEditStyle(ITypeDescriptorContext? context) => UITypeEditorEditStyle.DropDown;
 
     public override object? EditValue(ITypeDescriptorContext? context, IServiceProvider provider, object? value)
@@ -179,7 +161,8 @@ internal sealed class LinesEditor(Type elementType) : UITypeEditor
         }
 
         TypeConverter converter = TypeDescriptor.GetConverter(elementType);
-        string text = value is Array array ? string.Join("\r\n", array.Cast<object?>().Select(v => Line(converter, v))) : "";
+        string text = value is Array array ? string.Join("\r\n", array.Cast<object?>().Select(v => converter.ConvertToInvariantString(v) ?? "")) : "";
+        string[] before = FallbackEditors.Lines(text);
         Array? parsed = null;
         string? accepted = FallbackEditors.EditText(service, text, candidate =>
         {
@@ -189,13 +172,12 @@ internal sealed class LinesEditor(Type elementType) : UITypeEditor
             {
                 try
                 {
-                    values.SetValue(Value(converter, lines[i]), i);
+                    // A line left as it was keeps its value: the text may not have all of it (the milliseconds of a date).
+                    values.SetValue(value is Array original && i < original.Length && i < before.Length && lines[i] == before[i] ? original.GetValue(i) : converter.ConvertFromInvariantString(lines[i]), i);
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    return elementType == typeof(DateTime)
-                        ? string.Create(CultureInfo.InvariantCulture, $"Line {i + 1}: \"{lines[i]}\" is not a date (yyyy-MM-dd, or yyyy-MM-dd HH:mm:ss).")
-                        : string.Create(CultureInfo.InvariantCulture, $"Line {i + 1}: \"{lines[i]}\" is not a valid {elementType.Name}.");
+                    return string.Create(CultureInfo.InvariantCulture, $"Line {i + 1}: \"{lines[i]}\" is not a valid {elementType.Name}.");
                 }
             }
 
@@ -204,7 +186,7 @@ internal sealed class LinesEditor(Type elementType) : UITypeEditor
         });
         // The text left as it was, or the same values typed again: no change.
         return accepted is null || parsed is null || FallbackEditors.Lines(accepted).SequenceEqual(FallbackEditors.Lines(text))
-            || (value is Array before && before.Cast<object?>().SequenceEqual(parsed.Cast<object?>())) ? value : parsed;
+            || (value is Array old && old.Cast<object?>().SequenceEqual(parsed.Cast<object?>())) ? value : parsed;
     }
 }
 
