@@ -48,13 +48,39 @@ public sealed class ConverterCodeTests
     }
 
     [Fact]
-    public void EnumsAndDecimals_AreWrittenAsVisualStudioDoes()
+    public void Enums_AreWrittenAsVisualStudioDoes()
     {
         Assert.Equal("System.Windows.Forms.DockStyle.Fill", CodeValueWriter.Write(DockStyle.Fill));
         Assert.Equal("((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)))", CodeValueWriter.Write(AnchorStyles.Top | AnchorStyles.Left));
         Assert.Equal("((System.Windows.Forms.Keys)((System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.S)))", CodeValueWriter.Write(Keys.Control | Keys.S));
         Assert.Equal("((System.Windows.Forms.DockStyle)(77))", CodeValueWriter.Write((DockStyle)77));
-        Assert.Equal("new decimal(new int[] {15, 0, 0, 65536})", CodeValueWriter.Write(1.5m));
+    }
+
+    /// <summary>A decimal is written by the simplest constructor that gives exactly the same number, else by its parts.</summary>
+    [Theory]
+    [InlineData("0", "new decimal(0)")]
+    [InlineData("100", "new decimal(100)")]
+    [InlineData("-100", "new decimal(-100)")]
+    [InlineData("2147483647", "new decimal(2147483647)")]
+    [InlineData("2147483648", "new decimal(((long)(2147483648)))")]
+    [InlineData("-3000000000", "new decimal(((long)(-3000000000)))")]
+    [InlineData("9223372036854775807", "new decimal(((long)(9223372036854775807)))")]
+    [InlineData("9223372036854775808", "new decimal(new int[] {0, -2147483648, 0, 0})")]
+    [InlineData("79228162514264337593543950335", "new decimal(new int[] {-1, -1, -1, 0})")]
+    [InlineData("-79228162514264337593543950335", "new decimal(new int[] {-1, -1, -1, -2147483648})")]
+    [InlineData("1.4673", "new decimal(1.4673D)")]
+    [InlineData("-0.1", "new decimal(-0.1D)")]
+    [InlineData("0.00001", "new decimal(1E-05D)")]
+    [InlineData("100000000000000000000", "new decimal(1E+20D)")]
+    [InlineData("1.0", "new decimal(new int[] {10, 0, 0, 65536})")]
+    [InlineData("1.50", "new decimal(new int[] {150, 0, 0, 131072})")]
+    [InlineData("1.2345678901234567", "new decimal(new int[] {1567312775, 2874452, 0, 1048576})")]
+    public void Decimals_AreWrittenByTheSimplestConstructor(string number, string code)
+    {
+        decimal value = decimal.Parse(number, CultureInfo.InvariantCulture);
+        Assert.Equal(code, CodeValueWriter.Write(value));
+        InstanceDescriptor descriptor = (InstanceDescriptor)TypeDescriptor.GetConverter(typeof(decimal)).ConvertTo(value, typeof(InstanceDescriptor))!;
+        Assert.Equal(decimal.GetBits(value), decimal.GetBits((decimal)descriptor.Invoke()!));
     }
 
     [Fact]

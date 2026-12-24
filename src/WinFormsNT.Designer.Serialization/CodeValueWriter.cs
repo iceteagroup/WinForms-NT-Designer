@@ -19,6 +19,8 @@ namespace WinFormsNT.Designer.Serialization;
 /// </summary>
 public static class CodeValueWriter
 {
+    static CodeValueWriter() => ShortDecimalConverter.Install();
+
     /// <summary>The C# expression for <paramref name="value"/>.</summary>
     /// <exception cref="NotSupportedException">The value has no code representation (no instance descriptor).</exception>
     public static string Write(object? value)
