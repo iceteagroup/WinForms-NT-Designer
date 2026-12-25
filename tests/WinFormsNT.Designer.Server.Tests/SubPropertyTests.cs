@@ -33,9 +33,11 @@ public sealed class SubPropertyTests : FormServerTests
     {
         JsonElement opened = await CallAsync(client, "property/openEditor", new { documentId, componentIds = new[] { id }, name = path });
         int editorId = opened.GetProperty("editorDocumentId").GetInt32();
+        // ControlDark in the System list: found in the editor, not by place (the list's rows differ between versions of winforms-nt).
+        System.Drawing.Point at = await EditorControls.ColorItem("ControlDark");
         foreach (string kind in new[] { "down", "up" })
         {
-            await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x = 60, y = 162 }, button = "left", modifiers = s_noModifiers, clickCount = 1 });
+            await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x = at.X, y = at.Y }, button = "left", modifiers = s_noModifiers, clickCount = 1 });
         }
 
         Assert.True(Params(await client.WaitForNotificationAsync("editor/closed")).GetProperty("committed").GetBoolean());

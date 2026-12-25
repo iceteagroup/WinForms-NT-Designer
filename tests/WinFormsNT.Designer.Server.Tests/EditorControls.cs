@@ -57,6 +57,16 @@ internal static class EditorControls
             return InForm(list, new Point(item.X + Math.Min(40, item.Width / 2), item.Y + (item.Height / 2)));
         });
 
+    /// <summary>The middle of the color with this name in the color editor's visible list (its System or Web tab).</summary>
+    public static Task<Point> ColorItem(string name)
+        => ReadAsync(() =>
+        {
+            ListBox list = Descendants(EditorForm()).OfType<ListBox>().First(l => l.Visible && l.Items.Cast<object>().Any(i => i is Color c && c.Name == name));
+            int index = list.Items.Cast<object>().ToList().FindIndex(i => i is Color c && c.Name == name);
+            Rectangle item = list.GetItemRectangle(index);
+            return InForm(list, new Point(item.X + Math.Min(40, item.Width / 2), item.Y + (item.Height / 2)));
+        });
+
     /// <summary>The items of the form's first list box, as it shows them.</summary>
     public static Task<int> ListCount() => ReadAsync(() => Descendants(EditorForm()).OfType<ListBox>().First(l => l.Visible).Items.Count);
 

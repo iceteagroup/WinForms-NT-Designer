@@ -39,7 +39,7 @@ test("(New...) shows its dialog with the list closed, and the dialog's Cancel cl
   const canvases = popup.locator("canvas");
   await expect(canvases).toHaveCount(1);
   const surface = (await canvases.first().boundingBox())!;
-  // The dialog's points at 100%: the first property's list (AcceptsReturn), its (New...) item, the new dialog's Cancel.
+  // The dialog's points at 100%: the first property's list (AcceptsReturn) and its (New...) item.
   const at = (x: number, y: number) => page.mouse.click(surface.x + x, surface.y + y);
   await at(290, 82);
   await expect(canvases).toHaveCount(2);
@@ -47,6 +47,11 @@ test("(New...) shows its dialog with the list closed, and the dialog's Cancel cl
   // The New Application Setting dialog alone over the dialog: the list is gone.
   await expect.poll(async () => (await canvases.last().boundingBox())?.height ?? 0).toBeGreaterThan(150);
   await expect(canvases).toHaveCount(2);
-  await at(358, 270);
+  // The new dialog's Cancel, found from the dialog's own surface rather than a place in the first one: it is anchored to
+  // the dialog's bottom right corner (75 x 23, 12 from the client area's right and bottom edges), so its middle is about
+  // 50 points left of and 29 above that corner, whatever the dialog's frame and where it is drawn (the page has no other
+  // way to find a control inside a surface).
+  const dialog = (await canvases.last().boundingBox())!;
+  await page.mouse.click(dialog.x + dialog.width - 55, dialog.y + dialog.height - 29);
   await expect(canvases).toHaveCount(1);
 });

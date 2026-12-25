@@ -585,11 +585,13 @@ public sealed class PropertyTests : FormServerTests
             int editorId = opened.GetProperty("editorDocumentId").GetInt32();
             Assert.True(opened.GetProperty("size").GetProperty("width").GetDouble() > 100);
 
-            // The System tab lists the system colors, the current one (Control) selected; ControlDark is two rows below.
+            // The System tab lists the system colors, the current one (Control) selected; ControlDark is found in the list,
+            // not by place (its rows differ between versions of winforms-nt).
+            System.Drawing.Point at = await EditorControls.ColorItem("ControlDark");
             object modifiers = new { ctrl = false, shift = false, alt = false, meta = false };
             foreach (string kind in new[] { "down", "up" })
             {
-                await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x = 60, y = 162 }, button = "left", modifiers, clickCount = 1 });
+                await CallAsync(client, "input/pointer", new { documentId = editorId, kind, position = new { x = at.X, y = at.Y }, button = "left", modifiers, clickCount = 1 });
             }
 
             JsonElement closed = Params(await client.WaitForNotificationAsync("editor/closed"));
