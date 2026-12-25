@@ -206,7 +206,8 @@ internal sealed class NewSettingDialog : Form
         StartPosition = FormStartPosition.CenterParent;
         ClientSize = new Size(360, 160);
         MinimumSize = Size;
-        MaximumSize = new Size(0, Height);
+        // A real width: Form.UpdateMaximumSize, as in .NET, takes a 0 width as the limit and shrinks the dialog to it.
+        MaximumSize = new Size(4096, Height);
 
         string name = row.Property;
         for (int n = 1; _existing.Contains(name); n++)
