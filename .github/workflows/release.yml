@@ -7,7 +7,8 @@
 #   winforms-nt-designer-vscode.vsix         VS Code
 #   winforms-nt-designer-rider.zip           Rider
 # Runs on a pushed tag v<version> (the release is that tag) or by hand with a version (the tag is made on the commit
-# the run builds). It builds and packs only: no tests run here. The tests are CI (ci.yml), which runs by hand.
+# the run builds). It builds and packs only: no tests run here, but the source
+# must be one tested with tools/test-release.sh (the job "Tested"). CI (ci.yml) runs by hand.
 # The release is made the latest, also for a -preview version, so the links above find it.
 name: Release
 
@@ -19,6 +20,10 @@ on:
       version:
         description: Version (the release and tag v<version>, e.g. 1.0.0-preview.1)
         required: true
+      without-tests:
+        description: Publish without tests (only for an emergency)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,10 +33,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Publishes only a tested source: looks for it in the record of tools/test-release.sh and runs no tests itself.
+  tested:
+    name: Tested
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for the passing tests of this source
+        env:
+          WITHOUT_TESTS: ${{ inputs.without-tests }}
+        run: |
+          if result="$(tools/test-release.sh --check 2>&1)"; then echo "$result" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$WITHOUT_TESTS" = true ]; then
+            echo "::warning::Published without passing tests, as asked for"
+            echo "**Published without passing tests, as asked for by $GITHUB_ACTOR.** $result" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::$result"
+          exit 1
+
   # The Visual Studio extension builds on Windows: there VSCT compiles vsix/Commands.vsct into Commands.cto, so the
   # command table is always the .vsct's (a build elsewhere can only use the committed .cto).
   visualstudio:
     name: Visual Studio extension
+    needs: tested
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:

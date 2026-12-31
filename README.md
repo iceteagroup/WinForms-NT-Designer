@@ -80,6 +80,11 @@ public class DialDesigner : ControlDesigner
   pushed `v<version>` tag, whose prerelease part is the suffix); `dotnet pack
   src/WinFormsNT.Designer.Extensibility -c Release` builds it locally.
 
+A release needs passing tests: run `tools/test-release.sh` on Linux with everything committed and merge the record it writes
+(`tools/release-tests.txt`) with the pull request. The Publish and Release workflows' first job looks for the record of exactly this source and runs no
+tests itself, so any later change needs a new run. A manual run can go without in an emergency ("Publish without
+tests"); a tag can not. `--no-record` only runs the tests; `tools/release-tests.sh` lists them.
+
 ## Building
 
 The designer is a .NET server (`src/`), a web client written in TypeScript (`shared/`) and one host per IDE
