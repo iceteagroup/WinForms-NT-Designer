@@ -1,7 +1,7 @@
 name: CI
 
 # CI runs only when started by hand (Actions > CI > Run workflow, or the API): never on a push, a tag or a release
-# (release.yml builds and releases without tests). GitHub bills minutes weighted by runner (Linux 1x, Windows 2x,
+# (release.yml runs no tests: it needs the record of tools/test-release.sh). GitHub bills minutes weighted by runner (Linux 1x, Windows 2x,
 # macOS 10x). A run tests Linux and Windows; macOS when asked.
 on:
   workflow_dispatch:
