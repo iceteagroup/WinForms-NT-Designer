@@ -457,6 +457,60 @@ test("custom snap lines: a click on the ruler adds one, its marker drags it with
   expect(readFileSync(resx, "utf8")).not.toContain("$this.SnapLines");
 });
 
+test("custom snap lines: a line is dragged on the surface with the controls on it, the cursor changes over it, Escape puts it back", async ({ page }) => {
+  await openForm(page, "AboutForm.cs");
+  const overlay = page.locator("#overlay");
+  const [logo] = await locateIn(page, "AboutForm", "logoPicture");
+  const box = await designBox(page);
+  const ruler = (await page.locator("#ruler-top").boundingBox())!;
+  const x = box.x + logo!.x;
+  const inLogo = box.y + logo!.y + logo!.height / 2;
+  const below = box.y + logo!.y + logo!.height + 20;
+  await page.mouse.click(x, ruler.y + ruler.height / 2);
+  await expect(overlay).toHaveAttribute("data-guides", `v${logo!.x}`);
+
+  // Beside the line the cursor is the surface's, over it the one of a line that moves sideways.
+  await page.mouse.move(x - 8, below);
+  await expect(overlay).toHaveCSS("cursor", "default");
+  await page.mouse.move(x, below);
+  await expect(overlay).toHaveCSS("cursor", "col-resize");
+
+  // Escape during the drag: the line goes back, nothing moves.
+  await page.mouse.down();
+  await page.mouse.move(x + 25, below, { steps: 5 });
+  await expect(overlay).toHaveAttribute("data-guides", `v${logo!.x + 25}`);
+  await page.keyboard.press("Escape");
+  await expect(overlay).toHaveAttribute("data-guides", `v${logo!.x}`);
+  await page.mouse.up();
+
+  // Dragged: the line, and the logo on it, as one undo step.
+  await page.mouse.move(x, below);
+  await page.mouse.down();
+  await page.mouse.move(x + 30, below, { steps: 6 });
+  await expect(overlay).toHaveCSS("cursor", "col-resize");
+  await page.mouse.up();
+  await expect(overlay).toHaveAttribute("data-guides", `v${logo!.x + 30}`);
+  await expect.poll(async () => (await locateIn(page, "AboutForm", "logoPicture"))[0]!.x).toBe(logo!.x + 30);
+  await page.keyboard.press("Control+z");
+  await expect(overlay).toHaveAttribute("data-guides", `v${logo!.x}`);
+  await expect.poll(async () => (await locateIn(page, "AboutForm", "logoPicture"))[0]!.x).toBe(logo!.x);
+
+  // A click on the line selects what is there; with Ctrl the press is the control's, not the line's.
+  await page.mouse.click(x + 1, inLogo);
+  await expect(overlay).toHaveAttribute("data-selection", "logoPicture");
+  await page.keyboard.down("Control");
+  await page.mouse.move(x + 2, inLogo - 12);
+  await expect(overlay).not.toHaveCSS("cursor", "col-resize");
+  await page.keyboard.up("Control");
+
+  // A horizontal line has the other cursor.
+  const left = (await page.locator("#ruler-left").boundingBox())!;
+  await page.mouse.click(left.x + left.width / 2, below);
+  await expect(overlay).toHaveAttribute("data-guides", /h\d+/);
+  await page.mouse.move(box.x + 200, below);
+  await expect(overlay).toHaveCSS("cursor", "row-resize");
+});
+
 for (const grid of [false, true]) {
   test(`a control dragged near a custom snap line snaps to it, and the line stays drawn during the drag${grid ? ", with Snap to Grid on" : ""}`, async ({ page }) => {
     await openForm(page, "LoginForm.cs");

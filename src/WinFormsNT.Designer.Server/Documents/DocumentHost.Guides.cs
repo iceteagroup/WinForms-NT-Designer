@@ -86,16 +86,16 @@ public sealed partial class DocumentHost
         List<(string Id, Rectangle Bounds)> changes = await _ui.InvokeAsync(() =>
         {
             LoadedDesign design = file.Design!;
-            List<(string, Rectangle)> moved = [];
+            Dictionary<Control, (string Id, Rectangle Bounds)> moved = [];
             if (design.Root is not Control root || delta == 0)
             {
-                return moved;
+                return new List<(string Id, Rectangle Bounds)>();
             }
 
             Point origin = DesignSnapLines.ClientBounds(root, document.Form).Location;
             foreach (IComponent component in design.Container.Components)
             {
-                if (component is not Control control || control == root || control.Dock != DockStyle.None || DesignGeometry.Name(design, control) is not { } id || IsLocked(file, id))
+                if (component is not Control control || control == root || control.Dock != DockStyle.None || control.Parent is TableLayoutPanel or FlowLayoutPanel || DesignGeometry.Name(design, control) is not { } id || IsLocked(file, id))
                 {
                     continue;
                 }
@@ -125,11 +125,25 @@ public sealed partial class DocumentHost
 
                 if (bounds != control.Bounds)
                 {
-                    moved.Add((id, bounds));
+                    moved.Add(control, (id, bounds));
                 }
             }
 
-            return moved;
+            // A control inside one that moves goes along with it: it is not moved a second time.
+            bool Carried(Control control)
+            {
+                for (Control? parent = control.Parent; parent is not null && parent != root; parent = parent.Parent)
+                {
+                    if (moved.TryGetValue(parent, out (string Id, Rectangle Bounds) change) && change.Bounds.Location != parent.Location)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            return moved.Where(m => !Carried(m.Key)).Select(m => m.Value).ToList();
         }).ConfigureAwait(false);
 
         Dictionary<string, Rectangle> before = await _ui.InvokeAsync(() => changes.ToDictionary(c => c.Id, c => ((Control)file.Design!.Find(c.Id)!).Bounds)).ConfigureAwait(false);

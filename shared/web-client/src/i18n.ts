@@ -76,11 +76,11 @@ const table: Record<string, readonly [string, string, string, string]> = {
   "Smart tag": ["Smart tag", "Etiqueta inteligente", "Balise active", "Smarttag"],
   "Property editor": ["Editor di proprietà", "Editor de propiedades", "Éditeur de propriété", "Eigenschaften-Editor"],
   "The form cannot be shown": ["Impossibile visualizzare il form", "No se puede mostrar el formulario", "Impossible d'afficher le formulaire", "Das Formular kann nicht angezeigt werden"],
-  "Click: add a snap line. Click its marker: remove it. Drag its marker: move it with the controls on it.": [
-    "Clic: aggiunge una guida. Clic sul suo indicatore: la rimuove. Trascinare l'indicatore: la sposta con i controlli allineati.",
-    "Clic: agrega una guía. Clic en su marcador: la quita. Arrastrar su marcador: la mueve con los controles sobre ella.",
-    "Clic : ajoute un repère. Clic sur son marqueur : le supprime. Faire glisser son marqueur : le déplace avec les contrôles qui s'y trouvent.",
-    "Klicken: Hilfslinie hinzufügen. Klick auf ihre Markierung: entfernen. Markierung ziehen: mit den Steuerelementen darauf verschieben.",
+  "Click: add a snap line. Click its marker: remove it. Drag the line or its marker: move it with the controls on it.": [
+    "Clic: aggiunge una guida. Clic sul suo indicatore: la rimuove. Trascinare la guida o l'indicatore: la sposta con i controlli allineati.",
+    "Clic: agrega una guía. Clic en su marcador: la quita. Arrastrar la guía o su marcador: la mueve con los controles sobre ella.",
+    "Clic : ajoute un repère. Clic sur son marqueur : le supprime. Faire glisser le repère ou son marqueur : le déplace avec les contrôles qui s'y trouvent.",
+    "Klicken: Hilfslinie hinzufügen. Klick auf ihre Markierung: entfernen. Linie oder Markierung ziehen: mit den Steuerelementen darauf verschieben.",
   ],
 
   // A document its host holds read-only.

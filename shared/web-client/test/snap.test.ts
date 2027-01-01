@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SnapLine } from "../../protocol-ts/src/protocol.generated";
-import { boxBetween, canMeet, guideSnapLines, lineSpan, percentile, priorityOf, resizeBox, snap, snapToGrid } from "../src/snap";
+import { boxBetween, canMeet, guideAt, guideSnapLines, lineSpan, percentile, priorityOf, resizeBox, snap, snapToGrid } from "../src/snap";
 
 const v = (componentId: string, offset: number, type: SnapLine["type"], filter?: string): SnapLine =>
   filter === undefined ? { componentId, orientation: "vertical", offset, type } : { componentId, orientation: "vertical", offset, type, filter };
@@ -200,5 +200,21 @@ describe("lineSpan", () => {
   it("leaves a guide, and a line of a control without edges (a padding line), across the view", () => {
     expect(lineSpan(v("form", 9, "left", "guide"), sibling, [{ x: 9, y: 80, width: 75, height: 23 }])).toBeUndefined();
     expect(lineSpan(v("form", 9, "left", "padding.left"), sibling, [{ x: 9, y: 80, width: 75, height: 23 }])).toBeUndefined();
+  });
+});
+
+describe("guideAt", () => {
+  const lines = guideSnapLines([{ orientation: "vertical", offset: 100 }, { orientation: "horizontal", offset: 50 }]);
+
+  it("takes the line within 3 screen pixels of the point, whatever the zoom", () => {
+    expect(guideAt(lines, { x: 103, y: 0 }, 1)).toBe(lines[0]);
+    expect(guideAt(lines, { x: 104, y: 0 }, 1)).toBeNull();
+    expect(guideAt(lines, { x: 103, y: 0 }, 2)).toBeNull();
+    expect(guideAt(lines, { x: 0, y: 44 }, 0.5)).toBe(lines[1]);
+  });
+
+  it("takes the nearer of two lines that cross there", () => {
+    expect(guideAt(lines, { x: 102, y: 51 }, 1)).toBe(lines[1]);
+    expect(guideAt(lines, { x: 101, y: 52 }, 1)).toBe(lines[0]);
   });
 });

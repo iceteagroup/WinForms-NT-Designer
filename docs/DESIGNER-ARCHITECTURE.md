@@ -117,6 +117,9 @@ The client is plain TypeScript, no framework (`shared/web-client/src`, ~18k line
 4. **Overlay canvas** (`editor.ts`, `glyphs.ts`, `adorners.ts`, `dropslots.ts`, `snap.ts`): selection frames and
    handles, input adorners, drop marks, snap lines, the rubber band. It owns the pointer.
 
+The user's own snap lines are added and removed with a click on a ruler, and dragged on the surface or by their marker;
+the server moves the line and the controls on it in one undo step (`guide/*`, kept in the form's `.resx`).
+
 Around the surface: toolbox (`toolbox.ts`), property grid (`properties.ts`, `layout.ts`), outline (`outline.ts`),
 component tray (`tray.ts`), smart-tag panel (`smarttag.ts`), the problems bar (`problems.ts`), and an accessible
 hidden tree for screen readers (`surfacetree.ts`). The UI is localized in five languages (`i18n.ts`) and takes the
