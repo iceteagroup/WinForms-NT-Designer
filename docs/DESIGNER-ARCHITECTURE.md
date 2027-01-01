@@ -159,6 +159,9 @@ Arrow keys nudge (Shift resizes), and Snap to Grid is a per-document option.
 (`adorners.ts`, `textentry.ts`) and call back once when the gesture ends (`adorner/drag`, `adorner/click`,
 `adorner/text`, `adorner/menuInvoke`).
 
+**Where the web view gives the page no drags back** (Avalonia's on Linux: its window takes the drop), the host adds
+`drags=pointer` to the page's address, and the pointer does the toolbox's and the outline's drags (`pointerdrag.ts`).
+
 ## 8. Editing, source and undo
 
 - **Every change is a transaction over the designer file's text**, then the design is **reloaded from the text**
