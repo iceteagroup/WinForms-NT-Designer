@@ -28,9 +28,9 @@ test.afterAll(async () => {
   project?.dispose();
 });
 
-async function open(page: Page, form: string): Promise<void> {
+async function open(page: Page, form: string, query = ""): Promise<void> {
   const url = new URL(server.url);
-  url.search = `?open=${form}.cs`;
+  url.search = `?open=${form}.cs${query}`;
   await page.goto(url.toString());
   await expect(page.locator("#overlay")).toHaveAttribute("data-ready", "true", { timeout: 180_000 });
 }
@@ -156,6 +156,45 @@ test("the outline and the surface share the selection; a drag and Move Up change
   const source = await save(page, "GroupsForm.Designer.cs");
   expect(source).toContain("this.previewPanel.Controls.Add(this.mediumRadio);");
   expect(source).not.toContain("this.largeRadio");
+});
+
+test("with drags=pointer, a node is dragged by the pointer; Escape ends the drag and moves nothing", async ({ page }) => {
+  await open(page, "GroupsForm", "&drags=pointer");
+  const outline = page.locator("#outline");
+  const node = (id: string) => outline.locator(`.outline-node[data-id="${id}"]`);
+  await page.locator("#outline-toggle").click();
+  await expect(outline).toHaveAttribute("data-tree", /^GroupsForm\(/);
+  const before = (await outline.getAttribute("data-tree"))!;
+  const order = (tree: string) => tree.indexOf("smallRadio") < tree.indexOf("previewLabel");
+  // The mouse through the protocol: Playwright's own waits for a browser's drag after any dragstart, the page's too.
+  const cdp = await page.context().newCDPSession(page);
+  const mouse = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number, y: number) =>
+    cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+  let at = { x: 0, y: 0 };
+  const drag = async () => {
+    const from = (await node("smallRadio").boundingBox())!;
+    const to = (await node("previewLabel").boundingBox())!;
+    const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+    at = { x: to.x + to.width / 2, y: to.y + 2 };
+    await mouse("mousePressed", start.x, start.y);
+    for (let i = 1; i <= 8; i++) {
+      await mouse("mouseMoved", start.x + ((at.x - start.x) * i) / 8, start.y + ((at.y - start.y) * i) / 8);
+    }
+
+    await expect(node("previewLabel")).toHaveAttribute("data-drop", /.+/);
+  };
+
+  await drag();
+  await page.keyboard.press("Escape");
+  await expect(outline.locator("[data-drop]")).toHaveCount(0);
+  await mouse("mouseReleased", at.x, at.y);
+  await node("previewLabel").click();
+  await expect(page.locator("#overlay")).toHaveAttribute("data-selection", "previewLabel");
+  expect(await outline.getAttribute("data-tree")).toBe(before);
+
+  await drag();
+  await mouse("mouseReleased", at.x, at.y);
+  await expect.poll(async () => order((await outline.getAttribute("data-tree"))!)).toBe(!order(before));
 });
 
 test("a double click creates an event handler, on the surface or in the grid's events tab", async ({ page }) => {

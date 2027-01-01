@@ -145,8 +145,8 @@ const dragThreshold = 5;
 
 /**
  * Follows a press on a toolbox item: once it moves {@link dragThreshold} pixels it is a drag, and its release raises
- * {@link toolboxPointerDrop} on the element under the pointer. A native drag (dragstart, which cancels the pointer)
- * ends it: the browser's drag and drop takes over.
+ * {@link toolboxPointerDrop} on the element under the pointer. A native drag ends it: the browser's drag and drop
+ * takes over. Chromium cancels the pointer then; WebKitGTK does not, and the next click anywhere would be the release.
  */
 function followPointerDrag(down: PointerEvent, itemId: string, toHost: HostDrag | null, onStart: () => void): void {
   if (down.button !== 0) {
@@ -177,10 +177,15 @@ function followPointerDrag(down: PointerEvent, itemId: string, toHost: HostDrag 
       toHost?.(itemId, "move");
     }
   };
-  const end = (e: PointerEvent) => {
+  const end = (e: PointerEvent | DragEvent) => {
+    if (e.type === "dragstart" && e.defaultPrevented) {
+      return;
+    }
+
     window.removeEventListener("pointermove", move, true);
     window.removeEventListener("pointerup", end, true);
     window.removeEventListener("pointercancel", end, true);
+    window.removeEventListener("dragstart", end);
     delete document.body.dataset["toolboxDrag"];
     if (dragging) {
       pointerDragged = null;
@@ -207,6 +212,7 @@ function followPointerDrag(down: PointerEvent, itemId: string, toHost: HostDrag 
   window.addEventListener("pointermove", move, true);
   window.addEventListener("pointerup", end, true);
   window.addEventListener("pointercancel", end, true);
+  window.addEventListener("dragstart", end); // after the item's own listener, which names the native drag
 }
 
 const toolboxTextPrefix = "winforms-nt-toolbox:";
