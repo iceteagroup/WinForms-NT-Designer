@@ -56,6 +56,24 @@ export function guideSnapLines(lines: readonly { orientation: "vertical" | "hori
   return lines.map((l) => ({ componentId: "$guide", orientation: l.orientation, offset: l.offset, type: l.orientation, filter: "guide", priority: "high" }));
 }
 
+/** How near a custom snap line on the surface a press must be to take it (CSS pixels). */
+const guideGrabPx = 3;
+
+/** The custom snap line under a point (design units), or null: of two that cross there, the nearer. */
+export function guideAt(lines: readonly SnapLine[], at: { x: number; y: number }, zoom: number): SnapLine | null {
+  let found: SnapLine | null = null;
+  let nearest = guideGrabPx / zoom;
+  for (const line of lines) {
+    const distance = Math.abs(line.offset - (line.orientation === "vertical" ? at.x : at.y));
+    if (distance < nearest || (found === null && distance === nearest)) {
+      found = line;
+      nearest = distance;
+    }
+  }
+
+  return found;
+}
+
 /**
  * Snaps a drag delta. <c>own</c> are the dragged control's lines at the start, <c>moves</c> says which of them follow
  * the pointer (all for a move; the dragged edges for a resize). Each orientation snaps to one line within

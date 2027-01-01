@@ -204,14 +204,19 @@ function paintChrome(dpr: number): void {
 
 /**
  * The form's custom snap lines: where its client area is on the surface (design units), the lines (client
- * coordinates) and the one being dragged on a ruler (its new position), if any.
+ * coordinates) and the one being dragged, on a ruler or on the surface (its new position), if any.
  */
 const guides = { origin: { x: 0, y: 0 }, list: [] as Guide[], moving: null as { from: Guide; to: number } | null };
+
+/** The same line, also in a list read again meanwhile. */
+function sameGuide(a: Guide, b: Guide): boolean {
+  return a.orientation === b.orientation && a.position === b.position;
+}
 
 /** The lines as the rulers and the surface show them: the one dragged at its new place. */
 function shownGuides(): Guide[] {
   const moving = guides.moving;
-  return moving === null ? guides.list : guides.list.map((g) => (g === moving.from ? { ...g, position: moving.to } : g));
+  return moving === null ? guides.list : guides.list.map((g) => (sameGuide(g, moving.from) ? { ...g, position: moving.to } : g));
 }
 
 /** A snap line's marker on its ruler: a small triangle at its position (CSS pixels along the ruler). */
@@ -585,7 +590,7 @@ async function openDocument(
   }
 
   // The form's custom snap lines: read after each change (an undo too), shown on the surface and the rulers;
-  // a click on a ruler adds one, a click on its marker removes it, a drag of the marker moves it (and the controls on it).
+  // a click on a ruler adds one, a click on its marker removes it, a drag of the line or its marker moves it (and the controls on it).
   if (editor) {
     const showGuides = () => {
       editor.setGuides(shownGuides().map((g) => ({ orientation: g.orientation, offset: (g.orientation === "vertical" ? guides.origin.x : guides.origin.y) + g.position })));
@@ -610,10 +615,27 @@ async function openDocument(
         void refreshGuides();
       }
     });
+    const moveDone = () => {
+      guides.moving = null;
+      void refreshGuides();
+    };
+    const moveGuide = (from: Guide, to: number) =>
+      void client
+        .request("guide/move", { documentId, from, to })
+        .catch(ignoreReadOnly)
+        .catch((e: unknown) => notices.error(e))
+        .finally(moveDone);
+    // Dragged on the surface: the editor speaks of surface units, the lines of the form's client coordinates.
+    const clientPosition = (line: { orientation: Guide["orientation"] }, offset: number) => offset - (line.orientation === "vertical" ? guides.origin.x : guides.origin.y);
+    editor.onGuideDrag = (line, to) => {
+      guides.moving = to === null ? null : { from: { orientation: line.orientation, position: clientPosition(line, line.offset) }, to: clientPosition(line, to) };
+      showGuides();
+    };
+    editor.onGuideDrop = (line, to) => moveGuide({ orientation: line.orientation, position: clientPosition(line, line.offset) }, clientPosition(line, to));
     for (const horizontal of [true, false]) {
       const ruler = element<HTMLCanvasElement>(horizontal ? "ruler-top" : "ruler-left");
       ruler.style.cursor = "pointer";
-      ruler.title = "Click: add a snap line. Click its marker: remove it. Drag its marker: move it with the controls on it.";
+      ruler.title = "Click: add a snap line. Click its marker: remove it. Drag the line or its marker: move it with the controls on it.";
       // The client coordinate (design units) under the pointer along the ruler.
       const position = (e: PointerEvent) => {
         const box = ruler.getBoundingClientRect();
@@ -643,20 +665,12 @@ async function openDocument(
         const end = (u: PointerEvent) => {
           ruler.removeEventListener("pointermove", move);
           ruler.removeEventListener("pointerup", end);
-          const done = () => {
-            guides.moving = null;
-            void refreshGuides();
-          };
           if (hit && moved) {
-            void client
-              .request("guide/move", { documentId, from: hit, to: position(u) })
-              .catch(ignoreReadOnly)
-              .catch((e: unknown) => notices.error(e))
-              .finally(done);
+            moveGuide(hit, position(u));
           } else if (hit) {
-            void client.request("guide/set", { documentId, guides: guides.list.filter((g) => g !== hit) }).catch(ignoreReadOnly).finally(done);
+            void client.request("guide/set", { documentId, guides: guides.list.filter((g) => g !== hit) }).catch(ignoreReadOnly).finally(moveDone);
           } else {
-            void client.request("guide/set", { documentId, guides: [...guides.list, { orientation, position: at }] }).catch(ignoreReadOnly).finally(done);
+            void client.request("guide/set", { documentId, guides: [...guides.list, { orientation, position: at }] }).catch(ignoreReadOnly).finally(moveDone);
           }
         };
         ruler.addEventListener("pointermove", move);

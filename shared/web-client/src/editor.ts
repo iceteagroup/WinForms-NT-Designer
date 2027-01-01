@@ -10,7 +10,7 @@ import { CreateDrag, type CreatePreview, dropSlotAt, markText, offersSlots, pain
 import { copyModifier, dragCommitParams, glyphAt, glyphBox, identityView, inheritedGlyphAt, lightGlyphColors, matchesShortcut, paintCreatePreview, paintDrag, paintGlyphs, paintSnapLines, pressOnControl, boxInside, selectionAfterClick, type Box, type DragImage, type DragModifiers, type DrawnLine, type GlyphColors, type Selection, type View } from "./glyphs";
 import { unionOf } from "./chrome";
 import type { SmartTagPanel } from "./smarttag";
-import { boxBetween, guideSnapLines, handleEdges, lineSpan, percentile, resizeBox, snap, snapThresholdPx, snapToGrid } from "./snap";
+import { boxBetween, guideAt, guideSnapLines, handleEdges, lineSpan, percentile, resizeBox, snap, snapThresholdPx, snapToGrid } from "./snap";
 import { draggedToolboxItem, droppedToolboxItem, toolboxDragEnd, toolboxDragType, toolboxPointerDrop, toolboxPointerMove } from "./toolbox";
 import { TextEntryBox, doubleClickIsDefaultAction, opensByPress, queuedKey, typedCharacter, typingAdorner, type EntryResult, type QueuedKey } from "./textentry";
 import { regionTooltip } from "./tooltip";
@@ -72,6 +72,16 @@ interface AdornerGesture {
   modifiers: DragModifiers;
 }
 
+/** A press on a custom snap line: released in place it is a click on what is there, moved it drags the line. */
+interface GuideGesture {
+  kind: "guide";
+  line: SnapLine;
+  start: Point;
+  /** Where the line is dragged to (surface design units), or null until the pointer moved far enough. */
+  to: number | null;
+  modifiers: DragModifiers;
+}
+
 /** What a press on the overlay started. A press waits for the hit-test before it knows. */
 type Gesture =
   | { kind: "none" }
@@ -79,6 +89,7 @@ type Gesture =
   | { kind: "band"; start: Point; current: Point; toggle: boolean; active: boolean; container?: string }
   | { kind: "place"; item: string; start: Point; current: Point }
   | AdornerGesture
+  | GuideGesture
   | Drag;
 
 export class DocumentEditor {
@@ -151,6 +162,10 @@ export class DocumentEditor {
     if (value && this.tool !== null) {
       this.setTool(null);
       this.onPlaced?.();
+    }
+
+    if (value && this.gesture.kind === "guide") {
+      this.endGuideDrag(this.gesture);
     }
 
     // An open text entry would be refused: it closes without a request, and none waits for typing (the server sends
@@ -378,6 +393,24 @@ export class DocumentEditor {
   /** Redraws the glyphs (after a resize of the overlay too). */
   /** The form's custom snap lines, in surface design units: drawn, and snapped to. */
   private guideLines: SnapLine[] = [];
+
+  /** A snap line is dragged on the surface: where it is now, or null when the drag ended without a move. */
+  onGuideDrag: ((line: SnapLine, to: number | null) => void) | null = null;
+  /** A snap line was dropped at its new place. */
+  onGuideDrop: ((line: SnapLine, to: number) => void) | null = null;
+
+  /** The snap line a press would drag: none with a modifier (the press is the control's) or in a read-only document. */
+  private guideUnder(at: Point, event: MouseEvent): SnapLine | null {
+    return this.locked || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ? null : guideAt(this.guideLines, at, this.view.zoom);
+  }
+
+  /** Ends a press on a snap line without moving it (Escape, the capture lost, the document now read-only). */
+  private endGuideDrag(g: GuideGesture): void {
+    this.gesture = { kind: "none" };
+    if (g.to !== null) {
+      this.onGuideDrag?.(g.line, null);
+    }
+  }
 
   /** Shows the form's snap lines (surface design units) and snaps to them. */
   setGuides(lines: readonly { orientation: "vertical" | "horizontal"; offset: number }[]): void {
@@ -633,6 +666,8 @@ export class DocumentEditor {
     if (this.gesture.kind === "adorner") {
       this.endAdornerPress();
       this.repaint();
+    } else if (this.gesture.kind === "guide") {
+      this.endGuideDrag(this.gesture);
     }
   };
 
@@ -960,6 +995,13 @@ export class DocumentEditor {
       return;
     }
 
+    const line = this.guideUnder(start, event);
+    if (line) {
+      regionTooltip(this.overlay, null, 0, 0);
+      this.gesture = { kind: "guide", line, start, to: null, modifiers };
+      return;
+    }
+
     this.surfacePress(start, toggle, false, modifiers);
   };
 
@@ -1123,7 +1165,8 @@ export class DocumentEditor {
           const glyph = glyphAt(this.glyphs, at.x, at.y, this.view);
           // A text adorner a press would not open (its component is not the selection) is not shown as one.
           const adorner = glyph || this.tool !== null || this.tabOrder ? null : adornerAt(this.adorners, at.x, at.y, this.view, (a) => a.kind !== "text" || opensByPress(a, this.selection.ids, false));
-          this.overlay.style.cursor = this.tool !== null ? "crosshair" : (glyph?.cursor ?? (adorner ? adornerCursor(adorner.cursor) : "default"));
+          const line = this.tabOrder ? null : this.guideUnder(p, event);
+          this.overlay.style.cursor = this.tool !== null ? "crosshair" : (glyph?.cursor ?? (adorner ? adornerCursor(adorner.cursor) : line ? (line.orientation === "vertical" ? "col-resize" : "row-resize") : "default"));
           // An inheritance glyph's tooltip, as Visual Studio's ("Inherited control").
           const inherited = adorner ? null : inheritedGlyphAt(this.glyphs, at.x, at.y, this.view);
           regionTooltip(this.overlay, adorner?.toolTip ?? inherited?.label ?? null, event.clientX, event.clientY);
@@ -1150,6 +1193,17 @@ export class DocumentEditor {
         }
 
         break;
+      case "guide": {
+        // The line keeps its distance from the pointer, on whole units.
+        const along = g.line.orientation === "vertical" ? p.x - g.start.x : p.y - g.start.y;
+        if (g.to !== null || Math.abs(along) * this.view.zoom >= dragStartDistance) {
+          g.to = g.line.offset + Math.round(along);
+          this.onGuideDrag?.(g.line, g.to);
+        }
+
+        return;
+      }
+
       case "pressing":
         g.current = p;
         return;
@@ -1188,6 +1242,18 @@ export class DocumentEditor {
     this.gesture = { kind: "none" };
     if (g.kind === "place") {
       this.place(g.item, g.start, this.point(event));
+      return;
+    }
+
+    if (g.kind === "guide") {
+      if (g.to === null) {
+        this.surfacePress(g.start, false, true, g.modifiers);
+      } else if (g.to === g.line.offset) {
+        this.onGuideDrag?.(g.line, null);
+      } else {
+        this.onGuideDrop?.(g.line, g.to);
+      }
+
       return;
     }
 
@@ -1626,6 +1692,12 @@ export class DocumentEditor {
       this.endCopyCursor(this.gesture);
       this.gesture = { kind: "none" };
       this.repaint();
+      return;
+    }
+
+    // Escape puts a dragged snap line back.
+    if (event.key === "Escape" && this.gesture.kind === "guide") {
+      this.endGuideDrag(this.gesture);
       return;
     }
 

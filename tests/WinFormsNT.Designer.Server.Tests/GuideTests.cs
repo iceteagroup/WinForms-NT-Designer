@@ -51,6 +51,40 @@ public sealed class GuideTests : FormServerTests
         }
     }
 
+    /// <summary>A container and a control in it with their left edges on the line: the container takes the control along.</summary>
+    [Fact]
+    public async Task AMovedLine_MovesAControlInsideAControlOnIt_Once()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("GroupsForm");
+        await using (client)
+        {
+            await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "optionsGroup" }, name = "Dock", value = "None" });
+            await CallAsync(client, "property/set", new { documentId, componentIds = new[] { "smallRadio" }, name = "Location", value = "0, 24" });
+            int x = (await BoundsAsync(client, documentId, "optionsGroup")).X;
+            await CallAsync(client, "guide/set", new { documentId, guides = new[] { new { orientation = "vertical", position = (double)x } } });
+            await CallAsync(client, "guide/move", new { documentId, from = new { orientation = "vertical", position = (double)x }, to = (double)(x + 30) });
+            Assert.Equal(x + 30, (await BoundsAsync(client, documentId, "optionsGroup")).X);
+            Assert.Equal(0, (await BoundsAsync(client, documentId, "smallRadio")).X);
+        }
+    }
+
+    /// <summary>A control in a flow panel is placed by the panel: a moved line writes no Location for it.</summary>
+    [Fact]
+    public async Task AMovedLine_LeavesAControlOfAFlowPanel()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("FlowForm");
+        await using (client)
+        {
+            int x = (await BoundsAsync(client, documentId, "firstButton")).X;
+            string? before = _server.Documents.Find(documentId)?.File?.Text;
+            Assert.NotNull(before);
+            await CallAsync(client, "guide/set", new { documentId, guides = new[] { new { orientation = "vertical", position = (double)x } } });
+            await CallAsync(client, "guide/move", new { documentId, from = new { orientation = "vertical", position = (double)x }, to = (double)(x - 10) });
+            Assert.Contains($"<value>V{x - 10}</value>", ResxOf(documentId), StringComparison.Ordinal);
+            Assert.Equal(before, _server.Documents.Find(documentId)?.File?.Text);
+        }
+    }
+
     /// <summary>
     ///  The form's snap lines are of high priority on the server too: Ctrl+Left goes to one, and the flash names
     ///  it as the client would build it (<c>$guide</c>, the filter <c>guide</c>, <c>high</c>), on the surface.
