@@ -3404,15 +3404,24 @@ body[data-reconnecting] #surface {
 .font-preview-box {
   height: 56px;
   display: flex;
-  align-items: center;
-  overflow: hidden;
+  overflow: auto;
+  scrollbar-width: none;
   padding: 0 8px;
   border: 1px solid var(--p-border);
   border-radius: 3px;
   background: var(--p-input-bg);
 }
 
-:where(.color-picker) input.font-preview {
+.font-preview-box.font-preview-lines {
+  height: 104px;
+}
+
+:where(.color-picker) textarea.font-preview {
+  box-sizing: border-box;
+  flex: none;
+  margin: auto 0;
+  overflow: hidden;
+  resize: none;
   width: 100%;
   min-height: 0;
   padding: 0;
