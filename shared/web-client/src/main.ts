@@ -9,6 +9,7 @@ import { closeContextMenu, showContextMenu, type MenuEntry, type MenuItem } from
 import { readOutline } from "./outlineread";
 import { RpcRequestError, type RpcClient } from "./rpc";
 import { readPageParameters, preferredTheme, type ViewPanel } from "./page";
+import { usePointerDrags } from "./pointerdrag";
 import { startSession } from "./session";
 import { hiddenViewport, PageVisibility } from "./visibility";
 import { mayRecover, recoverConnection } from "./reconnect";
@@ -1485,7 +1486,11 @@ async function main(): Promise<void> {
   new ResizeObserver(fitToolbar).observe(element("toolbar"));
   wireOverflowMenu();
 
-  const { token, host, open, view, hostTheme, panelsHidden, language, hostStatus } = readPageParameters(location.href);
+  const { token, host, open, view, hostTheme, panelsHidden, language, hostStatus, pointerDrags } = readPageParameters(location.href);
+  if (pointerDrags) {
+    usePointerDrags();
+  }
+
   // The user interface in the IDE's language (else the browser's), and tooltips drawn by the page.
   setLanguage(languageOf(language ?? navigator.language));
   localizePage();

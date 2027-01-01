@@ -26,6 +26,8 @@ export interface PageParameters {
    * older one, which ignores those messages of the bridge) leaves them to the page, which then shows them itself.
    */
   hostStatus: boolean;
+  /** Whether the pointer does the page's drags (<c>drags=pointer</c>): the host's web view keeps the browser's own (pointerdrag.ts). */
+  pointerDrags: boolean;
 }
 
 /**
@@ -48,6 +50,7 @@ export function readPageParameters(href: string): PageParameters {
     hostTheme: url.searchParams.get("theme") === "light" ? "light" : url.searchParams.get("theme") === "dark" ? "dark" : null,
     language: url.searchParams.get("lang"),
     hostStatus: (hosts.find((h) => h === host) ?? "standalone") !== "standalone" && url.searchParams.get("status") === "host",
+    pointerDrags: url.searchParams.get("drags") === "pointer",
   };
 }
 

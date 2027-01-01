@@ -646,6 +646,48 @@ test("without the browser's drag and drop (an IDE's browser), a toolbox item dra
   expect(Math.abs(placed.y - (root.y + root.height - 40))).toBeLessThan(4);
 });
 
+test("a toolbox drag the web view never gives back places nothing at the next click", async ({ page }) => {
+  await openForm(page, "AboutForm.cs");
+  const overlay = page.locator("#overlay");
+  const before = await overlay.getAttribute("data-added");
+  // WebKitGTK starts the browser's drag without cancelling the pointer, and an Avalonia window takes the drop.
+  await page.evaluate(() => {
+    for (const type of ["pointercancel", "dragover", "drop"]) {
+      window.addEventListener(type, (e) => e.stopImmediatePropagation(), { capture: true });
+    }
+  });
+  const root = await borderOf(page, "AboutForm");
+  const box = await designBox(page);
+  const from = (await page.locator('#toolbox button[data-item="System.Windows.Forms.RadioButton"]').boundingBox())!;
+  const to = { x: box.x + root.x + 40, y: box.y + root.y + root.height - 40 };
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.click(to.x, to.y);
+  await expect(overlay).toHaveAttribute("data-selection", "AboutForm");
+  expect(await overlay.getAttribute("data-added")).toBe(before);
+});
+
+test("with drags=pointer, a toolbox item is placed where it is released and the browser starts no drag", async ({ page }) => {
+  await openForm(page, "AboutForm.cs", "&drags=pointer");
+  const overlay = page.locator("#overlay");
+  await page.evaluate(() => window.addEventListener("pointercancel", () => (document.body.dataset["nativeDrag"] = "true"), true));
+  const root = await borderOf(page, "AboutForm");
+  const box = await designBox(page);
+  const from = (await page.locator('#toolbox button[data-item="System.Windows.Forms.CheckBox"]').boundingBox())!;
+  const to = { x: box.x + root.x + 40, y: box.y + root.y + root.height - 40 };
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(overlay).toHaveAttribute("data-added", /^checkBox\d+$/);
+  const placed = await borderOf(page, (await overlay.getAttribute("data-added"))!);
+  expect(Math.abs(placed.x - (root.x + 40))).toBeLessThan(4);
+  expect(Math.abs(placed.y - (root.y + root.height - 40))).toBeLessThan(4);
+  await expect(page.locator("body")).not.toHaveAttribute("data-native-drag", "true");
+});
+
 test("Ctrl+C and Ctrl+V paste a copy, renamed and offset from the original", async ({ page }) => {
   const path = join(project.directory, "AboutForm.Designer.cs");
   await openForm(page, "AboutForm.cs");
