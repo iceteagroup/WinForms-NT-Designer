@@ -1300,6 +1300,10 @@ test("Font opens the font editor the NT designers share; each change is written 
   await expect(page.locator("#editor-popup")).toBeHidden();
   await expect(editor.locator(".font-summary")).toContainText("Segoe UI · 14.25 pt");
   await expect(editor.locator(".font-unit")).toHaveText("pt");
+  // A preview text of several lines keeps them, in a higher box.
+  await editor.locator(".font-preview").fill("Made to\nbe read");
+  await expect(editor.locator(".font-preview")).toHaveValue("Made to\nbe read");
+  await expect(editor.locator(".font-preview-box")).toHaveClass(/font-preview-lines/);
   // The machine's families (the Name part's list), each drawn in its own font.
   const families = await editor.locator(".font-family").evaluateAll((rows) => rows.map((r) => (r as HTMLElement).dataset["family"]!));
   expect(families.length).toBeGreaterThan(1);
