@@ -52,6 +52,9 @@ public sealed class XamlDesign
                 (IReadOnlyList<XamlToCode.CodeLine> written, IReadOnlyList<XamlProblem> unwritten) = XamlToCode.Write(reader.Model, _types, Declared(code));
                 lines.AddRange(written);
                 problems.AddRange(unwritten);
+                Names = reader.Names;
+                Components = reader.Model.Nodes.Values.Where(n => n is { IsComponent: true, Inherited: false, Name: { } name } && reader.Names.Contains(name))
+                    .ToDictionary(n => n.Name!, n => (n.TypeName.FullName, n.Type), StringComparer.Ordinal);
             }
             catch (XmlException e)
             {
@@ -84,6 +87,12 @@ public sealed class XamlDesign
 
     /// <summary>Whether the XAML is missing or is no XML: nothing of it is shown and nothing can be changed.</summary>
     public bool IsBroken { get; }
+
+    /// <summary>Every <c>x:Name</c> the XAML has, also of an element the designer cannot read; empty when <see cref="IsBroken"/>.</summary>
+    public IReadOnlySet<string> Names { get; } = new HashSet<string>();
+
+    /// <summary>The components the XAML creates and names: their type's name, and the type when the project's build has it.</summary>
+    public IReadOnlyDictionary<string, (string TypeName, Type? Type)> Components { get; } = new Dictionary<string, (string, Type?)>();
 
     /// <summary>The XAML file of a designer file: <c>Form1.Designer.xaml</c> beside <c>Form1.Designer.cs</c> (or beside a Form1.cs that has its own InitializeComponent).</summary>
     public static string PathOf(string designerPath)

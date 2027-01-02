@@ -39,6 +39,8 @@ internal static class AgentRules
         - Change the form with the `winforms-nt-designer` MCP server's tools: `winforms_apply` adds, moves, resizes and
           deletes controls, sets properties, wires events and sets the tab order in one call; then fix what
           `winforms_check` reports, look with `winforms_render`, and write the files with `winforms_save`.
+        - A form whose design is in `.Designer.xaml`: `winforms_write_source` also writes its XAML as text, and reports
+          what is wrong with it.
         - A form that is not open in the designer: open it with `winforms_open_document` (its `.cs` or `.Designer.cs`).
         - When the tools answer that no designer is running, ask the user to open the form in the WinForms NT designer
           (Visual Studio, VS Code or Rider). Do not fall back to editing the file.

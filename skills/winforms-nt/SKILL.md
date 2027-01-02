@@ -72,6 +72,9 @@ target `net10.0`, remove `UseWindowsForms` and add `<PackageReference Include="I
   the designer overwrites it on its next save.
 - A form's design can be in `Form1.Designer.xaml` instead (`InitializeComponent` calls `XamlLoader.Load`): the same rule
   and the same tools. `winforms_convert_design` moves a form to XAML or back to code, when the user asks for it.
+  `design` in `winforms_get_context`, `winforms_list_documents` and each result's `at` says `xaml` or `code`.
+  `winforms_write_source` writes the XAML of such a form as text (edits, or the whole file): it returns
+  the problems with their lines. When the XAML does not load, the form shows the last one that did: fix the text. A form in code has no XAML: use `winforms_apply`.
 - A form that is not open: open it with `winforms_open_document` (its `.cs` or `.Designer.cs`), then change it. When
   the tools say no designer is running, ask the user to open the form in the WinForms NT designer; do not fall back
   to editing the `.Designer.cs`.

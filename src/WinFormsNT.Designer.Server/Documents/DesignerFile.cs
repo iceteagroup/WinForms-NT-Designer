@@ -72,6 +72,18 @@ public sealed class DesignerFile
     /// <summary>A XAML form's design as the C# <see cref="Editor"/> edits, null for a form in code (and before the first <see cref="Load"/>).</summary>
     private XamlDesign? _xaml;
 
+    /// <summary>
+    ///  The design shown while the XAML is not well formed: the one of <see cref="_lastXaml"/>; else null. It is only
+    ///  shown: an edit is written into <see cref="_xaml"/>, which refuses it until the XAML can be read.
+    /// </summary>
+    private XamlDesign? _shown;
+
+    /// <summary>The last XAML of the form that could be read.</summary>
+    private string? _lastXaml;
+
+    /// <summary>Whether the design is an earlier one than the XAML's text, which is not well formed now.</summary>
+    public bool ShowsEarlierXaml => _shown is not null;
+
     /// <summary>Whether the form's design is in XAML: its designer file loads Form1.Designer.xaml.</summary>
     public bool IsXaml => _xamlFile is not null && (_xaml is not null || XamlDesign.IsXaml(_vb?.Shadow ?? Editor.Text));
 
@@ -88,11 +100,23 @@ public sealed class DesignerFile
         {
             _xamlFile ??= SideFile.Open(XamlDesign.PathOf(DesignerPath));
             _xaml = XamlDesign.Project(LoadSource(code), _xamlFile.Text, _assemblies);
-            Editor = NewEditor(_xaml.Shadow);
+            _shown = null;
+            if (!_xaml.IsBroken)
+            {
+                _lastXaml = _xamlFile.Text;
+            }
+            else if (_lastXaml is not null)
+            {
+                // Halfway through a tag: the form stays as the last XAML that could be read has it, until this one can be.
+                _shown = XamlDesign.Project(LoadSource(code), _lastXaml, _assemblies);
+            }
+
+            Editor = NewEditor((_shown ?? _xaml).Shadow);
         }
         else
         {
-            _xaml = null;
+            _xaml = _shown = null;
+            _lastXaml = null;
             Editor = NewEditor(code);
         }
     }
@@ -102,7 +126,7 @@ public sealed class DesignerFile
     {
         if (_xaml is not null)
         {
-            (bool inXaml, editorLine) = _xaml.LineOf(editorLine);
+            (bool inXaml, editorLine) = (_shown ?? _xaml).LineOf(editorLine);
             if (inXaml)
             {
                 return (XamlPath, editorLine);
@@ -801,7 +825,7 @@ public sealed class DesignerFile
                 if (Design.Diagnostics[i] is { Line: { } line } diagnostic && string.Equals(diagnostic.Path, DesignerPath, s_paths))
                 {
                     (string path, int at) = LineOf(line);
-                    Design.Diagnostics[i] = diagnostic with { Path = path, Line = at, Column = null };
+                    Design.Diagnostics[i] = diagnostic with { Path = path, Line = _shown is not null && path == XamlPath ? null : at, Column = null };
                 }
             }
         }
@@ -980,6 +1004,101 @@ public sealed class DesignerFile
         _redo.Clear();
         return Difference(before, conversion.DesignerText);
     }
+
+    /// <summary>
+    ///  Changes the XAML of a form whose design is in it, as text and as one undo step (the MCP tools' write_source).
+    ///  The designer file's fields follow: a component the XAML names gets one, one the XAML has no more loses it with
+    ///  the statements that use it, and a component of another type changes its field's. XAML that is not well formed
+    ///  is kept too, as when it is typed: the form stays as it was, the next load reports the error, and the fields follow
+    ///  once it can be read. What else the designer cannot read stays as written and is reported the same way.
+    /// </summary>
+    /// <param name="description">The undo step's name.</param>
+    /// <param name="change">The XAML's new text from the one it has now (empty when the file is missing).</param>
+    /// <param name="fields">What became of the fields.</param>
+    /// <returns>The change of the designer file (empty when only the XAML changed), or null when the text is the same.</returns>
+    /// <exception cref="RpcException">The design is in code.</exception>
+    public TextEdit? WriteXaml(string description, Func<string, string> change, out XamlFields fields)
+    {
+        fields = new XamlFields([], []);
+        if (!IsXaml || _xaml is null)
+        {
+            throw new RpcException(RpcErrorCodes.InvalidParams, "The design of this form is in code, not in XAML.");
+        }
+
+        string before = Text, xaml = change(XamlText ?? "");
+        if (string.Equals(xaml, XamlText, StringComparison.Ordinal))
+        {
+            LastSideEdits = [];
+            return null;
+        }
+
+        string code = _vb?.Shadow ?? before;
+        XamlDesign written = XamlDesign.Project(LoadSource(code), xaml, _assemblies);
+        XamlDesign earlier = _shown ?? _xaml;
+        DesignerCodeEditor editor = NewEditor(code);
+        List<string> added = [], removed = [];
+        foreach (string name in earlier.Components.Keys.Where(n => !written.IsBroken && !written.Names.Contains(n) && editor.Code.Fields.Any(f => f.Name == n)))
+        {
+            editor.RemoveComponent(name);
+            removed.Add(name);
+        }
+
+        foreach ((string name, (string typeName, Type? type)) in written.Components)
+        {
+            if (editor.Code.Fields.FirstOrDefault(f => f.Name == name) is { } field)
+            {
+                if (type is not null && Design?.Types?.Resolve(field.TypeName) is { } declared && !declared.IsAssignableFrom(type))
+                {
+                    editor.SetFieldType(name, typeName);
+                }
+            }
+            else if (!earlier.Names.Contains(name))
+            {
+                // A component that had no field before (GenerateMember is False) keeps none.
+                editor.DeclareField(name, typeName);
+                added.Add(name);
+            }
+        }
+
+        string designer = editor.Text;
+        SideFile xamlFile = _xamlFile!;
+        if (xamlFile.Text is null)
+        {
+            xamlFile.HasBom = HasBom;
+        }
+
+        List<(SideFile File, string? Before, string? After)> sides = [(xamlFile, xamlFile.Text, xaml)];
+        if (_vb is not null)
+        {
+            VisualBasicEdit edit;
+            try
+            {
+                edit = _vb.Apply(designer, CodePath is { } path && CodeText is { } codeText ? new Dictionary<string, string> { [path] = codeText } : []);
+            }
+            catch (NotSupportedException ex)
+            {
+                throw new RpcException(RpcErrorCodes.InvalidParams, ex.Message);
+            }
+
+            designer = edit.Text;
+            if (_code is not null && edit.Parts.TryGetValue(_code.Path, out string? changed) && changed != _code.Text)
+            {
+                // The Handles clauses of a component that is gone.
+                sides.Add((_code, _code.Text, changed));
+            }
+        }
+
+        fields = new XamlFields(added, removed);
+        Transaction transaction = new(description, before, designer, sides);
+        Set(transaction, forward: true);
+        SetText(designer);
+        _undo.Push(transaction);
+        _redo.Clear();
+        return Difference(before, designer);
+    }
+
+    /// <summary>The fields <see cref="WriteXaml"/> declared and removed in the designer file.</summary>
+    public sealed record XamlFields(IReadOnlyList<string> Added, IReadOnlyList<string> Removed);
 
     /// <summary>A design converted to XAML or to code: the files' new texts (null: no XAML file; the code-behind's as it is), what stays code, and what the form would lose.</summary>
     public sealed record XamlConversion(string DesignerText, string? Xaml, string? CodeText, IReadOnlyList<(string Statement, string Reason)> LeftOver, IReadOnlyList<string> Differences);

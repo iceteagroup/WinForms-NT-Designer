@@ -680,6 +680,11 @@ public sealed partial class DocumentHost : IDisposable
             }
         }
 
+        if (document.File is not null)
+        {
+            document.Edit = async (change, cancellationToken) => await EditAsync(document.Id, change, cancellationToken).ConfigureAwait(false);
+        }
+
         _registry.Add(document, _session);
         _logger.LogInformation("Document {DocumentId} opened: {Path}.", document.Id, document.Path);
     }
