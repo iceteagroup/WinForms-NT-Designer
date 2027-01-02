@@ -181,6 +181,9 @@ Arrow keys nudge (Shift resizes), and Snap to Grid is a per-document option.
   statements beside the Load call become the C# the loader and the code editor work on, and after an edit the change
   goes back as a minimal edit of the XAML (`XamlEditor.cs`). What XAML cannot say is written as code after the Load
   call; a VB form's events stay `Handles` clauses. XAML that cannot be read is reported at its line (`WFD4008`).
+- **Writing the XAML** (the MCP tool `winforms_write_source`, `DesignerFile.WriteXaml`): edits or a whole text, one undo
+  step, loaded at once, its problems returned. While the XAML is not well formed (written so, or typed) the form stays
+  as the last XAML that loaded has it, and other edits are refused. The designer file's fields follow the names.
 - **Convert to XAML / Convert to Code** (the surface's context menu, VS Code's command palette, the MCP tool
   `winforms_convert_design`; `code.convertToXaml` and `code.convertToCode`) moves a design between the two, in C# and
   VB (`DocumentHost.Xaml.cs`). The converted form is loaded and compared with the form as it was before it is kept, and

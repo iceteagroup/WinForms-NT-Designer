@@ -1,5 +1,6 @@
 // Copyright (c) WinForms-NT Designer contributors. Licensed under the MIT license.
 
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -244,6 +245,35 @@ public sealed class McpDesigner : IDisposable
             _gate.Release();
         }
     }
+
+    /// <summary>The XAML of each document as the agent last read or wrote the whole of it: what a whole new text replaces.</summary>
+    internal ConcurrentDictionary<int, string> LastRead { get; } = new();
+
+    /// <summary>
+    ///  Changes the XAML of a form whose design is in it, as one undo step: undone as a whole when the write
+    ///  fails. XAML that is not well formed is no failure: it is kept, and the form's problems say what is wrong.
+    /// </summary>
+    public Task<DesignerFile.XamlFields> WriteXamlAsync(int documentId, Func<string, string> change, CancellationToken cancellationToken)
+        => BatchAsync(documentId, "Edit XAML", async () =>
+        {
+            DesignDocument document = Document(documentId)!;
+            DesignerFile.XamlFields fields = new([], []);
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await document.Edit!(f => f.WriteXaml("Edit XAML", change, out fields), cancellationToken).ConfigureAwait(false);
+            }
+            catch (RpcException ex)
+            {
+                throw new McpDesignerException($"{ex.Message} Nothing was changed.");
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            return fields;
+        });
 
     /// <summary>
     ///  Runs the requests of one tool call as one undo step that applies whole or not at all: the steps the requests

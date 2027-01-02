@@ -1069,6 +1069,22 @@ public sealed partial class DesignerCodeEditor
         return Apply(new TextEdit(fieldPosition, fieldPosition, $"{fieldIndent}private {typeName} {name};{NewLine}"));
     }
 
+    /// <summary>
+    ///  Declares a field without creating its component (<c>private T name;</c>): the component of a form in XAML is
+    ///  created by the XAML.
+    /// </summary>
+    public IReadOnlyList<TextEdit> DeclareField(string name, string typeName) => [AddField(name, typeName)];
+
+    /// <summary>Changes the type a field is declared with; its access and its comments stay.</summary>
+    /// <exception cref="InvalidOperationException">The file has no field of that name.</exception>
+    public IReadOnlyList<TextEdit> SetFieldType(string name, string typeName)
+    {
+        List<TextEdit> edits = [.. SplitField(name)];
+        TypeSyntax type = Field(name).Node.Declaration.Type;
+        edits.Add(Apply(new TextEdit(type.SpanStart, type.Span.End, typeName)));
+        return edits;
+    }
+
     /// <summary>Whether code names a local bare (not a member of something, not a part of a longer name).</summary>
     private static bool NamesLocal(string code, string name)
         => System.Text.RegularExpressions.Regex.IsMatch(code, $@"(?<![\w.]){System.Text.RegularExpressions.Regex.Escape(name)}(?!\w)");

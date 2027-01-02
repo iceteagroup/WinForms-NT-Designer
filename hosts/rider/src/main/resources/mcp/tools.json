@@ -104,7 +104,7 @@
     {
       "name": "winforms_check",
       "title": "Check the form",
-      "description": "What is wrong with a form, as the designer sees it: load and designer errors (unknown types or properties, a failing designer), and a layout lint: controls of zero size, outside or clipped by their parent, overlapping siblings, text that does not fit, duplicate tab indexes. Each problem has a severity, a code, a message and, for the lint, the element. winforms_apply returns the same list.",
+      "description": "What is wrong with a form, as the designer sees it: load and designer errors (unknown types or properties, a failing designer), and a layout lint: controls of zero size, outside or clipped by their parent, overlapping siblings, text that does not fit, duplicate tab indexes; for a form in XAML also handlers its class does not have. Each problem has a severity, a code, a message and, for the lint, the element. winforms_apply and winforms_write_source return the same list.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -191,7 +191,7 @@
     {
       "name": "winforms_get_context",
       "title": "What the user is working on",
-      "description": "What the user is working on now: the active form (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected controls with their type, bounds and text. Call it first when the user says this, these, here or the selected control.",
+      "description": "What the user is working on now: the active form (the one the tools act on without a document), when the user last worked in it (activeAt), whether its design is in code or in XAML (design), and the selected controls with their type, bounds and text. Call it first when the user says this, these, here or the selected control.",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -274,7 +274,7 @@
     {
       "name": "winforms_get_source",
       "title": "Get the designer code",
-      "description": "The text of the file the form\u0027s design is in, as the designer has it now, unsaved changes included: InitializeComponent, or the XAML of a form whose design is in Form1.Designer.xaml. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.",
+      "description": "The text of the file the form\u0027s design is in, as the designer has it now, unsaved changes included: C# or VB with InitializeComponent when the form\u0027s design is code, the XAML of Form1.Designer.xaml when it is xaml (design in winforms_get_context). Read it to check an edit, or before winforms_write_source replaces the whole XAML; change the form with the other winforms_ tools, not by editing this file.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -382,7 +382,7 @@
     {
       "name": "winforms_list_documents",
       "title": "List open forms",
-      "description": "Lists the forms and user controls open in the WinForms designer: their document id, designer file, root component, whether they have unsaved changes, their selection, and which one is active (the one the user is working in, which the other tools act on when they are given no document).",
+      "description": "Lists the forms and user controls open in the WinForms designer: their document id, designer file, whether the design is in code or in XAML (design), root component, whether they have unsaved changes, their selection, and which one is active (the one the user is working in, which the other tools act on when they are given no document).",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -503,7 +503,7 @@
     {
       "name": "winforms_open_document",
       "title": "Open a form in the designer",
-      "description": "Opens a form or user control in the designer and makes it the active document, so the other tools act on it (use it instead of editing a form\u0027s .Designer.cs): give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id.",
+      "description": "Opens a form or user control in the designer and makes it the active document, so the other tools act on it (use it instead of editing a form\u0027s .Designer.cs): give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id and whether its design is in code or in XAML (design).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -772,6 +772,46 @@
         "title": "Select controls",
         "destructiveHint": false,
         "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "winforms_write_source",
+      "title": "Write the XAML",
+      "description": "Changes the XAML of a form whose design is in Form1.Designer.xaml, as text and as one undo step: edits replace text quoted exactly from the XAML now (each oldText found once), or text replaces the whole XAML read last with winforms_get_source. The designer loads the result at once and returns the problems winforms_check finds, with their lines. XAML that is not well formed is written too: the form still shows the last XAML that loaded (not-loaded) and takes no other edit until you fix the text with another call. WFD4008 is markup the designer cannot read (an unknown element, property or event, a value that does not convert, a name used twice): it is kept as written but not shown, and the app usually fails to open the form with it, so fix it. The fields of the components the XAML names are declared and removed in the designer file for you (fieldsAdded, fieldsRemoved); handlers are not written (handler-missing): write them in the form\u0027s .cs file. A form whose design is in code (InitializeComponent) has no XAML and is refused: use winforms_apply. Prefer winforms_apply for edits of single controls.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "edits": {
+            "description": "Replacements: [{\u0022oldText\u0022: \u0022Text=\\\u0022OK\\\u0022\u0022, \u0022newText\u0022: \u0022Text=\\\u0022Save\\\u0022\u0022}], applied in order.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {},
+            "default": null
+          },
+          "text": {
+            "description": "The whole new XAML (instead of edits); read the XAML with winforms_get_source first.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "document": {
+            "description": "The document id (from winforms_list_documents); omit it for the form the user is working in now.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "annotations": {
+        "title": "Write the XAML",
+        "destructiveHint": true,
         "openWorldHint": false
       }
     }

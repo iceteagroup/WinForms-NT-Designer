@@ -66,6 +66,13 @@ public sealed class DesignDocument : IDisposable
     /// <summary>The form opened from source, or null for samples and previews.</summary>
     public DesignerFile? File { get; init; }
 
+    /// <summary>
+    ///  Runs a change of the form's text as its session's own edits run (one at a time, refused while read-only, then
+    ///  reloaded and told to every view); null for a document with no <see cref="File"/>. For the MCP tools, whose
+    ///  writes of source text are no request of the protocol.
+    /// </summary>
+    public Func<Func<DesignerFile, TextEdit?>, CancellationToken, Task>? Edit { get; set; }
+
     /// <summary>What loading the root reported (the last load).</summary>
     public IReadOnlyList<Diagnostic> LoadDiagnostics { get; set; } = [];
 

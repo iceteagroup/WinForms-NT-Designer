@@ -3,6 +3,7 @@
 using WinFormsNT.Designer.Protocol.JsonRpc;
 using System.ComponentModel;
 using System.Drawing;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows.Forms;
@@ -276,7 +277,7 @@ public sealed partial class DesignerTools
     }
 
     [McpServerTool(Name = "winforms_check", Title = "Check the form", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("What is wrong with a form, as the designer sees it: load and designer errors (unknown types or properties, a failing designer), and a layout lint: controls of zero size, outside or clipped by their parent, overlapping siblings, text that does not fit, duplicate tab indexes. Each problem has a severity, a code, a message and, for the lint, the element. winforms_apply returns the same list.")]
+    [Description("What is wrong with a form, as the designer sees it: load and designer errors (unknown types or properties, a failing designer), and a layout lint: controls of zero size, outside or clipped by their parent, overlapping siblings, text that does not fit, duplicate tab indexes; for a form in XAML also handlers its class does not have. Each problem has a severity, a code, a message and, for the lint, the element. winforms_apply and winforms_write_source return the same list.")]
     public async Task<string> Check([Description(DocumentHelp)] int? document = null)
     {
         int doc = designer.Resolve(document);
@@ -290,6 +291,16 @@ public sealed partial class DesignerTools
     {
         List<Problem> problems = [.. document.LoadDiagnostics.Concat(document.DesignerFaults).Select(d =>
             new Problem(d.Severity.ToString().ToLowerInvariant(), d.Code, d.Message, Path: d.Path, Line: d.Line))];
+        if (document.File is { IsXaml: true } file)
+        {
+            if (file.ShowsEarlierXaml)
+            {
+                problems.Add(new("error", "not-loaded", "The designer shows the last XAML that loaded: the current text does not load (see the errors above).", Path: file.XamlPath));
+            }
+
+            problems.AddRange(MissingHandlers(file, design));
+        }
+
         if (design.Root is Control root)
         {
             Lint(design, root, problems);
@@ -297,6 +308,26 @@ public sealed partial class DesignerTools
 
         return problems;
     });
+
+    /// <summary>The handlers the XAML names and the class does not have: the compiler does not see them, the form fails to open.</summary>
+    private static IEnumerable<Problem> MissingHandlers(DesignerFile file, LoadedDesign design)
+    {
+        HashSet<string> methods = new(file.Methods(file.CodeText ?? "").Select(m => m.Name), StringComparer.FromComparison(file.Names()));
+        for (Type? type = design.RootType; type is not null; type = type.BaseType)
+        {
+            methods.UnionWith(type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Where(m => !m.IsPrivate).Select(m => m.Name));
+        }
+
+        EventBinding[] missing = [.. design.Events.Where(e => !methods.Contains(e.Handler))];
+        if (missing.Length > 0)
+        {
+            // The class's other files, read only when the form's own does not have them all.
+            methods.UnionWith(file.ClassParts().SelectMany(p => file.Methods(p.Text)).Select(m => m.Name));
+        }
+
+        return missing.Where(e => !methods.Contains(e.Handler))
+            .Select(e => new Problem("error", "handler-missing", $"{e.Component}.{e.Event} names the handler {e.Handler}, which {design.Code.ClassName} does not have: the form fails to open until it is written.", e.Component));
+    }
 
     private static void Lint(LoadedDesign design, Control parent, List<Problem> problems)
     {

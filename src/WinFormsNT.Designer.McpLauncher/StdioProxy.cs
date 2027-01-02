@@ -32,7 +32,7 @@ internal sealed class StdioProxy(TextReader input, TextWriter output, string roo
         "These tools are the WinForms NT designer: they see and change the forms the user has open in it. "
         + "Rule: change a form (add, remove, move, resize, rename controls, set properties, wire events) with these winforms_ tools, never with your file editing tools on its .Designer.cs or .resx, not even for a one-line change: "
         + "the designer writes InitializeComponent itself, as Visual Studio does, and overwrites a hand edit on its next save. "
-        + "Build or change a layout with winforms_apply (many operations, one undo step), fix what winforms_check reports, look with winforms_render, then winforms_save; event handler bodies go in the form's own .cs file. "
+        + "Build or change a layout with winforms_apply (many operations, one undo step), or winforms_write_source for the markup of a form in XAML; fix what winforms_check reports, look with winforms_render, then winforms_save; event handler bodies go in the form's own .cs file. "
         + "When the user says this, here or the selected control, call winforms_get_context first; open a form that is not open with winforms_open_document. "
         + "When a tool answers that no designer is running, ask the user to open the form in the WinForms NT designer (Visual Studio, VS Code or Rider), then call it again; do not edit the .Designer.cs instead.";
 

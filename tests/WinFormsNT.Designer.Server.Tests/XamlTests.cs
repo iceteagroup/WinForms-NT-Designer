@@ -33,6 +33,50 @@ public abstract class XamlFormTests : FormServerTests
     private protected Task SetAsync(TestClient client, int documentId, string id, string name, string value)
         => CallAsync(client, "property/set", new { documentId, componentIds = new[] { id }, name, value });
 
+    private protected async Task<McpClient> ConnectAsync() => await McpClient.CreateAsync(new HttpClientTransport(new HttpClientTransportOptions
+    {
+        Endpoint = new Uri($"http://127.0.0.1:{_server.Port}{DesignerServer.McpPath}"),
+        AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = $"Bearer {Token}" },
+    }));
+
+    private protected static object Edit(string oldText, string newText) => new { oldText, newText };
+
+    private protected static async Task<JsonElement> WriteAsync(McpClient mcp, object arguments)
+    {
+        (bool failed, string text) = await CallToolAsync(mcp, "winforms_write_source", arguments);
+        Assert.False(failed, text);
+        return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    private protected static async Task<string> ErrorAsync(McpClient mcp, object arguments)
+    {
+        (bool failed, string text) = await CallToolAsync(mcp, "winforms_write_source", arguments);
+        Assert.True(failed, text);
+        return text;
+    }
+
+    private protected static async Task<string> SourceAsync(McpClient mcp) => (await CallToolAsync(mcp, "winforms_get_source", new { })).Text;
+
+    /// <summary>Where get_context, list_documents and open_document say the design is, all the same.</summary>
+    private protected async Task<string?> DesignAsync(McpClient mcp, string? xamlPath)
+    {
+        JsonElement context = JsonDocument.Parse((await CallToolAsync(mcp, "winforms_get_context", new { })).Text).RootElement.GetProperty("document");
+        JsonElement listed = JsonDocument.Parse((await CallToolAsync(mcp, "winforms_list_documents", new { })).Text).RootElement.GetProperty("documents")[0];
+        (bool failed, string text) = await CallToolAsync(mcp, "winforms_open_document", new { path = context.GetProperty("path").GetString() });
+        Assert.False(failed, text);
+        string? design = context.GetProperty("design").GetString();
+        Assert.Equal(design, listed.GetProperty("design").GetString());
+        Assert.Contains($"\"design\":\"{design}\"", text, StringComparison.Ordinal);
+        Assert.Equal(xamlPath, context.TryGetProperty("xamlPath", out JsonElement path) ? path.GetString() : null);
+        return design;
+    }
+
+    private static async Task<(bool Failed, string Text)> CallToolAsync(McpClient mcp, string tool, object arguments)
+    {
+        CallToolResult result = await mcp.CallToolAsync(tool, JsonSerializer.SerializeToElement(arguments).EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value));
+        return (result.IsError ?? false, string.Concat(result.Content.OfType<TextContentBlock>().Select(t => t.Text)));
+    }
+
     public override async Task DisposeAsync()
     {
         DocumentHost.HasLoader = _hasLoader;
@@ -142,6 +186,7 @@ public sealed class XamlTests : XamlFormTests
 
             await CallAsync(client, "document/reload", new { documentId, path = file.XamlPath, text = xaml.Replace("</Form>", "", StringComparison.Ordinal) });
             Assert.Contains(file.Design!.Diagnostics, d => d.Code == "WFD4008" && d.Path == file.XamlPath && d.Line > 0);
+            Assert.NotNull(await Find(file, "userLabel"));
 
             await CallAsync(client, "document/reload", new { documentId, path = file.XamlPath, text = xaml });
             Assert.DoesNotContain(file.Design!.Diagnostics, d => d.Code == "WFD4008");
@@ -212,6 +257,132 @@ public sealed class XamlTests : XamlFormTests
         }
     }
 
+    /// <summary>write_source takes edits or the whole text, as one undo step, and the designer file's fields follow the names.</summary>
+    [Fact]
+    public async Task WriteSource_TakesEditsOrTheWholeText_AndKeepsTheFields()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        await using (McpClient mcp = await ConnectAsync())
+        {
+            DesignerFile file = File(documentId);
+
+            // A design in code has no XAML.
+            string code = file.Text;
+            Assert.Equal("code", await DesignAsync(mcp, null));
+            string refused = await ErrorAsync(mcp, new { edits = new[] { Edit("a", "b") } });
+            Assert.Contains("is in code", refused, StringComparison.Ordinal);
+            Assert.Contains("winforms_convert_design", refused, StringComparison.Ordinal);
+            Assert.Equal(code, file.Text);
+
+            await ConvertAsync(client, documentId);
+            string designer = file.Text, xaml = file.XamlText!;
+            Assert.Equal("xaml", await DesignAsync(mcp, file.XamlPath));
+            Assert.Contains("winforms_get_source", await ErrorAsync(mcp, new { text = xaml }), StringComparison.Ordinal);
+
+            JsonElement written = await WriteAsync(mcp, new { edits = new[] { Edit("Text=\"User name:\"", "Text=\"Login:\""), Edit("</Form>", "  <CheckBox x:Name=\"stayBox\" Location=\"5, 200\" Text=\"Stay\" />\n</Form>") } });
+            Assert.True(written.GetProperty("written").GetBoolean());
+            Assert.Equal("xaml", written.GetProperty("at").GetProperty("design").GetString());
+            Assert.Equal(["stayBox"], written.GetProperty("fieldsAdded").EnumerateArray().Select(f => f.GetString()));
+            Assert.DoesNotContain(written.GetProperty("problems").EnumerateArray(), p => p.GetProperty("severity").GetString() == "error" || p.GetProperty("code").GetString()!.StartsWith("WFD", StringComparison.Ordinal));
+            Assert.Equal("Login:", ((System.Windows.Forms.Control)(await Find(file, "userLabel"))!).Text);
+            Assert.NotNull(await Find(file, "stayBox"));
+            Assert.Contains("private System.Windows.Forms.CheckBox stayBox;", file.Text, StringComparison.Ordinal);
+
+            // One undo step, both files.
+            await CallAsync(client, "undo", new { documentId });
+            Assert.Equal(xaml, file.XamlText);
+            Assert.Equal(designer, file.Text);
+
+            Assert.Contains("not in", await ErrorAsync(mcp, new { edits = new[] { Edit("NoSuchText", "x") } }), StringComparison.Ordinal);
+            Assert.Contains("Edit 2: oldText is more than once", await ErrorAsync(mcp, new { edits = new[] { Edit("Text=\"User name:\"", "Text=\"x\""), Edit("x:Name", "y") } }), StringComparison.Ordinal);
+            Assert.Equal(xaml, file.XamlText);
+
+            // The whole text: a control gone, one of another type.
+            string read = await SourceAsync(mcp);
+            System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Parse(read, System.Xml.Linq.LoadOptions.PreserveWhitespace);
+            System.Xml.Linq.XElement Named(string name) => document.Descendants().Single(e => e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == name));
+            Named("rememberCheckBox").Remove();
+            Named("userLabel").Name = Named("userLabel").Name.Namespace + "LinkLabel";
+            Named("okButton").Name = Named("okButton").Name.Namespace + "CheckBox";
+            Named("okButton").Attribute("Click")?.Remove();
+            written = await WriteAsync(mcp, new { text = document.ToString() });
+            Assert.Equal(["rememberCheckBox"], written.GetProperty("fieldsRemoved").EnumerateArray().Select(f => f.GetString()));
+            Assert.DoesNotContain("rememberCheckBox", file.Text, StringComparison.Ordinal);
+            Assert.Contains("private System.Windows.Forms.CheckBox okButton;", file.Text, StringComparison.Ordinal);
+            Assert.Contains("System.Windows.Forms.Label userLabel;", file.Text, StringComparison.Ordinal);
+
+            // A change the agent has not read is not overwritten.
+            await SetAsync(client, documentId, "userLabel", "Text", "The user's");
+            Assert.Contains("changed since you read it", await ErrorAsync(mcp, new { text = read }), StringComparison.Ordinal);
+            Assert.Contains("The user's", file.XamlText, StringComparison.Ordinal);
+
+            // Nor is a read-only form.
+            await CallAsync(client, "document/setReadOnly", new { documentId, readOnly = true, reason = "Debugging." });
+            Assert.Contains("Debugging.", await ErrorAsync(mcp, new { edits = new[] { Edit("The user's", "x") } }), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>XAML that is not well formed is kept and the form stays as it was until it is fixed; what the designer cannot read is a problem at its line.</summary>
+    [Fact]
+    public async Task WriteSource_ReportsWhatIsWrongWithTheXaml()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        await using (McpClient mcp = await ConnectAsync())
+        {
+            DesignerFile file = File(documentId);
+            await ConvertAsync(client, documentId);
+            string designer = file.Text, xaml = file.XamlText!;
+
+            JsonElement broken = await WriteAsync(mcp, new { edits = new[] { Edit("Text=\"User name:\"", "Text=\"Login:\""), Edit("</Form>", "  <CheckBox x:Name=\"stayBox\"\n</Form>") } });
+            JsonElement[] errors = [.. broken.GetProperty("problems").EnumerateArray().Where(p => p.GetProperty("severity").GetString() == "error")];
+            Assert.Equal(["WFD4008", "not-loaded"], errors.Select(p => p.GetProperty("code").GetString()));
+            Assert.True(errors[0].GetProperty("line").GetInt32() > 1);
+            Assert.Contains("<CheckBox x:Name=\"stayBox\"", await SourceAsync(mcp), StringComparison.Ordinal);
+            Assert.Equal("User name:", ((System.Windows.Forms.Control)(await Find(file, "userLabel"))!).Text);
+            Assert.Equal(designer, file.Text);
+
+            // Nothing else edits the form, and the text stays.
+            string text = file.XamlText!;
+            await Assert.ThrowsAnyAsync<Exception>(() => SetAsync(client, documentId, "userLabel", "Text", "x"));
+            Assert.Equal(text, file.XamlText);
+
+            JsonElement repaired = await WriteAsync(mcp, new { edits = new[] { Edit("\"stayBox\"", "\"stayBox\" Location=\"5, 200\" />") } });
+            Assert.Equal(["stayBox"], repaired.GetProperty("fieldsAdded").EnumerateArray().Select(f => f.GetString()));
+            Assert.DoesNotContain(repaired.GetProperty("problems").EnumerateArray(), p => p.GetProperty("severity").GetString() == "error");
+            Assert.Equal("Login:", ((System.Windows.Forms.Control)(await Find(file, "userLabel"))!).Text);
+            Assert.NotNull(await Find(file, "stayBox"));
+            await CallAsync(client, "undo", new { documentId });
+            await CallAsync(client, "undo", new { documentId });
+            Assert.Equal((designer, xaml), (file.Text, file.XamlText));
+
+            string[] wrong =
+            [
+                "  <Buton x:Name=\"typo\" />",
+                "  <Button x:Name=\"badProperty\" Colour=\"Red\" />",
+                "  <Button x:Name=\"badValue\" Size=\"wide\" />",
+                "  <Button x:Name=\"badValue\" />",
+                "  <Button x:Name=\"noHandler\" Click=\"noHandler_Click\" />",
+            ];
+            JsonElement written = await WriteAsync(mcp, new { edits = new[] { Edit("</Form>", string.Join("\n", wrong) + "\n</Form>") } });
+            JsonElement[] problems = [.. written.GetProperty("problems").EnumerateArray()];
+            string[] lines = file.XamlText!.Split('\n');
+            foreach (string markup in wrong[..4])
+            {
+                int line = Array.FindIndex(lines, l => l.TrimEnd('\r') == markup) + 1;
+                Assert.True(problems.Any(p => p.GetProperty("code").GetString() == "WFD4008" && p.TryGetProperty("line", out JsonElement at) && at.GetInt32() == line), $"No problem for line {line}, {markup}: {written}");
+            }
+
+            Assert.Contains(problems, p => p.GetProperty("code").GetString() == "handler-missing" && p.GetProperty("element").GetString() == "noHandler");
+            Assert.DoesNotContain(problems, p => p.GetProperty("code").GetString() == "handler-missing" && p.GetProperty("element").GetString() != "noHandler");
+
+            await CallAsync(client, "undo", new { documentId });
+            Assert.Equal(xaml, file.XamlText);
+            Assert.Equal(designer, file.Text);
+        }
+    }
+
     private static async Task<JsonElement> ToolAsync(McpClient mcp, string to)
     {
         CallToolResult result = await mcp.CallToolAsync("winforms_convert_design", new Dictionary<string, object?> { ["to"] = to });
@@ -228,6 +399,34 @@ public sealed class XamlVisualBasicTests : XamlFormTests
     private protected override SampleProject CreateSample() => SampleProject.Copy("VbForms");
 
     private protected override string Extension => ".vb";
+
+    [Fact]
+    public async Task WriteSource_KeepsTheFieldsAndTheHandlesClauses()
+    {
+        (TestClient client, int documentId, _) = await OpenAsync("LoginForm");
+        await using (client)
+        await using (McpClient mcp = await ConnectAsync())
+        {
+            DesignerFile file = File(documentId);
+            await ConvertAsync(client, documentId);
+            string designer = file.Text, code = file.CodeText!, xaml = file.XamlText!;
+            JsonElement written = await WriteAsync(mcp, new { edits = new[] { Edit("</Form>", "  <CheckBox x:Name=\"StayBox\" Location=\"5, 200\" />\n</Form>") } });
+            Assert.Contains("WithEvents StayBox As System.Windows.Forms.CheckBox", file.Text, StringComparison.Ordinal);
+            Assert.DoesNotContain(written.GetProperty("problems").EnumerateArray(), p => p.GetProperty("severity").GetString() == "error");
+
+            Assert.Contains("Handles OkButton.Click", code, StringComparison.Ordinal);
+            System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Parse(await SourceAsync(mcp), System.Xml.Linq.LoadOptions.PreserveWhitespace);
+            document.Descendants().Single(e => e.Attributes().Any(a => a.Name.LocalName == "Name" && a.Value == "OkButton")).Remove();
+            document.Root!.Attribute("AcceptButton")?.Remove();
+            await WriteAsync(mcp, new { text = document.ToString() });
+            Assert.DoesNotContain("OkButton As", file.Text, StringComparison.Ordinal);
+            Assert.DoesNotContain("OkButton.Click", file.CodeText, StringComparison.Ordinal);
+
+            await CallAsync(client, "undo", new { documentId });
+            await CallAsync(client, "undo", new { documentId });
+            Assert.Equal((designer, code, xaml), (file.Text, file.CodeText, file.XamlText));
+        }
+    }
 
     [Fact]
     public async Task AVbForm_Converts_Edits_AndGoesBack()

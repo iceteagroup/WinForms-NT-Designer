@@ -38,6 +38,8 @@ public sealed partial class DesignerTools(McpDesigner designer)
         + "To work on a form that is not open, open it with winforms_open_document (not a file edit). "
         + "If other NT designers (wpf_, maui_) are connected too, the user is in the one whose get_context reports the latest activeAt. "
         + "Build or change a layout with winforms_apply: a list of operations in one call and one undo step, with $refs to the controls it adds (set_tab_order sets the tab order). "
+        + "A form's design is in code (InitializeComponent) or in XAML (Form1.Designer.xaml): design in winforms_get_context, winforms_list_documents and every result's at says which, code or xaml, and it can change while you work. Every tool but winforms_write_source works the same for both. "
+        + "For design xaml, winforms_write_source writes the XAML as text instead, when markup is simpler (a whole new layout): the designer loads it and reports what is wrong with it. "
         + "winforms_convert_design moves a form's design from InitializeComponent to a nested, embedded Form1.Designer.xaml, or back; do it only when the user asks. "
         + "winforms_set_preview draws the forms with another theme without changing the source. "
         + "Every write is one undo step and is applied whole or not at all; winforms_invoke_command undo takes it back. "
@@ -57,7 +59,7 @@ public sealed partial class DesignerTools(McpDesigner designer)
     // ---- Context ----
 
     [McpServerTool(Name = "winforms_get_context", Title = "What the user is working on", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("What the user is working on now: the active form (the one the tools act on without a document), when the user last worked in it (activeAt), and the selected controls with their type, bounds and text. Call it first when the user says this, these, here or the selected control.")]
+    [Description("What the user is working on now: the active form (the one the tools act on without a document), when the user last worked in it (activeAt), whether its design is in code or in XAML (design), and the selected controls with their type, bounds and text. Call it first when the user says this, these, here or the selected control.")]
     public async Task<string> GetContext()
     {
         IReadOnlyList<DesignDocument> documents = designer.Documents;
@@ -97,21 +99,26 @@ public sealed partial class DesignerTools(McpDesigner designer)
         active = d.Id == designer.Active?.Id ? true : (bool?)null,
         activeAt = designer.ActiveAt(d.Id),
         path = d.File!.DesignerPath,
+        design = DesignIn(d.File),
+        xamlPath = d.File.IsXaml ? d.File.XamlPath : null,
         root = d.File.Editor.Code.ClassName,
         rootType = d.File.Design?.RootType.FullName,
         unsaved = designer.Unsaved(d.File),
         readOnly = d.ReadOnlyReason,
     };
 
+    /// <summary>Where a form's design is, for the results: <c>xaml</c> (Form1.Designer.xaml) or <c>code</c> (InitializeComponent).</summary>
+    private static string DesignIn(DesignerFile file) => file.IsXaml ? "xaml" : "code";
+
     /// <summary>The document a write acted on, for its result: the agent sees when the user switched forms.</summary>
     private object Where(int doc)
     {
         DesignerFile? file = designer.Document(doc)?.File;
-        return new { document = doc, root = file?.Editor.Code.ClassName, path = file?.DesignerPath };
+        return new { document = doc, root = file?.Editor.Code.ClassName, path = file?.DesignerPath, design = file is null ? null : DesignIn(file) };
     }
 
     [McpServerTool(Name = "winforms_open_document", Title = "Open a form in the designer", Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Opens a form or user control in the designer and makes it the active document, so the other tools act on it (use it instead of editing a form's .Designer.cs): give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id.")]
+    [Description("Opens a form or user control in the designer and makes it the active document, so the other tools act on it (use it instead of editing a form's .Designer.cs): give its .cs (or .vb) file or its .Designer.cs, absolute or relative to the project. With a designer open in the IDE, the IDE opens it (the user sees it); a standalone server with no designer page opens it on its own (headless: the tools see and change it, render shows it, save writes it). An open form is just made active. Returns its document id and whether its design is in code or in XAML (design).")]
     public async Task<string> OpenDocument(
         [Description("The form's .cs, .vb or .Designer.cs file.")] string path,
         CancellationToken cancellationToken = default)
@@ -121,6 +128,8 @@ public sealed partial class DesignerTools(McpDesigner designer)
         {
             document = d.Id,
             path = d.File!.DesignerPath,
+            design = DesignIn(d.File),
+            xamlPath = d.File.IsXaml ? d.File.XamlPath : null,
             root = d.File.Editor.Code.ClassName,
             rootType = d.File.Design?.RootType.FullName,
             shownIn,
@@ -131,7 +140,7 @@ public sealed partial class DesignerTools(McpDesigner designer)
     }
 
     [McpServerTool(Name = "winforms_list_documents", Title = "List open forms", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Lists the forms and user controls open in the WinForms designer: their document id, designer file, root component, whether they have unsaved changes, their selection, and which one is active (the one the user is working in, which the other tools act on when they are given no document).")]
+    [Description("Lists the forms and user controls open in the WinForms designer: their document id, designer file, whether the design is in code or in XAML (design), root component, whether they have unsaved changes, their selection, and which one is active (the one the user is working in, which the other tools act on when they are given no document).")]
     public string ListDocuments() => Json(new
     {
         documents = designer.Documents.Select(d => new
@@ -140,6 +149,8 @@ public sealed partial class DesignerTools(McpDesigner designer)
             active = d.Id == designer.Active?.Id ? true : (bool?)null,
             activeAt = designer.ActiveAt(d.Id),
             path = d.File!.DesignerPath,
+            design = DesignIn(d.File),
+            xamlPath = d.File.IsXaml ? d.File.XamlPath : null,
             root = d.File.Editor.Code.ClassName,
             rootType = d.File.Design?.RootType.FullName,
             unsaved = designer.Unsaved(d.File),
@@ -271,13 +282,103 @@ public sealed partial class DesignerTools(McpDesigner designer)
     }
 
     [McpServerTool(Name = "winforms_get_source", Title = "Get the designer code", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("The text of the file the form's design is in, as the designer has it now, unsaved changes included: InitializeComponent, or the XAML of a form whose design is in Form1.Designer.xaml. Read it to check an edit; change the form with the other winforms_ tools, not by editing this file.")]
+    [Description("The text of the file the form's design is in, as the designer has it now, unsaved changes included: C# or VB with InitializeComponent when the form's design is code, the XAML of Form1.Designer.xaml when it is xaml (design in winforms_get_context). Read it to check an edit, or before winforms_write_source replaces the whole XAML; change the form with the other winforms_ tools, not by editing this file.")]
     public async Task<string> GetSource([Description(DocumentHelp)] int? document = null)
     {
         int doc = designer.Resolve(document);
         DocumentSourceResult? result = await designer.RequestAsync<DocumentRef, DocumentSourceResult>(RpcMethods.DocumentSource, new DocumentRef(doc), doc, default).ConfigureAwait(false);
+        if (designer.Document(doc)?.File?.IsXaml == true && result is not null)
+        {
+            designer.LastRead[doc] = result.Text;
+        }
+
         return result?.Text ?? "";
     }
+
+    [McpServerTool(Name = "winforms_write_source", Title = "Write the XAML", Destructive = true, OpenWorld = false)]
+    [Description("Changes the XAML of a form whose design is in Form1.Designer.xaml, as text and as one undo step: edits replace text quoted exactly from the XAML now (each oldText found once), or text replaces the whole XAML read last with winforms_get_source. "
+        + "The designer loads the result at once and returns the problems winforms_check finds, with their lines. XAML that is not well formed is written too: the form still shows the last XAML that loaded (not-loaded) and takes no other edit until you fix the text with another call. "
+        + "WFD4008 is markup the designer cannot read (an unknown element, property or event, a value that does not convert, a name used twice): it is kept as written but not shown, and the app usually fails to open the form with it, so fix it. "
+        + "The fields of the components the XAML names are declared and removed in the designer file for you (fieldsAdded, fieldsRemoved); handlers are not written (handler-missing): write them in the form's .cs file. "
+        + "A form whose design is in code (InitializeComponent) has no XAML and is refused: use winforms_apply. Prefer winforms_apply for edits of single controls.")]
+    public async Task<string> WriteSource(
+        [Description("Replacements: [{\"oldText\": \"Text=\\\"OK\\\"\", \"newText\": \"Text=\\\"Save\\\"\"}], applied in order.")] JsonElement[]? edits = null,
+        [Description("The whole new XAML (instead of edits); read the XAML with winforms_get_source first.")] string? text = null,
+        [Description(DocumentHelp)] int? document = null,
+        CancellationToken cancellationToken = default)
+    {
+        int doc = designer.Resolve(document);
+        DesignerFile file = designer.Document(doc)?.File ?? throw new McpDesignerException($"Document {doc} is not open in a designer. winforms_list_documents lists the open ones.");
+        if (!file.IsXaml)
+        {
+            throw new McpDesignerException($"The design of {file.Editor.Code.ClassName} is in code (InitializeComponent in {Path.GetFileName(file.DesignerPath)}), so it has no XAML to write. Change it with winforms_apply; or, if the user wants the design in XAML, move it there first with winforms_convert_design (to: xaml). Nothing was changed.");
+        }
+
+        if (edits is null == text is null)
+        {
+            throw new McpDesignerException("Give either text (the whole XAML) or edits ([{\"oldText\": ..., \"newText\": ...}]). Nothing was changed.");
+        }
+
+        string written = "";
+        DesignerFile.XamlFields fields = await designer.WriteXamlAsync(doc, current =>
+        {
+            written = text is not null ? Replaced(current, text, designer.LastRead.GetValueOrDefault(doc)) : Edited(current, edits!);
+            return written;
+        }, cancellationToken).ConfigureAwait(false);
+        if (text is not null)
+        {
+            // The agent knows this text: it wrote all of it.
+            designer.LastRead[doc] = written;
+        }
+
+        return Json(new
+        {
+            written = true,
+            path = file.XamlPath,
+            length = written.Length,
+            fieldsAdded = fields.Added.Count > 0 ? fields.Added : null,
+            fieldsRemoved = fields.Removed.Count > 0 ? fields.Removed : null,
+            problems = await ProblemsAsync(doc).ConfigureAwait(false),
+            at = Where(doc),
+        });
+    }
+
+    /// <summary>The whole new XAML, when the agent has read the one it replaces.</summary>
+    private static string Replaced(string current, string text, string? lastRead)
+        => current.Length > 0 && lastRead is null ? throw new McpDesignerException("Read the XAML with winforms_get_source before replacing it. Nothing was changed.")
+            : current.Length > 0 && lastRead != current ? throw new McpDesignerException("The XAML changed since you read it: read it again with winforms_get_source and redo the change, or send edits. Nothing was changed.")
+            : LineEndings(text, current);
+
+    /// <summary>The XAML with text the agent quotes replaced: each must be found exactly once.</summary>
+    private static string Edited(string current, JsonElement[] edits)
+    {
+        int i = 0;
+        foreach (JsonElement edit in edits)
+        {
+            i++;
+            string? Text(string name) => edit.ValueKind == JsonValueKind.Object && edit.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            string? newText = Text("newText");
+            if (Text("oldText") is not { Length: > 0 } oldText || newText is null)
+            {
+                throw new McpDesignerException($"Edit {i}: give oldText (text of the XAML now) and newText. Nothing was changed.");
+            }
+
+            oldText = LineEndings(oldText, current);
+            int at = current.IndexOf(oldText, StringComparison.Ordinal);
+            if (at < 0 || current.IndexOf(oldText, at + 1, StringComparison.Ordinal) >= 0)
+            {
+                throw new McpDesignerException($"Edit {i}: oldText is {(at < 0 ? "not in" : "more than once in")} the XAML now; quote it exactly, with enough around it to be unique (winforms_get_source). Nothing was changed.");
+            }
+
+            current = string.Concat(current.AsSpan(0, at), LineEndings(newText, current), current.AsSpan(at + oldText.Length));
+        }
+
+        return current;
+    }
+
+    /// <summary>An agent's text with the line endings of the file it goes into.</summary>
+    private static string LineEndings(string text, string file)
+        => file.Contains('\n', StringComparison.Ordinal) ? text.ReplaceLineEndings(file.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n") : text;
 
     [McpServerTool(Name = "winforms_convert_design", Title = "Convert the design to XAML or code", Destructive = false, OpenWorld = false)]
     [Description("Moves a form's design to Form1.Designer.xaml (to: xaml; nested under the form's file and embedded, loaded by InitializeComponent) or back into InitializeComponent (to: code), as one undo step. C# and VB, forms that inherit from another form included. Refused, with nothing changed, when the converted form would not load as the same form. codeLeft lists the statements XAML cannot say: they stay in InitializeComponent after the XAML is loaded, and still work. Only when the user asks for it.")]

@@ -35,6 +35,9 @@ internal sealed class XamlReader
 
     public XamlTextDocument Document { get; }
 
+    /// <summary>Every <c>x:Name</c> of the document.</summary>
+    public IReadOnlySet<string> Names => _named.Keys.ToHashSet(StringComparer.Ordinal);
+
     public XamlModel Model { get; }
 
     public List<XamlProblem> Problems { get; } = [];
